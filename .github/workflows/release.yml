@@ -5,6 +5,12 @@ on:
     tags:
       - "v*"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "New SemVer version to bump & release (e.g. 0.3.4). Leave empty to rebuild current version."
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,6 +42,37 @@ jobs:
             .
             crates/signal-bridge
 
+      - name: Bump version files (workflow_dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.version != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $v = "${{ inputs.version }}".Trim()
+          if ($v -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Invalid version '$v'. Expected X.Y.Z (e.g. 0.3.4)."
+          }
+          git fetch --tags
+          if ((git tag -l "v$v" | Out-String).Trim()) {
+            throw "Tag v$v already exists."
+          }
+
+          function Update-VersionOnce([string]$path, [string]$pattern, [string]$replacement) {
+            $text = [System.IO.File]::ReadAllText("$PWD/$path", [System.Text.UTF8Encoding]::new($false))
+            $re = [regex]::new($pattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+            if (-not $re.IsMatch($text)) { throw "Pattern not matched in $path" }
+            [System.IO.File]::WriteAllText("$PWD/$path", $re.Replace($text, $replacement, 1), [System.Text.UTF8Encoding]::new($false))
+          }
+
+          Update-VersionOnce "crates/mumble-tauri/tauri.conf.json" '"version":\s*"[^"]+"' "`"version`": `"$v`""
+          Update-VersionOnce "crates/mumble-tauri/Cargo.toml" '(?s)(\[package\]\r?\nname\s*=\s*"mumble-tauri"\r?\nversion\s*=\s*")[^"]+(")' "`${1}$v`${2}"
+          Update-VersionOnce "crates/mumble-protocol/Cargo.toml" '(?s)(\[package\]\r?\nname\s*=\s*"mumble-protocol"\r?\nversion\s*=\s*")[^"]+(")' "`${1}$v`${2}"
+          Update-VersionOnce "crates/mumble-tauri/ui/package.json" '("name":\s*"mumble-tauri-ui",\s*\r?\n\s*"private":\s*true,\s*\r?\n\s*"version":\s*")[^"]+(")' "`${1}$v`${2}"
+          Update-VersionOnce "crates/mumble-tauri/ui/package-lock.json" '(?s)("name":\s*"mumble-tauri-ui",\s*\r?\n\s*"version":\s*")[^"]+(".*?"":\s*\{\s*\r?\n\s*"name":\s*"mumble-tauri-ui",\s*\r?\n\s*"version":\s*")[^"]+(")' "`${1}$v`${2}$v`${3}"
+
+          cargo metadata --format-version 1 --no-deps | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "cargo metadata failed" }
+          Write-Host "Bumped all manifests to v$v"
+
       - name: Install Node.js
         uses: actions/setup-node@v6
         with:
@@ -62,6 +99,30 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           TAURI_CONFIG: '{"bundle":{"resources":["signal-bridge/*.dll"]}}'
         run: cargo tauri build
+
+      - name: Commit & push release tag (workflow_dispatch)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.version != '' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $v = "${{ inputs.version }}".Trim()
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- `
+            crates/mumble-tauri/tauri.conf.json `
+            crates/mumble-tauri/Cargo.toml `
+            crates/mumble-protocol/Cargo.toml `
+            crates/mumble-tauri/ui/package.json `
+            crates/mumble-tauri/ui/package-lock.json `
+            Cargo.lock
+          git commit -m "release: v$v"
+          if ($LASTEXITCODE -ne 0) { throw "git commit failed" }
+          git tag "v$v"
+          if ($LASTEXITCODE -ne 0) { throw "git tag failed" }
+          git push origin HEAD:main
+          if ($LASTEXITCODE -ne 0) { throw "git push main failed" }
+          git push origin "v$v"
+          if ($LASTEXITCODE -ne 0) { throw "git push tag failed" }
 
       - name: Generate latest.json (with CN mirror)
         id: meta

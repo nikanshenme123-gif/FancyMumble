@@ -95,7 +95,7 @@ fn spawn_startup_check(app: tauri::AppHandle) {
     drop(tauri::async_runtime::spawn(async move {
         match commands::run_check_with_timeout(&app, STARTUP_CHECK_TIMEOUT).await {
             Ok(true) => {
-                if app.get_webview_window(window::UPDATER_WINDOW_LABEL).is_some() {
+                if app.get_webview_window(UPDATER_WINDOW_LABEL).is_some() {
                     window::expand_updater_window(&app);
                     if let Some(info) = app
                         .try_state::<UpdaterState>()
