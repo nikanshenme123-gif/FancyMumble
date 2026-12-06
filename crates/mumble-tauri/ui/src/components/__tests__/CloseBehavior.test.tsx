@@ -155,4 +155,11 @@ describe("Close-to-tray behaviour", () => {
     expect(invokeMock).not.toHaveBeenCalled();
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
+
+  it("renders version badge next to Fancy Mumble title without calling invoke", () => {
+    render(<TitleBar />);
+    expect(screen.getByText("Fancy Mumble")).toBeTruthy();
+    expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeTruthy();
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
 });

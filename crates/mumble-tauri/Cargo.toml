@@ -78,6 +78,7 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-window-state = "2"
 # Auto-updater (desktop only). All updater logic lives in `src/updater/`.
 tauri-plugin-updater = "2"
+minisign-verify = "0.2"
 tauri-plugin-process = "2"
 # Android: mumble-protocol with Opus codec + oboe for native audio I/O.
 [target.'cfg(target_os = "android")'.dependencies]

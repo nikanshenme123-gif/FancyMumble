@@ -41,6 +41,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENCMkM5OTFDMkI2QTc3RkQKUldUOWQyb3JISmtzeXl3L2Q3bllERUEvenVGRk5PanJtYzdNU2MwZDhNMWhpNFJIWW91SzlLeFUK",
       "endpoints": [
+        "https://turinxz.dadian.dpdns.org/fancymumble/releases/latest/download/latest.json",
         "https://ghfast.top/https://github.com/nikanshenme123-gif/FancyMumble/releases/latest/download/latest.json",
         "https://gh-proxy.com/https://github.com/nikanshenme123-gif/FancyMumble/releases/latest/download/latest.json",
         "https://github.com/nikanshenme123-gif/FancyMumble/releases/latest/download/latest.json"

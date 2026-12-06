@@ -84,7 +84,7 @@ jobs:
 
           $sigText = (Get-Content $nsisSig.FullName -Raw).Trim()
           $pubDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-          $mirrorBase = "https://ghfast.top/https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag"
+          $mirrorBase = "https://turinxz.dadian.dpdns.org/fancymumble/releases/download/$tag"
 
           $payload = [ordered]@{
             version   = $version

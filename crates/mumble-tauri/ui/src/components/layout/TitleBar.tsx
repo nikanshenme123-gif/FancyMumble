@@ -1,14 +1,33 @@
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { InfoFilledIcon, MaximizeIcon, MinimizeIcon, WindowCloseIcon } from "../../icons";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isDesktopPlatform } from "../../utils/platform";
 import { getPreferences } from "../../preferencesStorage";
+import pkg from "../../../package.json";
 import ServerTabsBar from "./ServerTabsBar";
 import styles from "./TitleBar.module.css";
 
 export default function TitleBar() {
   const { t } = useTranslation("common");
+  const [appVersion, setAppVersion] = useState<string>(pkg.version);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
+      return;
+    }
+    let cancelled = false;
+    getVersion()
+      .then((v) => {
+        if (!cancelled && v) setAppVersion(v);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // On mobile (Android/iOS) there is no custom title bar - the OS
   // provides its own status bar and navigation.
@@ -51,6 +70,9 @@ export default function TitleBar() {
           <InfoFilledIcon width={20} height={20} />
         </div>
         <span className={styles.title}>{t("brand")}</span>
+        <span className={styles.version} data-tauri-drag-region>
+          v{appVersion}
+        </span>
       </div>
 
       <div className={styles.tabsSection} data-tauri-drag-region>
