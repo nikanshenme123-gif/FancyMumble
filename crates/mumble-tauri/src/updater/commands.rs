@@ -22,9 +22,9 @@ enum ProgressEvent {
 /// skip list. A skipped version is treated identically to "no update".
 pub(super) async fn run_check(app: &tauri::AppHandle) -> Result<bool, String> {
     let updater = app.updater().map_err(|e| e.to_string())?;
-    let check_res = tokio::time::timeout(std::time::Duration::from_secs(8), updater.check())
+    let check_res = tokio::time::timeout(std::time::Duration::from_secs(25), updater.check())
         .await
-        .map_err(|_| "Update check timed out after 8s".to_string())?
+        .map_err(|_| "Update check timed out after 25s".to_string())?
         .map_err(|e| e.to_string())?;
     match check_res {
         Some(update) => {
