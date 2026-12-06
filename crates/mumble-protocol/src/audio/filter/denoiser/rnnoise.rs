@@ -1,0 +1,259 @@
+//! `RNNoise` GRU-based denoiser backend.
+
+#[cfg(feature = "rnnoise-denoiser")]
+use super::params::{algorithm_param_specs, read_param, DenoiserParams};
+#[cfg(feature = "rnnoise-denoiser")]
+use super::{DenoiserBackend, NoiseSuppressionAlgorithm};
+
+#[cfg(feature = "rnnoise-denoiser")]
+use nnnoiseless::DenoiseState;
+
+#[cfg(feature = "rnnoise-denoiser")]
+pub(super) struct RnnoiseBackend {
+    state: Box<DenoiseState<'static>>,
+    /// True until the very first 480-sample chunk has been processed:
+    /// `RNNoise`'s first output contains fade-in artefacts that we
+    /// suppress by carrying the dry signal instead.
+    warming_up: bool,
+    vad_threshold: f32,
+    vad_grace_frames: u32,
+    grace_remaining: u32,
+    onset_streak: u8,
+    gate_gain: f32,
+}
+
+#[cfg(feature = "rnnoise-denoiser")]
+impl RnnoiseBackend {
+    pub(super) fn new(params: &DenoiserParams) -> Self {
+        let specs = algorithm_param_specs(NoiseSuppressionAlgorithm::Rnnoise);
+        let lookup = |id: &str, fallback: f32| {
+            specs
+                .iter()
+                .find(|s| s.id == id)
+                .map_or(fallback, |s| read_param(params, s))
+        };
+        let vad_threshold = lookup("vad_threshold", 0.55);
+        let vad_grace_ms = lookup("vad_grace_ms", 200.0);
+        let vad_grace_frames = (vad_grace_ms / 10.0).round().max(0.0) as u32;
+        let initial_gain = if vad_threshold <= 0.0 { 1.0 } else { 0.0 };
+        Self {
+            state: DenoiseState::new(),
+            warming_up: true,
+            vad_threshold,
+            vad_grace_frames,
+            grace_remaining: 0,
+            onset_streak: 0,
+            gate_gain: initial_gain,
+        }
+    }
+
+    /// Update the neural VAD gate state from `RNNoise`'s per-frame speech
+    /// probability (`0.0..=1.0`), rejecting brief non-speech impulses such
+    /// as keyboard/mouse clicks while holding smoothly across speech pauses.
+    fn update_vad_gate(&mut self, vad_prob: f32) -> f32 {
+        if self.vad_threshold <= 0.0 {
+            return 1.0;
+        }
+        let strong_thresh = (self.vad_threshold + 0.25).min(0.95);
+        if self.grace_remaining > 0 {
+            if vad_prob >= self.vad_threshold * 0.75 {
+                self.grace_remaining = self.vad_grace_frames;
+            } else {
+                self.grace_remaining -= 1;
+            }
+            return 1.0;
+        }
+
+        if vad_prob >= strong_thresh {
+            self.onset_streak = 0;
+            self.grace_remaining = self.vad_grace_frames;
+            return 1.0;
+        }
+        if vad_prob >= self.vad_threshold {
+            self.onset_streak = self.onset_streak.saturating_add(1);
+            if self.onset_streak >= 2 {
+                self.onset_streak = 0;
+                self.grace_remaining = self.vad_grace_frames;
+                return 1.0;
+            }
+            return 0.0;
+        }
+        self.onset_streak = 0;
+        0.0
+    }
+}
+
+#[cfg(feature = "rnnoise-denoiser")]
+impl DenoiserBackend for RnnoiseBackend {
+    /// Apply `RNNoise` to `samples` in place, blending the result with
+    /// the original signal according to `attenuation` and gating non-speech
+    /// transients using `RNNoise`'s neural voice-activity detector.
+    ///
+    /// Processes all complete 480-sample chunks; any trailing partial
+    /// chunk is left untouched (this never happens with our standard
+    /// 10/20/40/60 ms frame sizes).
+    fn process(&mut self, samples: &mut [f32], attenuation: f32) {
+        const FRAME: usize = DenoiseState::FRAME_SIZE;
+        // RNNoise expects f32 in the i16 range, NOT [-1.0, 1.0].
+        const SCALE_UP: f32 = i16::MAX as f32;
+        const SCALE_DOWN: f32 = 1.0 / SCALE_UP;
+        // Smooth per-sample envelope (~3 ms attack, ~30 ms release @ 48 kHz)
+        // prevents clicks when the neural VAD gate opens or closes.
+        const ATTACK_STEP: f32 = 1.0 / 144.0;
+        const RELEASE_STEP: f32 = 1.0 / 1_440.0;
+
+        let mut in_buf = [0.0_f32; FRAME];
+        let mut out_buf = [0.0_f32; FRAME];
+
+        for chunk in samples.chunks_exact_mut(FRAME) {
+            for (dst, &src) in in_buf.iter_mut().zip(chunk.iter()) {
+                *dst = src * SCALE_UP;
+            }
+            let vad_prob = self.state.process_frame(&mut out_buf, &in_buf);
+            let target_gain = self.update_vad_gate(vad_prob);
+
+            if self.warming_up {
+                self.warming_up = false;
+                if self.vad_threshold > 0.0 {
+                    chunk.fill(0.0);
+                }
+                continue;
+            }
+
+            for (dst, (&dry, &wet)) in chunk
+                .iter_mut()
+                .zip(in_buf.iter().zip(out_buf.iter()))
+            {
+                if target_gain > self.gate_gain {
+                    self.gate_gain = (self.gate_gain + ATTACK_STEP).min(target_gain);
+                } else if target_gain < self.gate_gain {
+                    self.gate_gain = (self.gate_gain - RELEASE_STEP).max(target_gain);
+                }
+                let dry_norm = dry * SCALE_DOWN;
+                let wet_norm = wet * SCALE_DOWN;
+                *dst = ((1.0 - attenuation) * dry_norm + attenuation * wet_norm) * self.gate_gain;
+            }
+        }
+    }
+
+    fn reset(&mut self) {
+        self.state = DenoiseState::new();
+        self.warming_up = true;
+        self.grace_remaining = 0;
+        self.onset_streak = 0;
+        self.gate_gain = if self.vad_threshold <= 0.0 { 1.0 } else { 0.0 };
+    }
+}
+
+#[cfg(all(test, feature = "rnnoise-denoiser"))]
+mod tests {
+    use super::*;
+
+    fn rms(samples: &[f32]) -> f32 {
+        let sum_sq: f32 = samples.iter().map(|s| s * s).sum();
+        (sum_sq / samples.len() as f32).sqrt()
+    }
+
+    /// Pseudo-random noise should be at least somewhat attenuated.
+    #[test]
+    fn rnnoise_attenuates_white_noise() {
+        let mut params = DenoiserParams::new();
+        let _ = params.insert("vad_threshold".into(), 0.0);
+        let mut backend = RnnoiseBackend::new(&params);
+
+        let mut seed: u32 = 0x1234_5678;
+        let mut next_noise = |n: usize| -> Vec<f32> {
+            (0..n)
+                .map(|_| {
+                    seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                    (((seed >> 16) & 0x7FFF) as f32 / 32_768.0 - 0.5) * 0.1
+                })
+                .collect()
+        };
+
+        let mut last_in_rms = 0.0;
+        let mut last_out_rms = 0.0;
+        for _ in 0..50 {
+            let mut samples = next_noise(960);
+            last_in_rms = rms(&samples);
+            backend.process(&mut samples, 1.0);
+            last_out_rms = rms(&samples);
+        }
+
+        assert!(
+            last_out_rms < last_in_rms * 0.85,
+            "RNNoise should attenuate pseudo-random noise; in={last_in_rms:.5}, out={last_out_rms:.5}"
+        );
+    }
+
+    #[test]
+    fn rnnoise_vad_gate_rejects_single_frame_spike_and_holds_speech() {
+        let mut params = DenoiserParams::new();
+        let _ = params.insert("vad_threshold".into(), 0.55);
+        let _ = params.insert("vad_grace_ms".into(), 20.0); // 2 frames
+        let mut backend = RnnoiseBackend::new(&params);
+
+        // Single borderline 10ms impulse does not open the gate.
+        assert!((backend.update_vad_gate(0.60) - 0.0).abs() < f32::EPSILON);
+        // Dropping back resets onset streak.
+        assert!((backend.update_vad_gate(0.10) - 0.0).abs() < f32::EPSILON);
+
+        // Two consecutive above-threshold frames open the gate cleanly.
+        assert!((backend.update_vad_gate(0.60) - 0.0).abs() < f32::EPSILON);
+        assert!((backend.update_vad_gate(0.60) - 1.0).abs() < f32::EPSILON);
+
+        // Mid-word hysteresis keeps grace refreshed above 0.75 * 0.55 = 0.4125.
+        assert!((backend.update_vad_gate(0.45) - 1.0).abs() < f32::EPSILON);
+
+        // Dropping low consumes 2 grace frames before closing.
+        assert!((backend.update_vad_gate(0.05) - 1.0).abs() < f32::EPSILON);
+        assert!((backend.update_vad_gate(0.05) - 1.0).abs() < f32::EPSILON);
+        assert!((backend.update_vad_gate(0.05) - 0.0).abs() < f32::EPSILON);
+
+        // Very high-confidence voice opens immediately on first frame.
+        assert!((backend.update_vad_gate(0.90) - 1.0).abs() < f32::EPSILON);
+
+        // Setting vad_threshold to 0 disables the gate entirely.
+        let mut off_params = DenoiserParams::new();
+        let _ = off_params.insert("vad_threshold".into(), 0.0);
+        let mut off_backend = RnnoiseBackend::new(&off_params);
+        assert!((off_backend.update_vad_gate(0.0) - 1.0).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn rnnoise_vad_gate_suppresses_keyboard_click_impulses() {
+        let mut backend = RnnoiseBackend::new(&DenoiserParams::new());
+
+        // Feed warm-up frame plus synthetic sharp 4ms keystroke impulses separated by silence.
+        let mut in_sq_sum = 0.0_f32;
+        let mut out_sq_sum = 0.0_f32;
+        let mut total_samples = 0_usize;
+
+        for frame_idx in 0..40 {
+            let mut frame = vec![0.0_f32; 960];
+            if frame_idx > 1 && frame_idx % 5 == 0 {
+                // 4ms (~192 samples) sharp mechanical click burst.
+                for (i, sample) in frame.iter_mut().take(192).enumerate() {
+                    let decay = (-((i as f32) / 48.0)).exp();
+                    let osc = ((i as f32) * 1.3).sin();
+                    *sample = 0.35 * decay * osc;
+                }
+            }
+            if frame_idx > 0 {
+                in_sq_sum += frame.iter().map(|s| s * s).sum::<f32>();
+                total_samples += frame.len();
+            }
+            backend.process(&mut frame, 1.0);
+            if frame_idx > 0 {
+                out_sq_sum += frame.iter().map(|s| s * s).sum::<f32>();
+            }
+        }
+
+        let in_rms = (in_sq_sum / total_samples as f32).sqrt();
+        let out_rms = (out_sq_sum / total_samples as f32).sqrt();
+        assert!(
+            out_rms < in_rms * 0.1,
+            "RNNoise VAD gate should strongly suppress keystroke clicks; in={in_rms:.5}, out={out_rms:.5}"
+        );
+    }
+}

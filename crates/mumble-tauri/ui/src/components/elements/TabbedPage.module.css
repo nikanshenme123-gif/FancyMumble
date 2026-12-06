@@ -1,0 +1,227 @@
+/* --- Tabbed Page Shell ------------------------------------------- */
+
+.page {
+  display: flex;
+  flex-direction: row;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* --- Sidebar ---------------------------------------------------- */
+
+.sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  background: var(--color-glass);
+  border-right: 1px solid var(--color-glass-border);
+  overflow-y: auto;
+}
+
+.backBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--color-text-secondary);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.backBtn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-glass-hover);
+  border-color: var(--color-glass-border);
+}
+
+.sidebarHeading {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  padding: 0 10px;
+  margin-bottom: 8px;
+}
+
+.tabList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tabBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: left;
+}
+
+.tabBtn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-glass-hover);
+}
+
+.tabBtnActive {
+  color: var(--color-text-primary);
+  background: var(--color-glass-hover);
+  border-color: var(--color-glass-border);
+}
+
+.tabIcon {
+  flex-shrink: 0;
+  width: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tabLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.tabChevron {
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+}
+
+.mobileHidden {
+  display: none;
+}
+
+.mobileDetailBar {
+  display: none;
+}
+
+/* --- Main area -------------------------------------------------- */
+
+.mainArea {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+/* --- Responsive (mobile Discord-style two-level navigation) ------ */
+
+@media (max-width: 768px) {
+  .page {
+    flex-direction: column;
+  }
+
+  .mobileHidden {
+    display: none !important;
+  }
+
+  .sidebar {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    flex-direction: column;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 12px 14px 20px;
+    border-right: none;
+    border-bottom: none;
+    background: var(--color-bg-primary);
+  }
+
+  .sidebarHeading {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    text-transform: none;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+    padding: 4px 2px 12px;
+    margin-bottom: 4px;
+  }
+
+  .backBtn {
+    align-self: flex-start;
+    margin-bottom: 8px;
+    padding: 8px 12px;
+    min-height: var(--touch-target-min);
+    border: 1px solid var(--color-glass-border);
+    background: var(--color-glass);
+  }
+
+  .tabList {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tabBtn {
+    width: 100%;
+    padding: 13px 14px;
+    min-height: 48px;
+    font-size: 15px;
+    background: var(--color-bg-secondary);
+    border: 1px solid var(--color-glass-border);
+    border-radius: var(--radius-md);
+  }
+
+  .tabBtnActive {
+    border-color: var(--color-glass-border);
+    background: var(--color-bg-secondary);
+  }
+
+  .mobileDetailBar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--color-bg-secondary);
+    border-bottom: 1px solid var(--color-glass-border);
+    grid-column: 1 / -1;
+  }
+
+  .mobileDetailBackBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--color-glass);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mobileDetailTitle {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

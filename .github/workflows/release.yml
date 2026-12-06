@@ -1,0 +1,119 @@
+name: Release (Windows)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  CMAKE_POLICY_VERSION_MINIMUM: "3.5"
+
+jobs:
+  release-windows:
+    name: Build & Release (Windows)
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: windows-latest-release
+          workspaces: |
+            .
+            crates/signal-bridge
+
+      - name: Install Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: crates/mumble-tauri/ui/package-lock.json
+
+      - name: Install protoc (Windows)
+        run: choco install protoc -y
+
+      - name: Install npm dependencies
+        working-directory: crates/mumble-tauri/ui
+        run: npm ci
+
+      - name: Install Tauri CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli
+
+      - name: Build Tauri app (Windows)
+        working-directory: crates/mumble-tauri
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_CONFIG: '{"bundle":{"resources":["signal-bridge/*.dll"]}}'
+        run: cargo tauri build
+
+      - name: Generate latest.json (with CN mirror)
+        id: meta
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $conf = Get-Content "crates/mumble-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          $version = $conf.version
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "v$version" }
+
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          $nsisExe = Get-ChildItem -Path "target/release/bundle" -Recurse -Filter "*-setup.exe" | Select-Object -First 1
+          $nsisSig = Get-ChildItem -Path "target/release/bundle" -Recurse -Filter "*-setup.exe.sig" | Select-Object -First 1
+
+          if (-not $nsisExe -or -not $nsisSig) {
+            throw "Missing NSIS setup.exe or .sig artifact. Ensure TAURI_SIGNING_PRIVATE_KEY is configured in repository Secrets."
+          }
+
+          $sigText = (Get-Content $nsisSig.FullName -Raw).Trim()
+          $pubDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+          $mirrorBase = "https://ghfast.top/https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag"
+
+          $payload = [ordered]@{
+            version   = $version
+            notes     = "See release notes on GitHub."
+            pub_date  = $pubDate
+            platforms = [ordered]@{
+              "windows-x86_64" = [ordered]@{
+                signature = $sigText
+                url       = "$mirrorBase/$($nsisExe.Name)"
+              }
+            }
+          }
+
+          $json = $payload | ConvertTo-Json -Depth 5
+          [System.IO.File]::WriteAllText("$PWD/latest.json", $json, [System.Text.UTF8Encoding]::new($false))
+          Write-Host "Generated latest.json:"
+          Write-Host $json
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Fancy Mumble ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          files: |
+            target/release/bundle/nsis/*-setup.exe
+            target/release/bundle/nsis/*-setup.exe.sig
+            target/release/bundle/msi/*.msi
+            target/release/bundle/msi/*.msi.sig
+            latest.json

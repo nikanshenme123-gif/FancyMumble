@@ -1,0 +1,557 @@
+/* --- Discord Voice-First Stage Layout ----------------------------- */
+
+.stage {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.05), transparent 55%), var(--color-bg-deepest);
+  position: relative;
+  overflow: hidden;
+}
+
+/* --- Top Header ------------------------------------------------- */
+
+.header {
+  height: 52px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-glass-border);
+  background: var(--color-bg-primary);
+  flex-shrink: 0;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.menuBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.channelIcon {
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.channelName {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.countBadge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-glass-border);
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.transportPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+}
+
+.transportUdp {
+  color: var(--color-online-bright);
+  border-color: var(--color-online-bg);
+  background: var(--color-online-subtle);
+}
+
+.transportTcp {
+  color: var(--color-warning-amber);
+  border-color: var(--color-warning-amber-subtle);
+  background: var(--color-warning-amber-subtle);
+}
+
+.transportDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.headerPillBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.headerPillBtn:hover {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-glass-border-hover);
+}
+
+.headerPillActive {
+  color: var(--color-accent-bright);
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent-border);
+}
+
+.headerIconBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-bg-elevated);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.headerIconBtn:hover {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-glass-border-hover);
+}
+
+/* --- Switch Channel Banner -------------------------------------- */
+
+.switchBanner {
+  margin: 12px 24px 0;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  flex-shrink: 0;
+}
+
+.joinChannelBtn {
+  appearance: none;
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: none;
+  background: var(--color-online);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: filter 0.15s;
+}
+
+.joinChannelBtn:hover {
+  filter: brightness(1.08);
+}
+
+/* --- Participant Grid ------------------------------------------- */
+
+.gridScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 24px 28px 104px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.tileGrid {
+  width: 100%;
+  max-width: 920px;
+  margin: auto 0;
+  display: grid;
+  gap: 14px;
+}
+
+.gridSingle {
+  max-width: 420px;
+  grid-template-columns: 1fr;
+}
+
+.gridCouple {
+  max-width: 780px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.gridMany {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.tile {
+  position: relative;
+  min-height: 196px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, var(--color-bg-elevated) 0%, var(--color-bg-secondary) 100%);
+  border: 2px solid var(--color-glass-border);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px 46px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+  overflow: hidden;
+}
+
+.tile:hover {
+  border-color: var(--color-glass-border-hover);
+}
+
+.tileTalking {
+  border-color: var(--color-online);
+  box-shadow: 0 0 0 1px var(--color-online-bg), 0 0 24px rgba(35, 165, 90, 0.24);
+}
+
+.tileMuted {
+  opacity: 0.9;
+}
+
+.avatarBtn {
+  appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatarRing {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tileTalking .avatarRing {
+  border-color: var(--color-online);
+  box-shadow: 0 0 16px var(--color-online-glow);
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatarFallback {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.speakingBadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--color-online-subtle);
+  border: 1px solid var(--color-online-bg);
+  color: var(--color-online-bright);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.volumeRow {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: min(176px, 85%);
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-glass-border);
+  color: var(--color-text-muted);
+}
+
+.volumeSlider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--color-accent);
+  height: 4px;
+  cursor: pointer;
+}
+
+.volumePct {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+  min-width: 30px;
+  text-align: right;
+}
+
+.nameTag {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.namePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 82%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-glass-border);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.selfChip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-bright);
+  flex-shrink: 0;
+}
+
+.statusIcons {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stateIconDanger {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(237, 66, 69, 0.16);
+  color: var(--color-danger-alt);
+}
+
+.emptyStage {
+  text-align: center;
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 24px;
+}
+
+.emptyTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.emptySub {
+  margin: 0;
+  font-size: 12px;
+  max-width: 320px;
+  line-height: 1.5;
+}
+
+/* --- Bottom Floating Call Control Dock -------------------------- */
+
+.bottomDockWrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.bottomDock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: var(--color-surface-action-bar);
+  border: 1px solid var(--color-glass-border-hover);
+  box-shadow: var(--shadow-lg, 0 12px 28px rgba(0, 0, 0, 0.28));
+}
+
+.dockRoundBtn {
+  appearance: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+}
+
+.dockRoundBtn:hover {
+  background: var(--color-bg-elevated);
+  border-color: var(--color-glass-border-hover);
+  transform: translateY(-1px);
+}
+
+.dockRoundActive {
+  color: var(--color-accent-bright);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-subtle);
+}
+
+.dockRoundMuted {
+  color: #fff;
+  background: #da373c;
+  border-color: #da373c;
+}
+
+.dockRoundMuted:hover {
+  background: #c53035;
+  border-color: #c53035;
+}
+
+.dockDivider {
+  width: 1px;
+  height: 22px;
+  background: var(--color-glass-border);
+  margin: 0 2px;
+}
+
+.callActionBtn {
+  appearance: none;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: none;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: filter 0.15s, transform 0.12s;
+}
+
+.callActionBtn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.callJoin {
+  background: var(--color-online);
+}
+
+.callLeave {
+  background: #da373c;
+}
+
+@media (max-width: 768px) {
+  .header {
+    padding: 0 12px;
+  }
+
+  .gridScroll {
+    padding: 16px 14px 96px;
+  }
+
+  .gridCouple {
+    grid-template-columns: 1fr;
+  }
+
+  .transportPill {
+    display: none;
+  }
+}

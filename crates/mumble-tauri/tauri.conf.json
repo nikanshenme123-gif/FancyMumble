@@ -1,0 +1,53 @@
+{
+  "productName": "FancyMumble",
+  "version": "0.3.0",
+  "identifier": "com.fancymumble.app",
+  "build": {
+    "frontendDist": "./ui/dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": { "script": "npm run dev", "cwd": "./ui" },
+    "beforeBuildCommand": { "script": "npm run build", "cwd": "./ui" }
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Fancy Mumble",
+        "width": 1024,
+        "height": 768,
+        "resizable": true,
+        "decorations": false,
+        "transparent": false,
+        "visible": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["**"]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENCMkM5OTFDMkI2QTc3RkQKUldUOWQyb3JISmtzeXl3L2Q3bllERUEvenVGRk5PanJtYzdNU2MwZDhNMWhpNFJIWW91SzlLeFUK",
+      "endpoints": [
+        "https://ghfast.top/https://github.com/nikanshenme123-gif/FancyMumble/releases/latest/download/latest.json",
+        "https://gh-proxy.com/https://github.com/nikanshenme123-gif/FancyMumble/releases/latest/download/latest.json",
+        "https://github.com/nikanshenme123-gif/FancyMumble/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "quiet"
+      }
+    }
+  }
+}
