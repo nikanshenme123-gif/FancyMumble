@@ -15,6 +15,9 @@ use tauri_plugin_updater::UpdaterExt;
 /// Event channel for download progress, emitted to the updater window only.
 const PROGRESS_EVENT: &str = "updater://progress";
 
+/// Event channel carrying startup check results once ready.
+const CHECK_RESULT_EVENT: &str = "updater://check-result";
+
 /// Stop automatic download retries after this many failures.
 const MAX_DOWNLOAD_FAILURES: usize = 3;
 
@@ -39,15 +42,19 @@ enum OpenMode {
     AlreadyComplete,
 }
 
-/// Internal helper: perform an update check and stash the result.
+/// Internal helper: perform an update check with a custom timeout and stash the result.
 ///
 /// Returns `true` when an update is available *and* not on the user's
 /// skip list. A skipped version is treated identically to "no update".
-pub(super) async fn run_check(app: &tauri::AppHandle) -> Result<bool, String> {
+pub(super) async fn run_check_with_timeout(
+    app: &tauri::AppHandle,
+    timeout: Duration,
+) -> Result<bool, String> {
     let updater = app.updater().map_err(|e| e.to_string())?;
-    let check_res = tokio::time::timeout(Duration::from_secs(25), updater.check())
+    let secs = timeout.as_secs();
+    let check_res = tokio::time::timeout(timeout, updater.check())
         .await
-        .map_err(|_| "Update check timed out after 25s".to_string())?
+        .map_err(|_| format!("Update check timed out after {secs}s"))?
         .map_err(|e| e.to_string())?;
     match check_res {
         Some(update) => {
@@ -68,6 +75,11 @@ pub(super) async fn run_check(app: &tauri::AppHandle) -> Result<bool, String> {
         }
         None => Ok(false),
     }
+}
+
+/// Internal helper: perform an update check using the default 25s timeout.
+pub(super) async fn run_check(app: &tauri::AppHandle) -> Result<bool, String> {
+    run_check_with_timeout(app, Duration::from_secs(25)).await
 }
 
 /// Force a fresh update check from the bootstrapper UI.
@@ -448,9 +460,10 @@ pub(crate) async fn updater_download_and_install(
     Ok(())
 }
 
-/// Close the updater window without installing.
+/// Close the updater window without installing and reveal the main window.
 #[tauri::command]
 pub(crate) fn updater_dismiss(app: tauri::AppHandle) -> Result<(), String> {
+    window::show_main_window(&app);
     if let Some(win) = app.get_webview_window(window::UPDATER_WINDOW_LABEL) {
         win.close().map_err(|e| e.to_string())?;
     }
@@ -480,6 +493,12 @@ pub(crate) fn updater_set_skipped_version(
 fn emit_progress(app: &tauri::AppHandle, event: ProgressEvent) {
     if let Some(win) = app.get_webview_window(window::UPDATER_WINDOW_LABEL) {
         let _ = win.emit(PROGRESS_EVENT, event);
+    }
+}
+
+pub(super) fn emit_check_result(app: &tauri::AppHandle, info: &UpdateInfo) {
+    if let Some(win) = app.get_webview_window(window::UPDATER_WINDOW_LABEL) {
+        let _ = win.emit(CHECK_RESULT_EVENT, info);
     }
 }
 

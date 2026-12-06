@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import BrandLogo from "../components/elements/BrandLogo";
 import {
   isAutoInstall,
+  isCheckingOnStartup,
   updaterApi,
   type ProgressEvent,
   type UpdateInfo,
@@ -20,6 +21,7 @@ import {
 import styles from "./UpdaterWindow.module.css";
 
 enum Phase {
+  Checking = "checking",
   Idle = "idle",
   Downloading = "downloading",
   Installing = "installing",
@@ -34,13 +36,16 @@ function formatBytes(n: number): string {
 }
 
 export default function UpdaterWindow() {
+  const autoInstall = useMemo(() => isAutoInstall(), []);
+  const checkingOnStartup = useMemo(() => isCheckingOnStartup(), []);
   const [info, setInfo] = useState<UpdateInfo | null>(null);
-  const [phase, setPhase] = useState<Phase>(Phase.Idle);
+  const [phase, setPhase] = useState<Phase>(() =>
+    isCheckingOnStartup() ? Phase.Checking : Phase.Idle,
+  );
   const [downloaded, setDownloaded] = useState(0);
   const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const unlistenRef = useRef<(() => void) | null>(null);
-  const autoInstall = useMemo(() => isAutoInstall(), []);
   const autoStartedRef = useRef(false);
   const [skipVersion, setSkipVersion] = useState(false);
   const { t } = useTranslation("common");
@@ -85,19 +90,42 @@ export default function UpdaterWindow() {
 
   useEffect(() => {
     let cancelled = false;
-    updaterApi.pending().then((u) => {
-      if (cancelled) return;
-      if (u) setInfo(u);
-      else updaterApi.check().then((fresh) => !cancelled && setInfo(fresh));
-    });
-    updaterApi.onProgress(handleProgress).then((un) => {
-      unlistenRef.current = un;
+    let unlistenCheckResult: (() => void) | null = null;
+
+    if (checkingOnStartup) {
+      void updaterApi
+        .onCheckResult((u) => {
+          if (cancelled) return;
+          setInfo(u);
+          setPhase(Phase.Idle);
+        })
+        .then((un) => {
+          if (cancelled) un();
+          else unlistenCheckResult = un;
+        });
+      void updaterApi.pending().then((u) => {
+        if (cancelled || !u) return;
+        setInfo(u);
+        setPhase(Phase.Idle);
+      });
+    } else {
+      void updaterApi.pending().then((u) => {
+        if (cancelled) return;
+        if (u) setInfo(u);
+        else void updaterApi.check().then((fresh) => !cancelled && setInfo(fresh));
+      });
+    }
+
+    void updaterApi.onProgress(handleProgress).then((un) => {
+      if (cancelled) un();
+      else unlistenRef.current = un;
     });
     return () => {
       cancelled = true;
       unlistenRef.current?.();
+      unlistenCheckResult?.();
     };
-  }, [handleProgress]);
+  }, [checkingOnStartup, handleProgress]);
 
   // Auto-install: as soon as we know an update is pending,
   // start the download/install without waiting for a click.
@@ -125,6 +153,7 @@ export default function UpdaterWindow() {
   const busy = phase === Phase.Downloading || phase === Phase.Installing;
   const heading = useMemo((): string => {
     switch (phase) {
+      case Phase.Checking:    return t("updater.heading.checking", { defaultValue: "Checking for updates" });
       case Phase.Downloading: return t("updater.heading.downloading");
       case Phase.Installing:  return t("updater.heading.installing");
       case Phase.Done:        return t("updater.heading.restarting");
@@ -133,6 +162,7 @@ export default function UpdaterWindow() {
     }
   }, [phase, t]);
   const subtitle = useMemo((): string => {
+    if (phase === Phase.Checking) return t("updater.subtitle.checking");
     if (phase !== Phase.Idle) return t("updater.subtitle.restarting");
     if (!info) return t("updater.subtitle.checking");
     if (autoInstall) return t("updater.subtitle.autoInstall");
@@ -143,10 +173,11 @@ export default function UpdaterWindow() {
     if (percent == null) return t("updater.progress.starting");
     return `${percent}%`;
   }, [phase, percent, t]);
-  const progressFillStyle = percent == null ? undefined : { width: `${percent}%` };
+  const progressFillStyle =
+    phase === Phase.Checking || percent == null ? undefined : { width: `${percent}%` };
 
   return (
-    <div className={styles.root}>
+    <div className={`${styles.root} ${phase === Phase.Checking ? styles.compact : ""}`}>
       <button
         type="button"
         className={styles.closeBtn}
@@ -183,60 +214,76 @@ export default function UpdaterWindow() {
 
         {error && <div className={styles.error}>{error}</div>}
 
-        {busy && (
+        {(busy || phase === Phase.Checking) && (
           <div className={styles.progressWrap}>
             <div className={styles.progressBar}>
               <div
                 className={`${styles.progressFill} ${
-                  percent == null ? styles.indeterminate : ""
+                  phase === Phase.Checking || percent == null ? styles.indeterminate : ""
                 }`}
                 style={progressFillStyle}
               />
             </div>
-            <div className={styles.progressLabel}>
-              <span>{progressText}</span>
-              {phase === Phase.Downloading && total != null && (
-                <span>{formatBytes(downloaded)} / {formatBytes(total)}</span>
-              )}
-            </div>
+            {busy && (
+              <div className={styles.progressLabel}>
+                <span>{progressText}</span>
+                {phase === Phase.Downloading && total != null && (
+                  <span>{formatBytes(downloaded)} / {formatBytes(total)}</span>
+                )}
+              </div>
+            )}
           </div>
         )}
 
       </div>
 
-      {!autoInstall && (
+      {phase === Phase.Checking ? (
         <div className={styles.footer}>
-          {info && phase === Phase.Idle && (
-            <button
-              type="button"
-              className={styles.skipLink}
-              onClick={() => setSkipVersion((v) => !v)}
-              aria-pressed={skipVersion}
-            >
-              {skipVersion
-                ? t("updater.skipActive", { version: info.version })
-                : t("updater.skipInactive", { version: info.version })}
-            </button>
-          )}
           <div className={styles.actions}>
             <button
               type="button"
               className={`${styles.btn} ${styles.btnSecondary}`}
               onClick={onLater}
-              disabled={busy}
             >
-              {phase === Phase.Error ? t("updater.closeBtn") : t("updater.laterBtn")}
-            </button>
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.btnPrimary}`}
-              onClick={onInstall}
-              disabled={!info || busy || phase === Phase.Done}
-            >
-              {phase === Phase.Error ? t("updater.retryBtn") : t("updater.updateNowBtn")}
+              {t("updater.skipCheckBtn", { defaultValue: "Skip & open app" })}
             </button>
           </div>
         </div>
+      ) : (
+        !autoInstall && (
+          <div className={styles.footer}>
+            {info && phase === Phase.Idle && (
+              <button
+                type="button"
+                className={styles.skipLink}
+                onClick={() => setSkipVersion((v) => !v)}
+                aria-pressed={skipVersion}
+              >
+                {skipVersion
+                  ? t("updater.skipActive", { version: info.version })
+                  : t("updater.skipInactive", { version: info.version })}
+              </button>
+            )}
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnSecondary}`}
+                onClick={onLater}
+                disabled={busy}
+              >
+                {phase === Phase.Error ? t("updater.closeBtn") : t("updater.laterBtn")}
+              </button>
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnPrimary}`}
+                onClick={onInstall}
+                disabled={!info || busy || phase === Phase.Done}
+              >
+                {phase === Phase.Error ? t("updater.retryBtn") : t("updater.updateNowBtn")}
+              </button>
+            </div>
+          </div>
+        )
       )}
     </div>
   );

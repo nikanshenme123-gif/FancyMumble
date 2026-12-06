@@ -210,6 +210,7 @@
   },
   "updater": {
     "heading": {
+      "checking": "Checking for updates",
       "available": "Update available",
       "downloading": "Downloading update",
       "installing": "Installing update",
@@ -233,7 +234,8 @@
     "closeBtn": "Close",
     "laterBtn": "Later",
     "retryBtn": "Retry",
-    "updateNowBtn": "Update now"
+    "updateNowBtn": "Update now",
+    "skipCheckBtn": "Skip & open app"
   },
   "plugins": {
     "fileServer": "File server",

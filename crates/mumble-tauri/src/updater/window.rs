@@ -9,6 +9,8 @@ use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 pub(crate) const UPDATER_WINDOW_LABEL: &str = "updater";
 pub(crate) const MAIN_WINDOW_LABEL: &str = "main";
 
+const SPLASH_WINDOW_WIDTH: f64 = 360.0;
+const SPLASH_WINDOW_HEIGHT: f64 = 300.0;
 const UPDATER_WINDOW_WIDTH: f64 = 520.0;
 const UPDATER_WINDOW_HEIGHT: f64 = 720.0;
 
@@ -32,21 +34,31 @@ pub(crate) fn show_main_window(app: &tauri::AppHandle) {
 
 /// Open the updater window, focusing an existing one if already present.
 ///
+/// When `checking` is true, opens in compact Discord-style splash dimensions
+/// with `&checking=1` so the bootstrapper immediately displays the checking UI.
 /// When `auto_install` is true the window URL gets a `&auto=1` flag so
-/// the React bootstrapper starts the download/install immediately.
+/// the React bootstrapper starts the download/install immediately once ready.
 pub(crate) fn open_updater_window(
     app: &tauri::AppHandle,
     auto_install: bool,
+    checking: bool,
 ) -> tauri::Result<()> {
     if let Some(existing) = app.get_webview_window(UPDATER_WINDOW_LABEL) {
         let _ = existing.set_focus();
         return Ok(());
     }
 
-    let url = if auto_install {
-        "index.html?updater=1&auto=1"
+    let mut url = String::from("index.html?updater=1");
+    if checking {
+        url.push_str("&checking=1");
+    }
+    if auto_install {
+        url.push_str("&auto=1");
+    }
+    let (width, height) = if checking {
+        (SPLASH_WINDOW_WIDTH, SPLASH_WINDOW_HEIGHT)
     } else {
-        "index.html?updater=1"
+        (UPDATER_WINDOW_WIDTH, UPDATER_WINDOW_HEIGHT)
     };
 
     let _ = WebviewWindowBuilder::new(
@@ -55,8 +67,8 @@ pub(crate) fn open_updater_window(
         WebviewUrl::App(url.into()),
     )
     .title("Fancy Mumble Updater")
-    .inner_size(UPDATER_WINDOW_WIDTH, UPDATER_WINDOW_HEIGHT)
-    .min_inner_size(UPDATER_WINDOW_WIDTH, UPDATER_WINDOW_HEIGHT)
+    .inner_size(width, height)
+    .min_inner_size(SPLASH_WINDOW_WIDTH, SPLASH_WINDOW_HEIGHT)
     .resizable(false)
     .maximizable(false)
     .minimizable(true)
@@ -67,4 +79,24 @@ pub(crate) fn open_updater_window(
     .skip_taskbar(false)
     .build()?;
     Ok(())
+}
+
+/// Resize the compact startup splash to full updater card dimensions when an
+/// update is discovered.
+pub(crate) fn expand_updater_window(app: &tauri::AppHandle) {
+    if let Some(win) = app.get_webview_window(UPDATER_WINDOW_LABEL) {
+        let _ = win.set_size(tauri::LogicalSize::new(
+            UPDATER_WINDOW_WIDTH,
+            UPDATER_WINDOW_HEIGHT,
+        ));
+        let _ = win.center();
+        let _ = win.set_focus();
+    }
+}
+
+/// Close the updater window cleanly if still open.
+pub(crate) fn close_updater_window(app: &tauri::AppHandle) {
+    if let Some(win) = app.get_webview_window(UPDATER_WINDOW_LABEL) {
+        let _ = win.close();
+    }
 }

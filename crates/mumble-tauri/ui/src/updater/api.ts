@@ -23,6 +23,7 @@ export type ProgressEvent =
   | { kind: "finished" };
 
 const PROGRESS_EVENT = "updater://progress";
+const CHECK_RESULT_EVENT = "updater://check-result";
 const PREFS_FILE = "preferences.json";
 const PREFS_KEY = "preferences";
 
@@ -55,6 +56,8 @@ export const updaterApi = {
   dismiss: () => invoke<void>("updater_dismiss"),
   onProgress: (cb: (e: ProgressEvent) => void): Promise<UnlistenFn> =>
     listen<ProgressEvent>(PROGRESS_EVENT, (event) => cb(event.payload)),
+  onCheckResult: (cb: (info: UpdateInfo) => void): Promise<UnlistenFn> =>
+    listen<UpdateInfo>(CHECK_RESULT_EVENT, (event) => cb(event.payload)),
   closeWindow: () => getCurrentWindow().close().catch(() => undefined),
   setSkippedVersion: persistSkippedVersion,
 };
@@ -65,6 +68,15 @@ export const updaterApi = {
  */
 export function isUpdaterWindow(): boolean {
   return new URLSearchParams(globalThis.location.search).has("updater");
+}
+
+/**
+ * Returns true when the updater window was opened with `?checking=1`,
+ * meaning the bootstrapper starts in the compact Discord-style startup
+ * splash while Rust runs the background check.
+ */
+export function isCheckingOnStartup(): boolean {
+  return new URLSearchParams(globalThis.location.search).has("checking");
 }
 
 /**

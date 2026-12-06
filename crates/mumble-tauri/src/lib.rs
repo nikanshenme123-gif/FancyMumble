@@ -298,8 +298,9 @@ pub fn run() {
             }
             #[cfg(not(target_os = "android"))]
             {
-                // Reveal the main window immediately on launch.
-                updater::show_main_window(app.handle());
+                // `updater::init` opens the compact Discord-style splash immediately
+                // while checking for updates, then reveals the main window once done
+                // (or immediately if the user dismisses/skips the splash).
                 updater::init(app.handle());
             }
             Ok(())

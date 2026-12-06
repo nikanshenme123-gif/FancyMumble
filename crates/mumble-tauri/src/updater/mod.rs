@@ -35,11 +35,22 @@ pub(crate) fn register_plugins(builder: tauri::Builder<Wry>) -> tauri::Builder<W
         .plugin(tauri_plugin_process::init())
 }
 
-/// Install the shared [`UpdaterState`] and kick off the background
-/// check-on-startup task. Safe to call once from the main `setup` hook.
+/// Maximum wait for the startup update splash check before entering the main app.
+const STARTUP_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12);
+
+/// Install the shared [`UpdaterState`], immediately show the compact Discord-style
+/// splash window while checking, and spawn the background check task.
 pub(crate) fn init(app: &tauri::AppHandle) {
     let _ = app.manage(UpdaterState::default());
     load_persisted_prefs(app);
+    let auto = app
+        .try_state::<UpdaterState>()
+        .map(|s| s.auto_install())
+        .unwrap_or(false);
+    if let Err(e) = window::open_updater_window(app, auto, true) {
+        tracing::warn!("Failed to open updater window: {e}");
+        show_main_window(app);
+    }
     spawn_startup_check(app.clone());
 }
 
@@ -74,35 +85,35 @@ fn load_persisted_prefs(app: &tauri::AppHandle) {
     }
 }
 
-/// Spawn an async task that checks for updates shortly after launch.
+/// Run the background startup update check while the compact splash is shown.
 ///
-/// * If an update is available and not skipped: open the branded
-///   bootstrapper window and keep the main window hidden.
-/// * Otherwise: reveal the main window immediately.
+/// * If an update is available and the splash is still open: expand the window
+///   to full updater card size and push the update metadata into the UI.
+/// * Otherwise (no update, timeout, or error): reveal the main window and close
+///   the splash.
 fn spawn_startup_check(app: tauri::AppHandle) {
     drop(tauri::async_runtime::spawn(async move {
-        // Tiny delay so the main webview has a chance to register its
-        // `updater_set_auto_install` and `updater_set_skipped_version`
-        // preferences before we open the window.
-        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
-        match commands::run_check(&app).await {
+        match commands::run_check_with_timeout(&app, STARTUP_CHECK_TIMEOUT).await {
             Ok(true) => {
-                let auto = app
-                    .try_state::<UpdaterState>()
-                    .map(|s| s.auto_install())
-                    .unwrap_or(false);
-                if let Err(e) = window::open_updater_window(&app, auto) {
-                    tracing::warn!("Failed to open updater window: {e}");
-                    show_main_window(&app);
+                if app.get_webview_window(window::UPDATER_WINDOW_LABEL).is_some() {
+                    window::expand_updater_window(&app);
+                    if let Some(info) = app
+                        .try_state::<UpdaterState>()
+                        .and_then(|s| s.snapshot())
+                    {
+                        commands::emit_check_result(&app, &info);
+                    }
                 }
             }
             Ok(false) => {
                 tracing::debug!("Updater: no update available");
                 show_main_window(&app);
+                window::close_updater_window(&app);
             }
             Err(e) => {
                 tracing::info!("Updater: startup check failed: {e}");
                 show_main_window(&app);
+                window::close_updater_window(&app);
             }
         }
     }));

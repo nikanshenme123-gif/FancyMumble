@@ -26,9 +26,26 @@
 .body a,
 .body pre,
 .body input,
-.body textarea {
+.body textarea,
+.footer button {
   -webkit-app-region: no-drag;
   app-region: no-drag;
+}
+
+.root.compact .body {
+  padding: 24px 28px 8px;
+}
+
+.root.compact .logo {
+  margin-bottom: 10px;
+}
+
+.root.compact .subtitle {
+  margin-bottom: 14px;
+}
+
+.root.compact .footer {
+  padding: 8px 28px 20px;
 }
 
 .closeBtn {
