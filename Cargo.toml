@@ -55,7 +55,7 @@ expect_used = "warn"
 # -- Release profile optimizations -----------------------------------
 [profile.release]
 lto = "thin"              # Link-Time Optimization (thin = fast builds, good codegen)
-codegen-units = 1         # Single codegen unit for maximum optimization
+codegen-units = 16        # Parallel codegen across runner cores for faster release builds
 opt-level = 3             # Full optimizations
 strip = "symbols"         # Strip debug symbols from the binary
 panic = "abort"           # Abort on panic (smaller binary, no unwind overhead)

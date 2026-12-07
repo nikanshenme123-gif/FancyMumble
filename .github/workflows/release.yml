@@ -31,13 +31,41 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Exclude build paths from Windows Defender
+        shell: pwsh
+        run: |
+          try {
+            $paths = @($env:GITHUB_WORKSPACE, $env:CARGO_HOME, "$env:USERPROFILE\.cargo", "$env:LOCALAPPDATA\npm-cache") | Where-Object { $_ }
+            foreach ($p in $paths) {
+              Add-MpPreference -ExclusionPath $p -ErrorAction SilentlyContinue
+            }
+          } catch {
+            Write-Host "Skipping Defender exclusions: $_"
+          }
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Configure lld-link linker if available
+        shell: pwsh
+        run: |
+          $lld = Get-Command lld-link -ErrorAction SilentlyContinue
+          if (-not $lld -and (Test-Path "C:\Program Files\LLVM\bin\lld-link.exe")) {
+            $lld = Get-Item "C:\Program Files\LLVM\bin\lld-link.exe"
+          }
+          if ($lld) {
+            $linkerPath = if ($lld.Source) { $lld.Source } else { $lld.FullName }
+            "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER=$linkerPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            Write-Host "Using fast linker: $linkerPath"
+          } else {
+            Write-Host "lld-link not found, using default MSVC link.exe"
+          }
 
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
         with:
           shared-key: windows-latest-release
+          cache-on-failure: true
           workspaces: |
             .
             crates/signal-bridge
@@ -98,7 +126,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           TAURI_CONFIG: '{"bundle":{"resources":["signal-bridge/*.dll"]}}'
-        run: cargo tauri build
+        run: cargo tauri build --bundles nsis
 
       - name: Commit & push release tag (workflow_dispatch)
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.version != '' }}
@@ -175,6 +203,4 @@ jobs:
           files: |
             target/release/bundle/nsis/*-setup.exe
             target/release/bundle/nsis/*-setup.exe.sig
-            target/release/bundle/msi/*.msi
-            target/release/bundle/msi/*.msi.sig
             latest.json
