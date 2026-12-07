@@ -2,15 +2,25 @@
  * Branded auto-updater bootstrapper window.
  *
  * Rendered when the React entry point detects the `?updater=1` flag
- * (see [`isUpdaterWindow`]). The window has its own minimal styling
- * and does not depend on the rest of the application's theming
- * infrastructure - this is intentional: the updater must keep working
- * even when the main app's chunks fail to load.
+ * (see [`isUpdaterWindow`]). Follows the active personalized theme
+ * loaded by `main.tsx` and shares the same window chrome and design
+ * tokens as the main desktop shell.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
+import { marked } from "marked";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { WindowCloseIcon } from "../icons";
 import BrandLogo from "../components/elements/BrandLogo";
+import { sanitizeHtml } from "../utils/sanitizeHtml";
 import {
   isAutoInstall,
   isCheckingOnStartup,
@@ -181,6 +191,23 @@ export default function UpdaterWindow() {
     });
   }, [skipVersion, info]);
 
+  const notesHtml = useMemo(() => {
+    if (!info?.body) return "";
+    const raw = marked.parse(info.body, { async: false, gfm: true, breaks: true });
+    return sanitizeHtml(typeof raw === "string" ? raw : "");
+  }, [info?.body]);
+
+  const onNotesClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    const anchor = target?.closest("a");
+    if (!anchor) return;
+    e.preventDefault();
+    const href = anchor.getAttribute("href") ?? "";
+    if (/^https?:\/\//i.test(href)) {
+      void openUrl(href).catch(() => undefined);
+    }
+  }, []);
+
   const percent = useMemo(() => {
     if (!total || total <= 0) return null;
     return Math.min(100, Math.round((downloaded / total) * 100));
@@ -189,7 +216,8 @@ export default function UpdaterWindow() {
   const busy = phase === Phase.Downloading || phase === Phase.Installing;
   const heading = useMemo((): string => {
     switch (phase) {
-      case Phase.Checking:    return t("updater.heading.checking", { defaultValue: "Checking for updates" });
+      case Phase.Checking:
+        return t("updater.heading.checking", { defaultValue: "Checking for updates" });
       case Phase.CheckError:
         return checkTimedOut
           ? t("updater.heading.checkTimedOut", { defaultValue: "Update check timed out" })
@@ -201,6 +229,7 @@ export default function UpdaterWindow() {
       default:                return t("updater.heading.available");
     }
   }, [phase, checkTimedOut, t]);
+
   const subtitle = useMemo((): string => {
     if (phase === Phase.Checking) return t("updater.subtitle.checking");
     if (phase === Phase.CheckError) {
@@ -217,91 +246,75 @@ export default function UpdaterWindow() {
     if (autoInstall) return t("updater.subtitle.autoInstall");
     return t("updater.subtitle.ready");
   }, [phase, checkTimedOut, info, autoInstall, t]);
+
   const progressText = useMemo((): string => {
     if (phase === Phase.Installing) return t("updater.progress.installing");
     if (percent == null) return t("updater.progress.starting");
     return `${percent}%`;
   }, [phase, percent, t]);
+
   const progressFillStyle =
     phase === Phase.Checking || percent == null ? undefined : { width: `${percent}%` };
 
-  const isCompact = phase === Phase.Checking || phase === Phase.CheckError;
+  const renderCloseButton = (extraClass?: string) => (
+    <button
+      type="button"
+      className={extraClass ? `${styles.closeBtn} ${extraClass}` : styles.closeBtn}
+      onClick={onLater}
+      aria-label={t("updater.closeAriaLabel")}
+      disabled={busy}
+      title={busy ? t("updater.busyTitle") : t("updater.closeAriaLabel")}
+    >
+      <WindowCloseIcon width={12} height={12} aria-hidden="true" />
+    </button>
+  );
 
-  return (
-    <div className={`${styles.root} ${isCompact ? styles.compact : ""}`}>
-      <button
-        type="button"
-        className={styles.closeBtn}
-        onClick={onLater}
-        aria-label={t("updater.closeAriaLabel")}
-        disabled={busy}
-        title={busy ? t("updater.busyTitle") : t("updater.closeAriaLabel")}
-      >
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-          <path
-            d="M2 2 L12 12 M12 2 L2 12"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
-      <div className={styles.body}>
-        <BrandLogo size={72} className={styles.logo} />
-        <h1 className={styles.title}>{heading}</h1>
-        <p className={styles.subtitle}>{subtitle}</p>
-
-        {info && (
-          <div className={styles.versions}>
-            <span className={styles.versionPill}>v{info.current_version}</span>
-            <span aria-hidden="true">&rarr;</span>
-            <span className={`${styles.versionPill} ${styles.next}`}>v{info.version}</span>
-          </div>
-        )}
-
-        {info?.body && phase === Phase.Idle && !autoInstall && (
-          <pre className={styles.notes}>{info.body}</pre>
-        )}
-
-        {error && <div className={styles.error}>{error}</div>}
-
-        {(busy || phase === Phase.Checking) && (
-          <div className={styles.progressWrap}>
-            <div className={styles.progressBar}>
-              <div
-                className={`${styles.progressFill} ${
-                  phase === Phase.Checking || percent == null ? styles.indeterminate : ""
-                }`}
-                style={progressFillStyle}
-              />
-            </div>
-            {busy && (
-              <div className={styles.progressLabel}>
-                <span>{progressText}</span>
-                {phase === Phase.Downloading && total != null && (
-                  <span>{formatBytes(downloaded)} / {formatBytes(total)}</span>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
+  const titleBar = (
+    <div className={styles.titleBar} data-tauri-drag-region>
+      <div className={styles.titleSection} data-tauri-drag-region>
+        <BrandLogo size={16} />
+        <span className={styles.appTitle}>{t("brand")}</span>
       </div>
+      {renderCloseButton()}
+    </div>
+  );
 
-      {phase === Phase.Checking ? (
-        <div className={styles.footer}>
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.btnSecondary}`}
-              onClick={onLater}
-            >
-              {t("updater.skipCheckBtn", { defaultValue: "Skip & open app" })}
-            </button>
+  if (phase === Phase.Checking) {
+    return (
+      <div className={`${styles.root} ${styles.splash}`} data-tauri-drag-region>
+        {renderCloseButton(styles.splashCloseBtn)}
+        <div className={styles.splashBody} data-tauri-drag-region>
+          <BrandLogo size={44} />
+          <p className={styles.splashStatus}>{heading}</p>
+          <div className={styles.splashProgressWrap}>
+            <div className={styles.progressBar}>
+              <div className={`${styles.progressFill} ${styles.indeterminate}`} />
+            </div>
           </div>
         </div>
-      ) : phase === Phase.CheckError ? (
-        <div className={styles.footer}>
+        <div className={styles.splashFooter}>
+          <button
+            type="button"
+            className={styles.splashSkipBtn}
+            onClick={onLater}
+          >
+            {t("updater.skipCheckBtn", { defaultValue: "Skip & open app" })}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (phase === Phase.CheckError) {
+    return (
+      <div className={styles.root}>
+        {titleBar}
+        <div className={styles.dialogBody}>
+          <h1 className={styles.title}>{heading}</h1>
+          <p className={styles.subtitle}>{subtitle}</p>
+          {error && <div className={styles.error}>{error}</div>}
+        </div>
+        <div className={styles.dialogFooter}>
           <div className={styles.actions}>
             <button
               type="button"
@@ -319,9 +332,61 @@ export default function UpdaterWindow() {
             </button>
           </div>
         </div>
-      ) : (
-        (!autoInstall || phase === Phase.Error) && (
-          <div className={styles.footer}>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.root}>
+      {titleBar}
+      <div className={styles.dialogHeader}>
+        <div className={styles.dialogTitleRow}>
+          <h1 className={styles.title}>{heading}</h1>
+          {info && (
+            <span className={styles.versionDiff}>
+              <span className={styles.versionTag}>v{info.current_version}</span>
+              <span className={styles.versionArrow} aria-hidden="true">&rarr;</span>
+              <span className={`${styles.versionTag} ${styles.versionNext}`}>v{info.version}</span>
+            </span>
+          )}
+        </div>
+        <p className={styles.subtitle}>{subtitle}</p>
+      </div>
+
+      <div className={styles.dialogBody}>
+        {notesHtml && phase === Phase.Idle && !autoInstall && (
+          <div
+            className={styles.notes}
+            onClick={onNotesClick}
+            dangerouslySetInnerHTML={{ __html: notesHtml }}
+          />
+        )}
+
+        {error && <div className={styles.error}>{error}</div>}
+
+        {busy && (
+          <div className={styles.progressWrap}>
+            <div className={`${styles.progressBar} ${styles.progressBarDownload}`}>
+              <div
+                className={`${styles.progressFill} ${
+                  percent == null ? styles.indeterminate : ""
+                }`}
+                style={progressFillStyle}
+              />
+            </div>
+            <div className={styles.progressLabel}>
+              <span>{progressText}</span>
+              {phase === Phase.Downloading && total != null && (
+                <span>{formatBytes(downloaded)} / {formatBytes(total)}</span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {(!autoInstall || phase === Phase.Error) && (
+        <div className={styles.dialogFooter}>
+          <div className={styles.footerLeft}>
             {info && phase === Phase.Idle && (
               <button
                 type="button"
@@ -334,26 +399,26 @@ export default function UpdaterWindow() {
                   : t("updater.skipInactive", { version: info.version })}
               </button>
             )}
-            <div className={styles.actions}>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnSecondary}`}
-                onClick={onLater}
-                disabled={busy}
-              >
-                {phase === Phase.Error ? t("updater.closeBtn") : t("updater.laterBtn")}
-              </button>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.btnPrimary}`}
-                onClick={onInstall}
-                disabled={!info || busy || phase === Phase.Done}
-              >
-                {phase === Phase.Error ? t("updater.retryBtn") : t("updater.updateNowBtn")}
-              </button>
-            </div>
           </div>
-        )
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              onClick={onLater}
+              disabled={busy}
+            >
+              {phase === Phase.Error ? t("updater.closeBtn") : t("updater.laterBtn")}
+            </button>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnPrimary}`}
+              onClick={onInstall}
+              disabled={!info || busy || phase === Phase.Done}
+            >
+              {phase === Phase.Error ? t("updater.retryBtn") : t("updater.updateNowBtn")}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

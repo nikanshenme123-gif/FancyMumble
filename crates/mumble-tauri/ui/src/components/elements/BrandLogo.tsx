@@ -1,11 +1,10 @@
 /**
- * Fancy Mumble brand mark - the rounded gradient square with the
- * letter "M". Used by the welcome wizard, the connect page, and the
+ * Fancy Mumble brand mark - the rounded square with the letter "M".
+ * Used by the welcome wizard, the connect page, the title bar, and the
  * branded updater bootstrapper window.
  *
- * Self-contained: declares its own gradient and shadow rather than
- * relying on theme variables, so it renders identically in the
- * isolated updater window which loads no global theme.
+ * Uses `--color-accent` and `--color-text-on-accent` with safe fallback
+ * literals so it adapts to the active theme while remaining resilient.
  */
 import type { CSSProperties } from "react";
 import styles from "./BrandLogo.module.css";

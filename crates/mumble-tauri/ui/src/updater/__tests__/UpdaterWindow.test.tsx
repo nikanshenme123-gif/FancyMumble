@@ -3,10 +3,15 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import type { UpdateInfo } from "../api";
 
 const invokeMock = vi.fn<(cmd: string, args?: unknown) => Promise<unknown>>();
+const openUrlMock = vi.fn<(url: string) => Promise<void>>();
 const listeners = new Map<string, (event: { payload: unknown }) => void>();
 
 vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => invokeMock(args[0] as string, args[1]),
+}));
+
+vi.mock("@tauri-apps/plugin-opener", () => ({
+  openUrl: (url: string) => openUrlMock(url),
 }));
 
 vi.mock("@tauri-apps/api/event", () => ({
@@ -33,6 +38,7 @@ import UpdaterWindow from "../UpdaterWindow";
 describe("UpdaterWindow startup splash", () => {
   beforeEach(() => {
     invokeMock.mockReset().mockResolvedValue(null);
+    openUrlMock.mockReset().mockResolvedValue(undefined);
     listeners.clear();
     window.history.replaceState({}, "", "/?updater=1&checking=1");
   });
@@ -151,5 +157,38 @@ describe("UpdaterWindow startup splash", () => {
     expect(screen.getByText("mirror failure")).toBeTruthy();
     expect(screen.getByText("Retry")).toBeTruthy();
     expect(screen.getByText("Close")).toBeTruthy();
+  });
+
+  it("renders markdown release notes and opens http(s) links via opener", async () => {
+    window.history.replaceState({}, "", "/?updater=1");
+    const info: UpdateInfo = {
+      version: "0.3.5",
+      current_version: "0.3.4",
+      date: null,
+      body: "## Changes\n- Fixed **bug**\n- [PR #1](https://example.com/pr/1)",
+    };
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "updater_pending") return info;
+      return null;
+    });
+
+    render(<UpdaterWindow />);
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { level: 2, name: "Changes" })).toBeTruthy();
+    });
+    const bold = screen.getByText("bug");
+    expect(bold.tagName).toBe("STRONG");
+
+    const link = screen.getByRole("link", { name: "PR #1" });
+    expect(link.getAttribute("href")).toBe("https://example.com/pr/1");
+
+    const clickEvent = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(clickEvent);
+    expect(clickEvent.defaultPrevented).toBe(true);
+
+    await waitFor(() => {
+      expect(openUrlMock).toHaveBeenCalledWith("https://example.com/pr/1");
+    });
   });
 });

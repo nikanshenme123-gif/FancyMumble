@@ -44,6 +44,64 @@
 
   /* -- Touch targets --------------------------------------------- */
   --touch-target-min: 44px;
+
+  /* -- Semantic Token Aliases (unify legacy/shorthand names) ----- */
+  --accent: var(--color-accent);
+  --accent-color: var(--color-accent);
+  --accent-hover: var(--color-accent-hover);
+  --accent-soft: var(--color-accent-soft);
+  --color-accent-bg: var(--color-accent-subtle);
+  --color-primary: var(--color-accent);
+
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-muted: var(--color-text-muted);
+  --text-tertiary: var(--color-text-muted);
+  --color-text: var(--color-text-primary);
+  --color-text-tertiary: var(--color-text-muted);
+  --color-text-dim: var(--color-text-muted);
+
+  --bg-primary: var(--color-bg-primary);
+  --bg-secondary: var(--color-bg-secondary);
+  --bg-elevated: var(--color-bg-elevated);
+  --bg-tertiary: var(--color-surface);
+  --bg-input: var(--color-bg-secondary);
+  --bg-hover: var(--color-glass-hover);
+  --surface: var(--color-surface);
+  --surface-elevated: var(--color-bg-elevated);
+  --surface-2: var(--color-bg-elevated);
+  --surface-3: var(--color-surface);
+  --surface-deep: var(--color-bg-deepest);
+  --input-bg: var(--color-bg-secondary);
+  --color-bg: var(--color-bg-primary);
+  --color-background: var(--color-bg-primary);
+  --color-bg-base: var(--color-bg-secondary);
+  --color-bg-input: var(--color-bg-secondary);
+  --color-bg-hover: var(--color-glass-hover);
+  --color-bg-subtle: var(--color-glass-subtle);
+  --color-surface-elevated: var(--color-bg-elevated);
+  --color-surface-hover: var(--color-glass-hover);
+  --color-surface-1: var(--color-bg-secondary);
+  --color-surface-2: var(--color-bg-elevated);
+  --color-hover: var(--color-glass-hover);
+  --color-active: var(--color-glass-active);
+  --color-glass-bg: var(--color-glass);
+  --button-bg: var(--color-surface);
+  --button-bg-hover: var(--color-glass-hover);
+
+  --border: var(--color-glass-border);
+  --border-color: var(--color-glass-border);
+  --color-border: var(--color-glass-border);
+  --color-border-strong: var(--color-glass-border-hover);
+
+  --color-error: var(--color-danger);
+  --color-success: var(--color-online);
+  --color-warning-bg: var(--color-warning-amber-subtle);
+  --color-warning-border: var(--color-warning-bright-border);
+
+  --radius-xs: 3px;
+  --font-mono: "Space Mono", "JetBrains Mono", "Fira Code", "Consolas",
+    ui-monospace, monospace;
 }
 
 /*

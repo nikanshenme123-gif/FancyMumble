@@ -2,6 +2,7 @@
   background: var(--color-bg-primary);
   border: 1px solid var(--color-glass-border);
   border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-lg);
   padding: 24px;
   width: 380px;
   max-width: 90vw;
@@ -31,7 +32,7 @@
   width: 100%;
   margin: 0 0 20px;
   padding: 9px 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-glass-border);
   background: var(--color-bg-secondary, rgba(0, 0, 0, 0.2));
   color: inherit;
@@ -54,7 +55,7 @@
   appearance: none;
   -webkit-appearance: none;
   padding: 8px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   border: 1px solid var(--color-glass-border);
   background: transparent;
   color: inherit;
@@ -72,19 +73,19 @@
   appearance: none;
   -webkit-appearance: none;
   padding: 8px 16px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   border: none;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-text-on-accent);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: background-color 0.15s, opacity 0.15s;
 }
 
 .confirmBtn:hover:not(:disabled) {
-  opacity: 0.85;
+  background: var(--color-accent-hover);
 }
 
 .confirmBtn:disabled {

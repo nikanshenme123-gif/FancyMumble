@@ -2,9 +2,7 @@
 
 /* Backdrop rendered by showModal() */
 .dialog::backdrop {
-  background: rgba(0, 0, 0, 0.65);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
+  background: var(--color-overlay-heavy, rgba(0, 0, 0, 0.55));
   animation: backdropFadeIn 0.15s ease;
 }
 
@@ -15,14 +13,12 @@
 
 /* Dialog box */
 .dialog {
-  background: var(--color-bg-secondary, #1a1a2e);
-  border: 1px solid var(--color-glass-medium);
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-glass-border);
   border-radius: var(--radius-lg, 12px);
   padding: 28px 28px 24px;
   width: min(480px, calc(100vw - 32px));
-  box-shadow:
-    0 20px 60px rgba(0, 0, 0, 0.6),
-    0 4px 16px var(--color-overlay-strong);
+  box-shadow: var(--shadow-lg);
   animation: slideUp 0.18s ease;
   display: flex;
   flex-direction: column;
@@ -48,7 +44,6 @@
   width: 44px;
   height: 44px;
   color: var(--color-warning-amber);
-  filter: drop-shadow(0 0 8px var(--color-warning-amber-glow));
 }
 
 /* --- Text -------------------------------------------------------- */
@@ -105,21 +100,22 @@
 .cancelBtn,
 .openBtn {
   padding: 8px 20px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-md);
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  border: none;
+  border: 1px solid transparent;
   transition: background 0.15s, opacity 0.15s;
 }
 
 .cancelBtn {
-  background: var(--color-glass-hover);
-  color: var(--color-text-secondary, #94a3b8);
+  background: transparent;
+  border-color: var(--color-glass-border);
+  color: var(--color-text-primary);
 }
 
 .cancelBtn:hover {
-  background: rgba(255, 255, 255, 0.13);
+  background: var(--color-glass-hover);
 }
 
 .openBtn {

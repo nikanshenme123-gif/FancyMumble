@@ -10,10 +10,10 @@ use tauri::{Emitter as _, Manager, WebviewUrl, WebviewWindowBuilder};
 pub(crate) const UPDATER_WINDOW_LABEL: &str = "updater";
 pub(crate) const MAIN_WINDOW_LABEL: &str = "main";
 
-const SPLASH_WINDOW_WIDTH: f64 = 360.0;
-const SPLASH_WINDOW_HEIGHT: f64 = 340.0;
-const UPDATER_WINDOW_WIDTH: f64 = 520.0;
-const UPDATER_WINDOW_HEIGHT: f64 = 720.0;
+const SPLASH_WINDOW_WIDTH: f64 = 320.0;
+const SPLASH_WINDOW_HEIGHT: f64 = 300.0;
+const UPDATER_WINDOW_WIDTH: f64 = 460.0;
+const UPDATER_WINDOW_HEIGHT: f64 = 500.0;
 
 static MAIN_WINDOW_REVEALED: AtomicBool = AtomicBool::new(false);
 
