@@ -18,6 +18,12 @@ pub(crate) struct UpdaterState {
     /// Version string the user chose to skip. Updates matching this
     /// version are silently ignored on the next startup check.
     pub(crate) skipped_version: Mutex<Option<String>>,
+    /// Latest startup check error or timeout surfaced to the splash UI.
+    pub(crate) check_error: Mutex<Option<CheckErrorInfo>>,
+    /// Guards against overlapping startup update checks.
+    pub(crate) checking: AtomicBool,
+    /// Set once the user explicitly dismisses or closes the updater splash.
+    pub(crate) dismissed: AtomicBool,
 }
 
 impl UpdaterState {
@@ -25,6 +31,7 @@ impl UpdaterState {
         if let Ok(mut guard) = self.pending.lock() {
             *guard = Some(update);
         }
+        self.set_check_error(None);
     }
 
     pub(crate) fn take(&self) -> Option<Update> {
@@ -52,6 +59,40 @@ impl UpdaterState {
     pub(crate) fn skipped_version(&self) -> Option<String> {
         self.skipped_version.lock().ok().and_then(|g| g.clone())
     }
+
+    pub(crate) fn set_check_error(&self, err: Option<CheckErrorInfo>) {
+        if let Ok(mut guard) = self.check_error.lock() {
+            *guard = err;
+        }
+    }
+
+    pub(crate) fn check_error(&self) -> Option<CheckErrorInfo> {
+        self.check_error.lock().ok().and_then(|g| g.clone())
+    }
+
+    pub(crate) fn begin_check(&self) -> bool {
+        !self.checking.swap(true, Ordering::SeqCst)
+    }
+
+    pub(crate) fn finish_check(&self) {
+        self.checking.store(false, Ordering::SeqCst);
+    }
+
+    pub(crate) fn mark_dismissed(&self) {
+        self.dismissed.store(true, Ordering::SeqCst);
+    }
+
+    pub(crate) fn is_dismissed(&self) -> bool {
+        self.dismissed.load(Ordering::SeqCst)
+    }
+}
+
+/// Lightweight error payload surfaced to the updater splash when startup
+/// update checking fails or times out.
+#[derive(Debug, Clone, serde::Serialize)]
+pub(crate) struct CheckErrorInfo {
+    pub timed_out: bool,
+    pub message: String,
 }
 
 /// Lightweight, serialisable snapshot of an [`Update`] for the frontend.

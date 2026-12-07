@@ -28,6 +28,8 @@ crates/mumble-tauri/ui/pnpm-debug.log*
 **/*.dSYM/
 **/*.ilk
 **/*.exe
+/dist/
+**/*.apk
 
 # ---- Signal bridge (AGPL dynamic library) ----
 # Built binaries go here for Tauri bundling; only .gitkeep is tracked.

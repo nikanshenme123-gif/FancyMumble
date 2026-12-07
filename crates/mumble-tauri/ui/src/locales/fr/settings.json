@@ -154,6 +154,8 @@
     "persistDmsHint": "Les messages privés échangés avec vos amis sont enregistrés sur cet appareil, chiffrés avec AES-GCM. Désactivez pour conserver les MP uniquement en mémoire ; l'historique existant est supprimé lorsque vous désactivez cette option.",
     "disconnectWarning": "Confirmation de déconnexion",
     "disconnectWarningHint": "Demander une confirmation avant de se déconnecter d'un serveur.",
+    "minimizeToTray": "Réduire dans la zone de notification",
+    "minimizeToTrayHint": "En cliquant sur réduire, masquer dans la zone de notification et libérer la mémoire en arrière-plan.",
     "closeAction": "Lors du clic sur fermer (×)",
     "closeActionHint": "Choisissez l'action lors du clic sur le bouton × en haut à droite. Alt+F4 et la fermeture depuis la barre des tâches quittent toujours complètement.",
     "closeActionAsk": "Demander à chaque fois",

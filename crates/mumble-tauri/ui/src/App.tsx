@@ -34,6 +34,7 @@ import i18n, { registerLanguage, type LocaleBundle } from "./i18n";
 import { isE2E } from "./utils/e2e";
 import { isDesktopPlatform } from "./utils/platform";
 import { installGlobalMobileBackBridge } from "./utils/mobileBack";
+import { trimLazyBlobCaches, notifyLazyBlobsRestored } from "./lazyBlobs";
 
 const ChatPage = lazy(() => import("./pages/ChatPage"));
 const SettingsPage = lazy(() => import("./pages/settings"));
@@ -400,6 +401,24 @@ function MainApp() {
       window.removeEventListener("focus", syncUnfocused);
       document.removeEventListener("visibilitychange", syncUnfocused);
       delete document.documentElement.dataset.appUnfocused;
+    };
+  }, []);
+
+  // Release JS blob/object-URL caches when entering tray/minimized low-memory
+  // mode, and refresh visible items once the main window is restored.
+  useEffect(() => {
+    if (!isDesktopPlatform()) return;
+    const unlistenTrim = listen("app-memory-trim", () => {
+      trimLazyBlobCaches();
+      document.documentElement.dataset.appUnfocused = "true";
+    });
+    const unlistenRestore = listen("app-window-restored", () => {
+      delete document.documentElement.dataset.appUnfocused;
+      notifyLazyBlobsRestored();
+    });
+    return () => {
+      unlistenTrim.then((f) => f()).catch(() => undefined);
+      unlistenRestore.then((f) => f()).catch(() => undefined);
     };
   }, []);
 

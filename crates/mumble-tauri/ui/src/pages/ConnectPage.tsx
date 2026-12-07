@@ -1,8 +1,9 @@
-﻿import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+﻿import { useCallback, useEffect, useState, type ClipboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
-import { SettingsIcon } from "../icons";
+import { listen } from "@tauri-apps/api/event";
+import { ArrowLeftIcon, SettingsIcon } from "../icons";
 import { useAppStore } from "../store";
 import {
   getSavedServers,
@@ -14,6 +15,8 @@ import {
 } from "../serverStorage";
 import { getPreferences } from "../preferencesStorage";
 import { isE2E } from "../utils/e2e";
+import { isDesktopPlatform } from "../utils/platform";
+import { parseSplitAddressInput, resolveServerTarget } from "../utils/serverAddress";
 import type { SavedServer, ServerPingResult, UserMode } from "../types";
 import ServerList from "../components/server/ServerList";
 import ServerEditSheet from "../components/server/ServerEditSheet";
@@ -30,12 +33,6 @@ const pingCache = new Map<string, number>();
 
 /** Guard so startup auto-connect runs at most once per app launch. */
 let startupAutoConnectAttempted = false;
-
-interface StepDef {
-  readonly title: string;
-  readonly subtitle: string;
-  readonly hint: string;
-}
 
 export default function ConnectPage() {
   const { t } = useTranslation(["server", "common"]);
@@ -60,16 +57,6 @@ export default function ConnectPage() {
   /* -- user mode ------------------------------------------------- */
   const [userMode, setUserMode] = useState<UserMode>("normal");
   const [defaultUsername, setDefaultUsername] = useState("");
-  const tStr = t as (key: string) => string;
-  const STEPS = useMemo<StepDef[]>(() => {
-    const mode = userMode === "normal" ? "normal" : "expert";
-    const count = userMode === "normal" ? 2 : 3;
-    return Array.from({ length: count }, (_, i) => ({
-      title: tStr(`wizard.${mode}.step${i}.title`),
-      subtitle: tStr(`wizard.${mode}.step${i}.subtitle`),
-      hint: tStr(`wizard.${mode}.step${i}.hint`),
-    }));
-  }, [userMode, tStr]);
 
   /* -- saved servers --------------------------------------------- */
   const [savedServers, setSavedServers] = useState<SavedServer[]>([]);
@@ -134,7 +121,25 @@ export default function ConnectPage() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getSavedServers(), getPreferences()]).then(([list, prefs]) => {
+    let unlistenReveal: (() => void) | null = null;
+
+    const triggerAutoConnect = (
+      defaultServer: SavedServer,
+      list: SavedServer[],
+      fallbackUsername: string,
+    ) => {
+      if (
+        cancelled ||
+        startupAutoConnectAttempted ||
+        useAppStore.getState().status !== "disconnected"
+      ) {
+        return;
+      }
+      startupAutoConnectAttempted = true;
+      void connectSavedServer(defaultServer, list, fallbackUsername);
+    };
+
+    Promise.all([getSavedServers(), getPreferences()]).then(async ([list, prefs]) => {
       if (cancelled) return;
       setUserMode(prefs.userMode);
       setDefaultUsername(prefs.defaultUsername);
@@ -149,14 +154,34 @@ export default function ConnectPage() {
         useAppStore.getState().status === "disconnected"
       ) {
         const defaultServer = list.find((s) => s.autoConnect);
-        if (defaultServer) {
-          startupAutoConnectAttempted = true;
-          void connectSavedServer(defaultServer, list, prefs.defaultUsername);
+        if (!defaultServer) return;
+
+        if (!isDesktopPlatform()) {
+          triggerAutoConnect(defaultServer, list, prefs.defaultUsername);
+          return;
+        }
+
+        const unlisten = await listen("main-window-revealed", () => {
+          triggerAutoConnect(defaultServer, list, prefs.defaultUsername);
+        }).catch(() => null);
+        if (cancelled) {
+          unlisten?.();
+          return;
+        }
+        unlistenReveal = unlisten;
+
+        const revealed = await invoke<boolean>("is_main_window_revealed").catch(() => true);
+        if (cancelled) return;
+        if (revealed !== false) {
+          unlistenReveal?.();
+          unlistenReveal = null;
+          triggerAutoConnect(defaultServer, list, prefs.defaultUsername);
         }
       }
     });
     return () => {
       cancelled = true;
+      unlistenReveal?.();
     };
   }, [pingServers, connectSavedServer]);
 
@@ -186,69 +211,61 @@ export default function ConnectPage() {
   };
 
   /* -- wizard state ---------------------------------------------- */
-  const [step, setStep] = useState(0);
   const [label, setLabel] = useState("");
   const [host, setHost] = useState("");
   const [port, setPort] = useState("64738");
   const [username, setUsername] = useState("");
-  /** Normal-mode only: whether the user is using their stored default name. */
-  const [usingDefaultName, setUsingDefaultName] = useState(true);
 
   const resetWizard = () => {
-    setStep(0);
     setLabel("");
     setHost("");
     setPort("64738");
     setUsername(defaultUsername);
-    setUsingDefaultName(true);
     setCertLabel("default");
     setCreatingCert(false);
     setNewCertName("");
   };
 
-  /* -- per-step validation --------------------------------------- */
-  const canAdvance = (): boolean => {
-    if (step === 0) return host.trim().length > 0;
-    if (step === 1) {
-      // Happy path: using the stored default name is always valid.
-      if (userMode === "normal" && defaultUsername && usingDefaultName) return true;
-      return username.trim().length > 0;
+  const applyParsedAddress = (raw: string): boolean => {
+    const parsed = parseSplitAddressInput(raw);
+    if (!parsed) return false;
+    setHost(parsed.host);
+    if (parsed.port !== undefined) {
+      setPort(String(parsed.port));
     }
-    return true; // label is optional
+    if (parsed.username && !username.trim()) {
+      setUsername(parsed.username);
+    }
+    return true;
+  };
+
+  const handleHostPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text");
+    if (pasted && applyParsedAddress(pasted)) {
+      e.preventDefault();
+    }
   };
 
   /* -- actions --------------------------------------------------- */
-  const handleNext = (e: FormEvent) => {
-    e.preventDefault();
-    if (!canAdvance()) return;
-    if (step < STEPS.length - 1) {
-      setStep((s) => s + 1);
-    }
-  };
-
-  const handleBack = () => {
-    if (step > 0) setStep((s) => s - 1);
-  };
-
   const handleConnectAndSave = async () => {
-    if (!host || !username) return;
-    const p = Number.parseInt(port) || 64738;
+    const target = resolveServerTarget(host, port, username);
+    if (!target.host || !target.username) return;
     const resolvedCert = certLabel || null;
     const entry = await addServer({
-      label: label || host,
-      host,
-      port: p,
-      username,
+      label: label.trim() || target.host,
+      host: target.host,
+      port: target.port,
+      username: target.username,
       cert_label: resolvedCert,
     });
     setSavedServers((prev) => [entry, ...prev]);
-    await connect(host, p, username, resolvedCert);
+    await connect(target.host, target.port, target.username, resolvedCert);
   };
 
   const handleQuickConnectForm = async () => {
-    if (!host || !username) return;
-    const p = Number.parseInt(port) || 64738;
-    await connect(host, p, username, certLabel || null);
+    const target = resolveServerTarget(host, port, username);
+    if (!target.host || !target.username) return;
+    await connect(target.host, target.port, target.username, certLabel || null);
   };
 
   const handleQuickConnect = async (server: SavedServer) => {
@@ -362,11 +379,10 @@ export default function ConnectPage() {
   };
 
   const handlePublicConnect = (pubHost: string, pubPort: number) => {
-    // Pre-fill the wizard with the public server's address
+    // Pre-fill the form with the public server's address
     resetWizard();
     setHost(pubHost);
     setPort(String(pubPort));
-    setStep(1); // skip to username step
     setView("wizard");
   };
 
@@ -376,10 +392,11 @@ export default function ConnectPage() {
   };
 
   /* -- render helpers -------------------------------------------- */
-  const isLastStep = step === STEPS.length - 1;
-  const currentStep = STEPS[step];
-
   if (view === "loading") return null;
+
+  const formTarget = resolveServerTarget(host, port, username);
+  const canConnect =
+    formTarget.host.length > 0 && formTarget.username.length > 0;
 
   const cardClass = [styles.card, view === "public" && styles.cardWide].filter(Boolean).join(" ");
 
@@ -395,15 +412,17 @@ export default function ConnectPage() {
         >
           <SettingsIcon width={18} height={18} />
         </button>
-        {/* Logo - always visible */}
+        {/* Header */}
         <div className={styles.logo}>
-          <BrandLogo size={64} className={styles.logoIcon} />
-          <h1 className={styles.title}>Fancy Mumble</h1>
-          <p className={styles.subtitle}>
-            {view === "servers" || view === "public"
-              ? t("chooseServer")
-              : currentStep.subtitle}
-          </p>
+          <BrandLogo size={36} className={styles.logoIcon} />
+          <div className={styles.logoText}>
+            <h1 className={styles.title}>Fancy Mumble</h1>
+            <p className={styles.subtitle}>
+              {view === "servers" || view === "public"
+                ? t("chooseServer")
+                : t("wizard.normal.step0.subtitle")}
+            </p>
+          </div>
         </div>
 
         {/* Error banner */}
@@ -458,246 +477,185 @@ export default function ConnectPage() {
           />
         )}
 
-        {/* -------- Multi-step wizard -------------------- */}
+        {/* -------- Single-screen add/connect form ------- */}
         {view === "wizard" && (
           <>
             {/* Back navigation */}
-            {(savedServers.length > 0 || step > 0) && (
+            {savedServers.length > 0 && (
               <button
                 className={styles.backLink}
-                onClick={step > 0 ? handleBack : handleBackToServers}
+                onClick={handleBackToServers}
                 disabled={isConnecting}
                 type="button"
               >
-                ? {step > 0 ? t("back") : t("backToSavedServers")}
+                <ArrowLeftIcon width={14} height={14} aria-hidden="true" />
+                {t("backToSavedServers")}
               </button>
             )}
 
-            {/* Step indicator */}
-            <div className={styles.stepIndicator}>
-              {STEPS.map((_, i) => (
-                <div
-                  key={`step-${STEPS[i].title}`}
-                  className={`${styles.stepDot} ${i <= step ? styles.stepDotActive : ""} ${i === step ? styles.stepDotCurrent : ""}`}
-                />
-              ))}
-              <span className={styles.stepLabel}>
-                {t("stepCount", { current: step + 1, total: STEPS.length })}
-              </span>
-            </div>
-
             <form
-              onSubmit={isLastStep ? (e) => { e.preventDefault(); handleConnectAndSave(); } : handleNext}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleConnectAndSave();
+              }}
               className={styles.form}
             >
-              {/* -- Step 0: Server address ---------------- */}
-              {step === 0 && (
-                <>
-                  <div className={styles.field}>
-                    <label className={styles.label}>{t("fields.host")}</label>
-                    <input
-                      className={styles.input}
-                      data-testid={TID.connectHostInput}
-                      type="text"
-                      placeholder={t("fields.hostPlaceholder")}
-                      value={host}
-                      onChange={(e) => setHost(e.target.value)}
-                      disabled={isConnecting}
-                      autoFocus
-                    />
-                  </div>
-                  {userMode !== "normal" && (
-                    <>
-                      <div className={styles.field}>
-                        <label className={styles.label}>{t("fields.port")}</label>
-                        <input
-                          className={styles.input}
-                          data-testid={TID.connectPortInput}
-                          type="text"
-                          placeholder={t("fields.portPlaceholder")}
-                          value={port}
-                          onChange={(e) => setPort(e.target.value)}
-                          disabled={isConnecting}
-                        />
-                      </div>
-                      <div className={styles.field}>
-                        <label className={styles.label}>{t("fields.certificate")}</label>
-                        <select
-                          className={styles.input}
-                          value={creatingCert ? "__new__" : certLabel}
-                          onChange={(e) => {
-                            if (e.target.value === "__new__") {
-                              setCreatingCert(true);
-                            } else {
-                              setCreatingCert(false);
-                              setCertLabel(e.target.value);
-                            }
-                          }}
-                          disabled={isConnecting}
-                        >
-                          <option value="">{t("fields.certNone")}</option>
-                          {availableCerts.map((c) => (
-                            <option key={c} value={c}>
-                              {c === "default" ? t("fields.certAutoGenerated", { name: c }) : c}
-                            </option>
-                          ))}
-                          <option value="__new__">{t("fields.certCreateNew")}</option>
-                        </select>
-                        {creatingCert && (
-                          <div className={styles.newCertRow}>
-                            <input
-                              className={styles.input}
-                              type="text"
-                              placeholder={t("fields.identityName")}
-                              value={newCertName}
-                              onChange={(e) => setNewCertName(e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  e.preventDefault();
-                                  handleCreateCert();
-                                }
-                              }}
-                              autoFocus
-                            />
-                            <button
-                              type="button"
-                              className={styles.buttonGhost}
-                              onClick={handleCreateCert}
-                              disabled={!newCertName.trim()}
-                            >
-                              {t("actions.create")}
-                            </button>
-                            <button
-                              type="button"
-                              className={styles.buttonGhost}
-                              onClick={() => {
-                                setCreatingCert(false);
-                                setNewCertName("");
-                              }}
-                            >
-                              {t("common:actions.cancel")}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </>
-              )}
-
-              {/* -- Step 1: Username ---------------------- */}
-              {step === 1 && (
-                <>
-                  {/* Normal mode + stored default: happy path confirmation */}
-                  {userMode === "normal" && defaultUsername && usingDefaultName ? (
-                    <div className={styles.usernameSummary}>
-                      <div className={styles.usernameConfirm}>
-                        <span className={styles.usernameCheckmark}>?</span>
-                        <span className={styles.usernameValue}>{defaultUsername}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className={styles.usernameOtherLink}
-                        onClick={() => {
-                          setUsingDefaultName(false);
-                          setUsername(defaultUsername);
-                        }}
-                        disabled={isConnecting}
-                      >
-                        {t("actions.useDifferentName")}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className={styles.field}>
-                      <label className={styles.label}>{t("fields.username")}</label>
-                      <input
-                        className={styles.input}
-                        data-testid={TID.connectUsernameInput}
-                        type="text"
-                        placeholder={t("fields.usernamePlaceholder")}
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        disabled={isConnecting}
-                        autoFocus
-                      />
-                      {userMode === "normal" && defaultUsername && !usingDefaultName && (
-                        <button
-                          type="button"
-                          className={styles.usernameOtherLink}
-                          onClick={() => {
-                            setUsingDefaultName(true);
-                            setUsername(defaultUsername);
-                          }}
-                          disabled={isConnecting}
-                        >
-                          {t("actions.useDefaultName", { name: defaultUsername })}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* -- Step 2: Label (expert only) ---------- */}
-              {step === 2 && userMode !== "normal" && (
-                <div className={styles.field}>
-                  <label className={styles.label}>{t("fields.label")}</label>
+              <div className={styles.addressRow}>
+                <div className={`${styles.field} ${styles.hostField}`}>
+                  <label className={styles.label}>{t("fields.host")}</label>
                   <input
                     className={styles.input}
+                    data-testid={TID.connectHostInput}
                     type="text"
-                    placeholder={host || t("fields.labelPlaceholderFallback")}
-                    value={label}
-                    onChange={(e) => setLabel(e.target.value)}
+                    placeholder={t("fields.hostPlaceholder")}
+                    value={host}
+                    onChange={(e) => setHost(e.target.value)}
+                    onPaste={handleHostPaste}
+                    onBlur={() => {
+                      if (host.trim()) applyParsedAddress(host);
+                    }}
                     disabled={isConnecting}
                     autoFocus
                   />
                 </div>
-              )}
-
-              {/* Hint card */}
-              <div className={styles.hint}>
-                <span className={styles.hintIcon}>??</span>
-                <span>{currentStep.hint}</span>
+                <div className={`${styles.field} ${styles.portField}`}>
+                  <label className={styles.label}>{t("fields.port")}</label>
+                  <input
+                    className={styles.input}
+                    data-testid={TID.connectPortInput}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder={t("fields.portPlaceholder")}
+                    value={port}
+                    onChange={(e) => setPort(e.target.value)}
+                    disabled={isConnecting}
+                  />
+                </div>
               </div>
 
-              {/* Action buttons */}
-              {isLastStep ? (
-                <div className={styles.buttonRow}>
-                  <button
-                    className={styles.buttonGhost}
-                    data-testid={TID.quickConnect}
-                    type="button"
-                    onClick={handleQuickConnectForm}
-                    disabled={isConnecting || !host || !username}
+              <p className={styles.fieldHint}>
+                {userMode === "normal"
+                  ? t("wizard.normal.step0.hint")
+                  : t("wizard.expert.step0.hint")}
+              </p>
+
+              <div className={styles.field}>
+                <label className={styles.label}>{t("fields.username")}</label>
+                <input
+                  className={styles.input}
+                  data-testid={TID.connectUsernameInput}
+                  type="text"
+                  placeholder={t("fields.usernamePlaceholder")}
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  disabled={isConnecting}
+                />
+              </div>
+
+              <div className={styles.field}>
+                <label className={styles.label}>{t("fields.label")}</label>
+                <input
+                  className={styles.input}
+                  type="text"
+                  placeholder={
+                    formTarget.host || t("fields.labelPlaceholderFallback")
+                  }
+                  value={label}
+                  onChange={(e) => setLabel(e.target.value)}
+                  disabled={isConnecting}
+                />
+              </div>
+
+              {userMode !== "normal" && (
+                <div className={styles.field}>
+                  <label className={styles.label}>{t("fields.certificate")}</label>
+                  <select
+                    className={styles.input}
+                    value={creatingCert ? "__new__" : certLabel}
+                    onChange={(e) => {
+                      if (e.target.value === "__new__") {
+                        setCreatingCert(true);
+                      } else {
+                        setCreatingCert(false);
+                        setCertLabel(e.target.value);
+                      }
+                    }}
+                    disabled={isConnecting}
                   >
-                    {t("actions.quickConnect")}
-                  </button>
-                  <button
-                    className={styles.button}
-                    data-testid={TID.connectAndSave}
-                    type="submit"
-                    disabled={isConnecting || !host || !username}
-                  >
-                    {isConnecting ? (
-                      <>
-                        <span className={styles.spinner} />
-                        {t("actions.connecting")}
-                      </>
-                    ) : (
-                      t("actions.connectAndSave")
-                    )}
-                  </button>
+                    <option value="">{t("fields.certNone")}</option>
+                    {availableCerts.map((c) => (
+                      <option key={c} value={c}>
+                        {c === "default" ? t("fields.certAutoGenerated", { name: c }) : c}
+                      </option>
+                    ))}
+                    <option value="__new__">{t("fields.certCreateNew")}</option>
+                  </select>
+                  {creatingCert && (
+                    <div className={styles.newCertRow}>
+                      <input
+                        className={styles.input}
+                        type="text"
+                        placeholder={t("fields.identityName")}
+                        value={newCertName}
+                        onChange={(e) => setNewCertName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleCreateCert();
+                          }
+                        }}
+                        autoFocus
+                      />
+                      <button
+                        type="button"
+                        className={styles.buttonGhost}
+                        onClick={handleCreateCert}
+                        disabled={!newCertName.trim()}
+                      >
+                        {t("actions.create")}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.buttonGhost}
+                        onClick={() => {
+                          setCreatingCert(false);
+                          setNewCertName("");
+                        }}
+                      >
+                        {t("common:actions.cancel")}
+                      </button>
+                    </div>
+                  )}
                 </div>
-              ) : (
+              )}
+
+              {/* Action buttons */}
+              <div className={styles.buttonRow}>
+                <button
+                  className={styles.buttonGhost}
+                  data-testid={TID.quickConnect}
+                  type="button"
+                  onClick={handleQuickConnectForm}
+                  disabled={isConnecting || !canConnect}
+                >
+                  {t("actions.quickConnect")}
+                </button>
                 <button
                   className={styles.button}
-                  data-testid={TID.wizardContinue}
+                  data-testid={TID.connectAndSave}
                   type="submit"
-                  disabled={!canAdvance()}
+                  disabled={isConnecting || !canConnect}
                 >
-                  {t("actions.continue")}
+                  {isConnecting ? (
+                    <>
+                      <span className={styles.spinner} />
+                      {t("actions.connecting")}
+                    </>
+                  ) : (
+                    t("actions.connectAndSave")
+                  )}
                 </button>
-              )}
+              </div>
             </form>
           </>
         )}

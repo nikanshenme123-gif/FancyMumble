@@ -132,7 +132,10 @@ export function useUserAvatar(session: number | null | undefined, textureSize: n
     if (session == null || session === 0) return;
     const onInv = (e: Event) => {
       const detail = (e as CustomEvent<{ session?: number; kind?: string }>).detail;
-      if (detail?.session === session && (detail.kind === "avatar" || detail.kind === "all")) {
+      if (
+        (detail?.session === session && (detail.kind === "avatar" || detail.kind === "all")) ||
+        (detail?.session === undefined && detail?.kind === "all")
+      ) {
         setInvalidationGen((g) => g + 1);
       }
     };
@@ -235,7 +238,10 @@ export function useUserComment(
     if (session == null || session <= 0) return;
     const onInv = (e: Event) => {
       const detail = (e as CustomEvent<{ session?: number; kind?: string }>).detail;
-      if (detail?.session === session && (detail.kind === "comment" || detail.kind === "all")) {
+      if (
+        (detail?.session === session && (detail.kind === "comment" || detail.kind === "all")) ||
+        (detail?.session === undefined && detail?.kind === "all")
+      ) {
         setInvalidationGen((g) => g + 1);
       }
     };
@@ -294,6 +300,18 @@ export function useChannelDescription(
     ? getCachedChannelDescription(channelId, descriptionSize)
     : null;
   const [text, setText] = useState<string | null>(initial);
+  const [invalidationGen, setInvalidationGen] = useState(0);
+
+  useEffect(() => {
+    const onInv = (e: Event) => {
+      const detail = (e as CustomEvent<{ session?: number; kind?: string }>).detail;
+      if (detail?.session === undefined && detail?.kind === "all") {
+        setInvalidationGen((g) => g + 1);
+      }
+    };
+    globalThis.addEventListener?.(USER_BLOBS_INVALIDATED_EVENT, onInv);
+    return () => globalThis.removeEventListener?.(USER_BLOBS_INVALIDATED_EVENT, onInv);
+  }, []);
 
   useEffect(() => {
     if (channelId == null || descriptionSize == null || descriptionSize === 0) {
@@ -313,7 +331,7 @@ export function useChannelDescription(
     return () => {
       cancelled = true;
     };
-  }, [channelId, descriptionSize]);
+  }, [channelId, descriptionSize, invalidationGen]);
 
   return text;
 }
@@ -359,6 +377,18 @@ export function useUserAvatars(
   users: ReadonlyArray<{ session: number; texture_size: number | null }>,
 ): Map<number, string> {
   const [version, bump] = useState(0);
+  const [invalidationGen, setInvalidationGen] = useState(0);
+
+  useEffect(() => {
+    const onInv = (e: Event) => {
+      const detail = (e as CustomEvent<{ session?: number; kind?: string }>).detail;
+      if (detail?.session === undefined && detail?.kind === "all") {
+        setInvalidationGen((g) => g + 1);
+      }
+    };
+    globalThis.addEventListener?.(USER_BLOBS_INVALIDATED_EVENT, onInv);
+    return () => globalThis.removeEventListener?.(USER_BLOBS_INVALIDATED_EVENT, onInv);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -372,7 +402,7 @@ export function useUserAvatars(
     return () => {
       cancelled = true;
     };
-  }, [users]);
+  }, [users, invalidationGen]);
 
   return useMemo(() => {
     void version;
@@ -390,6 +420,28 @@ export function prefetchChannelDescription(channelId: number, descriptionSize: n
   if (descriptionSize == null || descriptionSize === 0) return;
   if (getCachedChannelDescription(channelId, descriptionSize)) return;
   void fetchChannelDescription(channelId, descriptionSize);
+}
+
+/**
+ * Release cached avatar object URLs and text blob caches when entering
+ * background/tray low-memory mode. Visible components re-fetch on demand
+ * when the window is restored.
+ */
+export function trimLazyBlobCaches(): void {
+  for (const entry of avatarCache.values()) revokeDisplayUrl(entry.value);
+  avatarCache.clear();
+  descriptionCache.clear();
+  commentCache.clear();
+  avatarPending.clear();
+  descriptionPending.clear();
+  commentPending.clear();
+}
+
+/** Notify active hooks to re-populate trimmed blob caches after restore. */
+export function notifyLazyBlobsRestored(): void {
+  globalThis.dispatchEvent?.(
+    new CustomEvent(USER_BLOBS_INVALIDATED_EVENT, { detail: { kind: "all" } }),
+  );
 }
 
 /** Test helper: clear all caches. */

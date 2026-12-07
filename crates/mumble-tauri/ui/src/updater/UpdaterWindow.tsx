@@ -22,6 +22,7 @@ import styles from "./UpdaterWindow.module.css";
 
 enum Phase {
   Checking = "checking",
+  CheckError = "check_error",
   Idle = "idle",
   Downloading = "downloading",
   Installing = "installing",
@@ -45,6 +46,7 @@ export default function UpdaterWindow() {
   const [downloaded, setDownloaded] = useState(0);
   const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checkTimedOut, setCheckTimedOut] = useState(false);
   const unlistenRef = useRef<(() => void) | null>(null);
   const autoStartedRef = useRef(false);
   const [skipVersion, setSkipVersion] = useState(false);
@@ -91,11 +93,14 @@ export default function UpdaterWindow() {
   useEffect(() => {
     let cancelled = false;
     let unlistenCheckResult: (() => void) | null = null;
+    let unlistenCheckError: (() => void) | null = null;
 
     if (checkingOnStartup) {
       void updaterApi
         .onCheckResult((u) => {
           if (cancelled) return;
+          setError(null);
+          setCheckTimedOut(false);
           setInfo(u);
           setPhase(Phase.Idle);
         })
@@ -103,10 +108,29 @@ export default function UpdaterWindow() {
           if (cancelled) un();
           else unlistenCheckResult = un;
         });
+      void updaterApi
+        .onCheckError((err) => {
+          if (cancelled) return;
+          setCheckTimedOut(err.timed_out);
+          setError(err.message);
+          setPhase(Phase.CheckError);
+        })
+        .then((un) => {
+          if (cancelled) un();
+          else unlistenCheckError = un;
+        });
       void updaterApi.pending().then((u) => {
         if (cancelled || !u) return;
+        setError(null);
+        setCheckTimedOut(false);
         setInfo(u);
         setPhase(Phase.Idle);
+      });
+      void updaterApi.checkError().then((err) => {
+        if (cancelled || !err) return;
+        setCheckTimedOut(err.timed_out);
+        setError(err.message);
+        setPhase(Phase.CheckError);
       });
     } else {
       void updaterApi.pending().then((u) => {
@@ -124,8 +148,20 @@ export default function UpdaterWindow() {
       cancelled = true;
       unlistenRef.current?.();
       unlistenCheckResult?.();
+      unlistenCheckError?.();
     };
   }, [checkingOnStartup, handleProgress]);
+
+  const onRetryCheck = useCallback(() => {
+    setError(null);
+    setCheckTimedOut(false);
+    setPhase(Phase.Checking);
+    void updaterApi.retryStartupCheck().catch((err) => {
+      setCheckTimedOut(false);
+      setError(err instanceof Error ? err.message : String(err));
+      setPhase(Phase.CheckError);
+    });
+  }, []);
 
   // Auto-install: as soon as we know an update is pending,
   // start the download/install without waiting for a click.
@@ -154,20 +190,33 @@ export default function UpdaterWindow() {
   const heading = useMemo((): string => {
     switch (phase) {
       case Phase.Checking:    return t("updater.heading.checking", { defaultValue: "Checking for updates" });
+      case Phase.CheckError:
+        return checkTimedOut
+          ? t("updater.heading.checkTimedOut", { defaultValue: "Update check timed out" })
+          : t("updater.heading.checkFailed", { defaultValue: "Update check failed" });
       case Phase.Downloading: return t("updater.heading.downloading");
       case Phase.Installing:  return t("updater.heading.installing");
       case Phase.Done:        return t("updater.heading.restarting");
       case Phase.Error:       return t("updater.heading.failed");
       default:                return t("updater.heading.available");
     }
-  }, [phase, t]);
+  }, [phase, checkTimedOut, t]);
   const subtitle = useMemo((): string => {
     if (phase === Phase.Checking) return t("updater.subtitle.checking");
+    if (phase === Phase.CheckError) {
+      return checkTimedOut
+        ? t("updater.subtitle.checkTimedOut", {
+            defaultValue: "Update check timed out. Please retry or skip to open the app.",
+          })
+        : t("updater.subtitle.checkFailed", {
+            defaultValue: "Update check failed. Please retry or skip to open the app.",
+          });
+    }
     if (phase !== Phase.Idle) return t("updater.subtitle.restarting");
     if (!info) return t("updater.subtitle.checking");
     if (autoInstall) return t("updater.subtitle.autoInstall");
     return t("updater.subtitle.ready");
-  }, [phase, info, autoInstall, t]);
+  }, [phase, checkTimedOut, info, autoInstall, t]);
   const progressText = useMemo((): string => {
     if (phase === Phase.Installing) return t("updater.progress.installing");
     if (percent == null) return t("updater.progress.starting");
@@ -176,8 +225,10 @@ export default function UpdaterWindow() {
   const progressFillStyle =
     phase === Phase.Checking || percent == null ? undefined : { width: `${percent}%` };
 
+  const isCompact = phase === Phase.Checking || phase === Phase.CheckError;
+
   return (
-    <div className={`${styles.root} ${phase === Phase.Checking ? styles.compact : ""}`}>
+    <div className={`${styles.root} ${isCompact ? styles.compact : ""}`}>
       <button
         type="button"
         className={styles.closeBtn}
@@ -249,8 +300,27 @@ export default function UpdaterWindow() {
             </button>
           </div>
         </div>
+      ) : phase === Phase.CheckError ? (
+        <div className={styles.footer}>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnSecondary}`}
+              onClick={onLater}
+            >
+              {t("updater.skipCheckBtn", { defaultValue: "Skip & open app" })}
+            </button>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.btnPrimary}`}
+              onClick={onRetryCheck}
+            >
+              {t("updater.retryBtn")}
+            </button>
+          </div>
+        </div>
       ) : (
-        !autoInstall && (
+        (!autoInstall || phase === Phase.Error) && (
           <div className={styles.footer}>
             {info && phase === Phase.Idle && (
               <button

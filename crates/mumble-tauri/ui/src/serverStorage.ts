@@ -26,26 +26,10 @@ async function getPasswordStore() {
   return load(PASSWORD_STORE_FILE, { autoSave: true, defaults: {} });
 }
 
-const DEFAULT_PRESET_SERVERS: SavedServer[] = [
-  {
-    id: "preset-nat-voice",
-    label: "专属开黑语音",
-    host: "120.220.76.140",
-    port: 10611,
-    username: "",
-    cert_label: "default",
-    favorite: true,
-  },
-];
-
 /** Return all saved servers (newest first). */
 export async function getSavedServers(): Promise<SavedServer[]> {
   const store = await getStore();
-  const servers = await store.get<SavedServer[]>(KEY);
-  if (servers === null || servers === undefined) {
-    await store.set(KEY, DEFAULT_PRESET_SERVERS);
-    return DEFAULT_PRESET_SERVERS;
-  }
+  const servers = (await store.get<SavedServer[]>(KEY)) ?? [];
   // Normalize legacy entries that may not have cert_label, favorite, or autoConnect.
   return servers.map((s) => ({
     ...s,

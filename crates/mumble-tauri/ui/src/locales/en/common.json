@@ -211,6 +211,8 @@
   "updater": {
     "heading": {
       "checking": "Checking for updates",
+      "checkFailed": "Update check failed",
+      "checkTimedOut": "Update check timed out",
       "available": "Update available",
       "downloading": "Downloading update",
       "installing": "Installing update",
@@ -220,6 +222,8 @@
     "subtitle": {
       "restarting": "Fancy Mumble will restart automatically when finished.",
       "checking": "Checking for updates...",
+      "checkFailed": "Checking for updates failed. Please retry or skip to open the app.",
+      "checkTimedOut": "Checking for updates timed out. Please check your network and retry, or skip to open the app.",
       "autoInstall": "Preparing to install the latest version of Fancy Mumble...",
       "ready": "A new version of Fancy Mumble is ready to install."
     },

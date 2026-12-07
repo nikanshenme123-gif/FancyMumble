@@ -77,4 +77,79 @@ describe("UpdaterWindow startup splash", () => {
       expect(invokeMock).toHaveBeenCalledWith("updater_dismiss", undefined);
     });
   });
+
+  it("shows failure message and retries startup check when updater://check-error arrives", async () => {
+    render(<UpdaterWindow />);
+
+    await waitFor(() => {
+      expect(listeners.has("updater://check-error")).toBe(true);
+    });
+
+    act(() => {
+      listeners.get("updater://check-error")?.({
+        payload: { timed_out: false, message: "network unreachable" },
+      });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText("Update check failed")).toBeTruthy();
+    });
+    expect(screen.getByText("network unreachable")).toBeTruthy();
+    expect(screen.getByText("Skip & open app")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Retry"));
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("updater_retry_startup_check", undefined);
+    });
+    expect(screen.getByText("Checking for updates")).toBeTruthy();
+  });
+
+  it("shows timeout heading when timed_out is true and allows skipping", async () => {
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "updater_check_error") {
+        return { timed_out: true, message: "检测更新超时（12s），请重试" };
+      }
+      return null;
+    });
+
+    render(<UpdaterWindow />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Update check timed out")).toBeTruthy();
+    });
+    expect(screen.getByText("检测更新超时（12s），请重试")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Skip & open app"));
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("updater_dismiss", undefined);
+    });
+  });
+
+  it("shows Retry and Close buttons when auto-install download fails", async () => {
+    window.history.replaceState({}, "", "/?updater=1&auto=1");
+    const info: UpdateInfo = {
+      version: "0.3.4",
+      current_version: "0.3.3",
+      date: null,
+      body: "Auto install release",
+    };
+    invokeMock.mockImplementation(async (cmd) => {
+      if (cmd === "updater_pending") return info;
+      if (cmd === "updater_download_and_install") {
+        throw new Error("mirror failure");
+      }
+      return null;
+    });
+
+    render(<UpdaterWindow />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Update failed")).toBeTruthy();
+    });
+    expect(screen.getByText("mirror failure")).toBeTruthy();
+    expect(screen.getByText("Retry")).toBeTruthy();
+    expect(screen.getByText("Close")).toBeTruthy();
+  });
 });

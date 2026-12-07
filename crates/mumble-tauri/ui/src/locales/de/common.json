@@ -210,6 +210,9 @@
   },
   "updater": {
     "heading": {
+      "checking": "Nach Updates suchen",
+      "checkFailed": "Updateprüfung fehlgeschlagen",
+      "checkTimedOut": "Zeitüberschreitung bei Updateprüfung",
       "available": "Update verfügbar",
       "downloading": "Update wird heruntergeladen",
       "installing": "Update wird installiert",
@@ -219,6 +222,8 @@
     "subtitle": {
       "restarting": "Fancy Mumble wird nach Abschluss automatisch neu gestartet.",
       "checking": "Nach Updates suchen...",
+      "checkFailed": "Die Updateprüfung ist fehlgeschlagen. Bitte erneut versuchen oder überspringen.",
+      "checkTimedOut": "Zeitüberschreitung bei der Updateprüfung. Bitte Netzwerk prüfen und erneut versuchen oder überspringen.",
       "autoInstall": "Die neueste Version von Fancy Mumble wird vorbereitet...",
       "ready": "Eine neue Version von Fancy Mumble kann jetzt installiert werden."
     },
@@ -233,7 +238,8 @@
     "closeBtn": "Schließen",
     "laterBtn": "Später",
     "retryBtn": "Erneut versuchen",
-    "updateNowBtn": "Jetzt aktualisieren"
+    "updateNowBtn": "Jetzt aktualisieren",
+    "skipCheckBtn": "Überspringen & App öffnen"
   },
   "plugins": {
     "fileServer": "Dateiserver",

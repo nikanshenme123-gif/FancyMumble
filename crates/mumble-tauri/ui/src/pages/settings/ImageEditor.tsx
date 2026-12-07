@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { SearchIcon } from "../../icons";
 import { loadImage, cropToCanvas, resizeImage } from "./imageUtils";
 import styles from "./SettingsPage.module.css";
 import panelStyles from "./ImageEditor.module.css";
@@ -219,7 +220,7 @@ export function ImageEditor({
 
         {/* Zoom slider */}
         <div className={panelStyles.editorControls}>
-          <span className={panelStyles.editorZoomIcon}>??</span>
+          <SearchIcon width={16} height={16} className={panelStyles.editorZoomIcon} aria-hidden="true" />
           <input
             type="range"
             min={minZoom}

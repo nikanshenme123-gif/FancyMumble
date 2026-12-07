@@ -5,12 +5,13 @@
  * Reuses the glass input style from ConnectPage.
  */
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type ClipboardEvent, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import type { SavedServer } from "../../types";
 import { getServerPassword, setServerPassword } from "../../serverStorage";
 import { isMobile } from "../../utils/platform";
+import { parseSplitAddressInput, resolveServerTarget } from "../../utils/serverAddress";
 import MobileBottomSheet from "../elements/MobileBottomSheet";
 import styles from "./ServerEditSheet.module.css";
 
@@ -60,9 +61,30 @@ function EditForm({ server, onSave, onClose }: Readonly<Props>) {
     setCreatingCert(false);
   };
 
+  const applyParsedAddress = (raw: string): boolean => {
+    const parsed = parseSplitAddressInput(raw);
+    if (!parsed) return false;
+    setHost(parsed.host);
+    if (parsed.port !== undefined) {
+      setPort(String(parsed.port));
+    }
+    if (parsed.username && !username.trim()) {
+      setUsername(parsed.username);
+    }
+    return true;
+  };
+
+  const handleHostPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData("text");
+    if (pasted && applyParsedAddress(pasted)) {
+      e.preventDefault();
+    }
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!host.trim()) return;
+    const target = resolveServerTarget(host, port, username);
+    if (!target.host) return;
 
     // Handle password changes: new password takes precedence over clear.
     if (password) {
@@ -72,10 +94,10 @@ function EditForm({ server, onSave, onClose }: Readonly<Props>) {
     }
 
     onSave(server.id, {
-      label: label.trim() || host.trim(),
-      host: host.trim(),
-      port: Number.parseInt(port) || 64738,
-      username: username.trim(),
+      label: label.trim() || target.host,
+      host: target.host,
+      port: target.port,
+      username: target.username,
       cert_label: certLabel || null,
       autoConnect,
     });
@@ -101,6 +123,10 @@ function EditForm({ server, onSave, onClose }: Readonly<Props>) {
           className={styles.input}
           value={host}
           onChange={(e) => setHost(e.target.value)}
+          onPaste={handleHostPaste}
+          onBlur={() => {
+            if (host.trim()) applyParsedAddress(host);
+          }}
           placeholder={t("edit.hostPlaceholder")}
           required
         />

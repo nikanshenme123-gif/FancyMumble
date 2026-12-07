@@ -20,7 +20,9 @@ mod manager;
 mod window;
 
 pub(crate) use manager::UpdaterState;
-pub(crate) use window::{show_main_window, MAIN_WINDOW_LABEL, UPDATER_WINDOW_LABEL};
+pub(crate) use window::{
+    is_main_window_revealed, show_main_window, MAIN_WINDOW_LABEL, UPDATER_WINDOW_LABEL,
+};
 
 use tauri::{Manager, Wry};
 
@@ -35,8 +37,8 @@ pub(crate) fn register_plugins(builder: tauri::Builder<Wry>) -> tauri::Builder<W
         .plugin(tauri_plugin_process::init())
 }
 
-/// Maximum wait for the startup update splash check before entering the main app.
-const STARTUP_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(12);
+/// Maximum wait for the startup update splash check before reporting a timeout.
+const STARTUP_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
 /// Install the shared [`UpdaterState`], immediately show the compact Discord-style
 /// splash window while checking, and spawn the background check task.
@@ -50,6 +52,7 @@ pub(crate) fn init(app: &tauri::AppHandle) {
     if let Err(e) = window::open_updater_window(app, auto, true) {
         tracing::warn!("Failed to open updater window: {e}");
         show_main_window(app);
+        return;
     }
     spawn_startup_check(app.clone());
 }
@@ -89,20 +92,35 @@ fn load_persisted_prefs(app: &tauri::AppHandle) {
 ///
 /// * If an update is available and the splash is still open: expand the window
 ///   to full updater card size and push the update metadata into the UI.
-/// * Otherwise (no update, timeout, or error): reveal the main window and close
-///   the splash.
-fn spawn_startup_check(app: tauri::AppHandle) {
+/// * If no update is available: reveal the main window and close the splash.
+/// * If checking fails or times out: keep the splash open and push the error
+///   into the UI so the user can retry or explicitly skip.
+pub(super) fn spawn_startup_check(app: tauri::AppHandle) {
+    if let Some(state) = app.try_state::<UpdaterState>() {
+        if !state.begin_check() {
+            return;
+        }
+        state.set_check_error(None);
+    }
     drop(tauri::async_runtime::spawn(async move {
-        match commands::run_check_with_timeout(&app, STARTUP_CHECK_TIMEOUT).await {
+        let result = commands::run_check_with_timeout(&app, STARTUP_CHECK_TIMEOUT).await;
+        if let Some(state) = app.try_state::<UpdaterState>() {
+            state.finish_check();
+            if state.is_dismissed() {
+                return;
+            }
+        }
+        if app.get_webview_window(UPDATER_WINDOW_LABEL).is_none() {
+            return;
+        }
+        match result {
             Ok(true) => {
-                if app.get_webview_window(UPDATER_WINDOW_LABEL).is_some() {
-                    window::expand_updater_window(&app);
-                    if let Some(info) = app
-                        .try_state::<UpdaterState>()
-                        .and_then(|s| s.snapshot())
-                    {
-                        commands::emit_check_result(&app, &info);
-                    }
+                window::expand_updater_window(&app);
+                if let Some(info) = app
+                    .try_state::<UpdaterState>()
+                    .and_then(|s| s.snapshot())
+                {
+                    commands::emit_check_result(&app, &info);
                 }
             }
             Ok(false) => {
@@ -110,10 +128,12 @@ fn spawn_startup_check(app: tauri::AppHandle) {
                 show_main_window(&app);
                 window::close_updater_window(&app);
             }
-            Err(e) => {
-                tracing::info!("Updater: startup check failed: {e}");
-                show_main_window(&app);
-                window::close_updater_window(&app);
+            Err(err) => {
+                tracing::info!("Updater: startup check failed: {}", err.message);
+                if let Some(state) = app.try_state::<UpdaterState>() {
+                    state.set_check_error(Some(err.clone()));
+                }
+                commands::emit_check_error(&app, &err);
             }
         }
     }));

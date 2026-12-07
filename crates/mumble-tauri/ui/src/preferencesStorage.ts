@@ -47,6 +47,7 @@ const DEFAULTS: UserPreferences = {
   welcomeMessageDisplay: "once",
   showDisconnectWarning: true,
   closeAction: "ask",
+  minimizeToTray: true,
 };
 
 async function getStore() {

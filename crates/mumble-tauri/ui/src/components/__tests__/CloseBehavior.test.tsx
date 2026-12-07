@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import type { UserPreferences } from "../../types";
 
 const invokeMock = vi.fn<(cmd: string, args?: unknown) => Promise<unknown>>();
+const windowMinimizeMock = vi.fn<() => Promise<void>>();
 const windowCloseMock = vi.fn<() => Promise<void>>();
 let currentWindowLabel = "main";
 
@@ -13,18 +14,22 @@ const mockPrefs: UserPreferences = {
   timeFormat: "auto",
   convertToLocalTime: true,
   closeAction: "ask",
+  minimizeToTray: true,
 };
 
 const updatePreferencesMock = vi.fn<(patch: Partial<UserPreferences>) => Promise<UserPreferences>>();
 
 vi.mock("@tauri-apps/api/core", () => ({
-  invoke: (...args: unknown[]) => invokeMock(args[0] as string, args[1]),
+  invoke: (...args: unknown[]) =>
+    args.length > 1
+      ? invokeMock(args[0] as string, args[1])
+      : invokeMock(args[0] as string),
 }));
 
 vi.mock("@tauri-apps/api/window", () => ({
   getCurrentWindow: () => ({
     label: currentWindowLabel,
-    minimize: vi.fn().mockResolvedValue(undefined),
+    minimize: windowMinimizeMock,
     toggleMaximize: vi.fn().mockResolvedValue(undefined),
     close: windowCloseMock,
   }),
@@ -51,6 +56,7 @@ import CloseConfirmModal, { OPEN_CLOSE_CONFIRM_EVENT } from "../elements/CloseCo
 describe("Close-to-tray behaviour", () => {
   beforeEach(() => {
     invokeMock.mockReset().mockResolvedValue(undefined);
+    windowMinimizeMock.mockReset().mockResolvedValue(undefined);
     windowCloseMock.mockReset().mockResolvedValue(undefined);
     updatePreferencesMock.mockReset().mockImplementation(async (patch) => {
       Object.assign(mockPrefs, patch);
@@ -58,6 +64,7 @@ describe("Close-to-tray behaviour", () => {
     });
     currentWindowLabel = "main";
     mockPrefs.closeAction = "ask";
+    mockPrefs.minimizeToTray = true;
   });
 
   it("dispatches open-close-confirm when clicking X with closeAction='ask'", async () => {
@@ -160,6 +167,40 @@ describe("Close-to-tray behaviour", () => {
     render(<TitleBar />);
     expect(screen.getByText("Fancy Mumble")).toBeTruthy();
     expect(screen.getByText(/^v\d+\.\d+\.\d+/)).toBeTruthy();
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("minimizes main window to tray when minimizeToTray is true", async () => {
+    mockPrefs.minimizeToTray = true;
+    render(<TitleBar />);
+    fireEvent.click(screen.getByLabelText("Minimize"));
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("minimize_to_tray");
+    });
+    expect(windowMinimizeMock).not.toHaveBeenCalled();
+  });
+
+  it("uses native window minimize when minimizeToTray is false", async () => {
+    mockPrefs.minimizeToTray = false;
+    render(<TitleBar />);
+    fireEvent.click(screen.getByLabelText("Minimize"));
+
+    await waitFor(() => {
+      expect(windowMinimizeMock).toHaveBeenCalledTimes(1);
+    });
+    expect(invokeMock).not.toHaveBeenCalled();
+  });
+
+  it("uses native window minimize on non-main popout windows", async () => {
+    currentWindowLabel = "popout-123";
+    mockPrefs.minimizeToTray = true;
+    render(<TitleBar />);
+    fireEvent.click(screen.getByLabelText("Minimize"));
+
+    await waitFor(() => {
+      expect(windowMinimizeMock).toHaveBeenCalledTimes(1);
+    });
     expect(invokeMock).not.toHaveBeenCalled();
   });
 });

@@ -22,8 +22,14 @@ export type ProgressEvent =
   | { kind: "chunk"; downloaded: number; total: number | null }
   | { kind: "finished" };
 
+export type CheckErrorInfo = {
+  timed_out: boolean;
+  message: string;
+};
+
 const PROGRESS_EVENT = "updater://progress";
 const CHECK_RESULT_EVENT = "updater://check-result";
+const CHECK_ERROR_EVENT = "updater://check-error";
 const PREFS_FILE = "preferences.json";
 const PREFS_KEY = "preferences";
 
@@ -52,12 +58,16 @@ async function persistSkippedVersion(version: string | null): Promise<void> {
 export const updaterApi = {
   pending: () => invoke<UpdateInfo | null>("updater_pending"),
   check: () => invoke<UpdateInfo | null>("updater_check"),
+  checkError: () => invoke<CheckErrorInfo | null>("updater_check_error"),
+  retryStartupCheck: () => invoke<void>("updater_retry_startup_check"),
   install: () => invoke<void>("updater_download_and_install"),
   dismiss: () => invoke<void>("updater_dismiss"),
   onProgress: (cb: (e: ProgressEvent) => void): Promise<UnlistenFn> =>
     listen<ProgressEvent>(PROGRESS_EVENT, (event) => cb(event.payload)),
   onCheckResult: (cb: (info: UpdateInfo) => void): Promise<UnlistenFn> =>
     listen<UpdateInfo>(CHECK_RESULT_EVENT, (event) => cb(event.payload)),
+  onCheckError: (cb: (err: CheckErrorInfo) => void): Promise<UnlistenFn> =>
+    listen<CheckErrorInfo>(CHECK_ERROR_EVENT, (event) => cb(event.payload)),
   closeWindow: () => getCurrentWindow().close().catch(() => undefined),
   setSkippedVersion: persistSkippedVersion,
 };

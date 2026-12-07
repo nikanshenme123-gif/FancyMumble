@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
-import { InfoFilledIcon, MaximizeIcon, MinimizeIcon, WindowCloseIcon } from "../../icons";
+import { MaximizeIcon, MinimizeIcon, WindowCloseIcon } from "../../icons";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isDesktopPlatform } from "../../utils/platform";
 import { getPreferences } from "../../preferencesStorage";
 import pkg from "../../../package.json";
+import BrandLogo from "../elements/BrandLogo";
 import ServerTabsBar from "./ServerTabsBar";
 import styles from "./TitleBar.module.css";
 
@@ -38,6 +39,17 @@ export default function TitleBar() {
   const appWindow = getCurrentWindow();
 
   const handleMinimize = async () => {
+    if (appWindow.label === "main") {
+      try {
+        const prefs = await getPreferences();
+        if (prefs.minimizeToTray ?? true) {
+          await invoke("minimize_to_tray");
+          return;
+        }
+      } catch {
+        // Fallback to standard OS minimize if preferences or IPC fail.
+      }
+    }
     await appWindow.minimize();
   };
 
@@ -67,7 +79,7 @@ export default function TitleBar() {
     <div className={styles.titleBar} data-tauri-drag-region>
       <div className={styles.titleSection} data-tauri-drag-region>
         <div className={styles.logo}>
-          <InfoFilledIcon width={20} height={20} />
+          <BrandLogo size={18} />
         </div>
         <span className={styles.title}>{t("brand")}</span>
         <span className={styles.version} data-tauri-drag-region>

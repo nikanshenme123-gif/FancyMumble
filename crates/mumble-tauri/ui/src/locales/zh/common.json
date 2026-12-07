@@ -211,6 +211,8 @@
   "updater": {
     "heading": {
       "checking": "正在检查更新",
+      "checkFailed": "检测更新失败",
+      "checkTimedOut": "检测更新超时",
       "available": "有可用更新",
       "downloading": "正在下载更新",
       "installing": "正在安装更新",
@@ -220,6 +222,8 @@
     "subtitle": {
       "restarting": "Fancy Mumble 将在安装完成后自动重启。",
       "checking": "正在检查更新…",
+      "checkFailed": "检测更新失败，请重试，或跳过直接进入应用。",
+      "checkTimedOut": "检测更新超时，请检查网络后重试，或跳过直接进入应用。",
       "autoInstall": "正在准备安装最新版本的 Fancy Mumble…",
       "ready": "Fancy Mumble 的新版本已就绪，可以安装。"
     },

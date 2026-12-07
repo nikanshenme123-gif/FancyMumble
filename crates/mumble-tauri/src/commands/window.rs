@@ -38,19 +38,8 @@ pub(crate) fn set_window_aspect_ratio(
 #[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub(crate) fn execute_close_action(app: tauri::AppHandle, action: String) -> Result<(), String> {
-    use tauri::Manager as _;
-
     match action.as_str() {
-        "tray" => {
-            if let Some(win) = app.get_webview_window("main") {
-                win.hide().map_err(|e| e.to_string())?;
-                crate::set_main_webview_memory_target(&app, true);
-                if let Some(state) = app.try_state::<crate::state::AppState>() {
-                    state.update_all_prefs(|p| p.app_focused = false);
-                }
-            }
-            Ok(())
-        }
+        "tray" => crate::hide_main_window_to_tray(&app),
         "quit" => {
             app.exit(0);
             Ok(())
@@ -63,4 +52,31 @@ pub(crate) fn execute_close_action(app: tauri::AppHandle, action: String) -> Res
 #[tauri::command]
 pub(crate) fn execute_close_action(_app: tauri::AppHandle, _action: String) -> Result<(), String> {
     Ok(())
+}
+
+/// Hide the main window to the system tray and enter low-memory mode.
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub(crate) fn minimize_to_tray(app: tauri::AppHandle) -> Result<(), String> {
+    crate::hide_main_window_to_tray(&app)
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub(crate) fn minimize_to_tray(_app: tauri::AppHandle) -> Result<(), String> {
+    Ok(())
+}
+
+/// Whether the main desktop window has been revealed after startup update
+/// handling completed or was skipped.
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub(crate) fn is_main_window_revealed() -> bool {
+    crate::updater::is_main_window_revealed()
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub(crate) fn is_main_window_revealed() -> bool {
+    true
 }

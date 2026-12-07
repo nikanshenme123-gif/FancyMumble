@@ -163,23 +163,122 @@ mod dev_server {
     }
 }
 
-/// Entry point for the Tauri application.
-///
-/// Initialises the TLS crypto provider, sets up logging, registers all
-/// Window-event hook: trim `WebView2` memory while the main window is
-/// minimized; restore normal behaviour when it is shown/focused again.
+/// Tracks whether the main window is currently in low-memory background
+/// mode (minimized or hidden in the system tray).
+#[cfg(not(target_os = "android"))]
+static LOW_MEMORY_MODE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Ask Windows to trim cold pages from the Rust backend's working set
+/// while the app idles minimized or hidden in the tray.
 #[cfg(target_os = "windows")]
-fn update_webview_memory_target(window: &tauri::Window, event: &tauri::WindowEvent) {
+#[allow(
+    unsafe_code,
+    reason = "Win32 SetProcessWorkingSetSize trims cold pages while hidden in the tray"
+)]
+fn trim_process_working_set() {
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
+
+    // SAFETY: `GetCurrentProcess()` returns the pseudo-handle for the current
+    // process, and passing `usize::MAX` (`(SIZE_T)-1`) for both bounds is the
+    // documented Win32 signal to trim excess working-set pages.
+    let _ = unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX) };
+}
+
+#[cfg(all(not(target_os = "windows"), not(target_os = "android")))]
+fn trim_process_working_set() {}
+
+/// Only trim the Rust backend working set when idle (not connected to a
+/// voice server), avoiding page-fault audio stutters during active calls.
+#[cfg(not(target_os = "android"))]
+fn should_trim_rust_working_set(app: &tauri::AppHandle) -> bool {
+    if let Some(state) = app.try_state::<AppState>() {
+        return !state.is_active_connected();
+    }
+    true
+}
+
+/// Run a second working-set trim slightly after hiding/minimizing so pages
+/// freed asynchronously by `WebView2` and JS GC are also returned to the OS.
+#[cfg(not(target_os = "android"))]
+fn schedule_delayed_memory_trim(app: tauri::AppHandle) {
+    use std::sync::atomic::Ordering;
+
+    let _ = tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        if !LOW_MEMORY_MODE.load(Ordering::Relaxed) || !should_trim_rust_working_set(&app) {
+            return;
+        }
+        let still_backgrounded = app
+            .get_webview_window(updater::MAIN_WINDOW_LABEL)
+            .is_some_and(|w| !w.is_visible().unwrap_or(true) || w.is_minimized().unwrap_or(false));
+        if still_backgrounded {
+            trim_process_working_set();
+        }
+    });
+}
+
+/// Enter low-memory background mode when the main window is minimized or
+/// hidden to the system tray.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn enter_low_memory_mode(app: &tauri::AppHandle) {
+    use std::sync::atomic::Ordering;
+    use tauri::Emitter as _;
+
+    if LOW_MEMORY_MODE.swap(true, Ordering::Relaxed) {
+        return;
+    }
+    set_main_webview_memory_target(app, true);
+    let _ = app.emit("app-memory-trim", ());
+    if should_trim_rust_working_set(app) {
+        trim_process_working_set();
+        schedule_delayed_memory_trim(app.clone());
+    }
+}
+
+/// Restore normal memory and visual behaviour when the main window is shown
+/// or focused again.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn leave_low_memory_mode(app: &tauri::AppHandle) {
+    use std::sync::atomic::Ordering;
+    use tauri::Emitter as _;
+
+    if !LOW_MEMORY_MODE.swap(false, Ordering::Relaxed) {
+        return;
+    }
+    set_main_webview_memory_target(app, false);
+    let _ = app.emit("app-window-restored", ());
+}
+
+/// Hide the main window to the system tray and trigger low-memory trimming.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn hide_main_window_to_tray(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(win) = app.get_webview_window(updater::MAIN_WINDOW_LABEL) {
+        win.hide().map_err(|e| e.to_string())?;
+        if let Some(state) = app.try_state::<AppState>() {
+            state.update_all_prefs(|p| p.app_focused = false);
+        }
+        enter_low_memory_mode(app);
+    }
+    Ok(())
+}
+
+/// Window-event hook: enter low-memory mode when the main window is
+/// minimized; restore normal behaviour when it is shown or focused again.
+#[cfg(not(target_os = "android"))]
+fn handle_window_memory_lifecycle(window: &tauri::Window, event: &tauri::WindowEvent) {
     if window.label() != updater::MAIN_WINDOW_LABEL {
         return;
     }
     match event {
         tauri::WindowEvent::Resized(_) => {
-            let minimized = window.is_minimized().unwrap_or(false);
-            set_main_webview_memory_target(window.app_handle(), minimized);
+            if window.is_minimized().unwrap_or(false) {
+                enter_low_memory_mode(window.app_handle());
+            } else if window.is_visible().unwrap_or(false) {
+                leave_low_memory_mode(window.app_handle());
+            }
         }
         tauri::WindowEvent::Focused(true) => {
-            set_main_webview_memory_target(window.app_handle(), false);
+            leave_low_memory_mode(window.app_handle());
         }
         _ => {}
     }
@@ -254,6 +353,9 @@ pub(crate) fn set_main_webview_memory_target(app: &tauri::AppHandle, low: bool) 
 )]
 pub(crate) fn set_main_webview_memory_target(_app: &tauri::AppHandle, _low: bool) {}
 
+/// Entry point for the Tauri application.
+///
+/// Initialises the TLS crypto provider, sets up logging, registers all
 /// Tauri commands, and starts the application event loop.
 #[allow(clippy::expect_used, reason = "Tauri builder failure during startup is unrecoverable")]
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -311,8 +413,8 @@ pub fn run() {
                     state.update_all_prefs(|p| p.app_focused = *focused);
                 }
             }
-            #[cfg(target_os = "windows")]
-            update_webview_memory_target(window, event);
+            #[cfg(not(target_os = "android"))]
+            handle_window_memory_lifecycle(window, event);
             // Main window close/destruction (Alt+F4, taskbar close, OS close):
             // always exit the whole application so open popout windows cannot
             // keep a zombie background process alive.  Clicking the top-right
@@ -330,6 +432,9 @@ pub fn run() {
             if matches!(event, tauri::WindowEvent::Destroyed)
                 && window.label() == updater::UPDATER_WINDOW_LABEL
             {
+                if let Some(state) = window.try_state::<updater::UpdaterState>() {
+                    state.mark_dismissed();
+                }
                 updater::show_main_window(&window.app_handle().clone());
             }
             // Stream popout cleanup: when one of our `popout-stream-*`
@@ -819,10 +924,16 @@ macro_rules! all_command_handlers {
             commands::draw_overlay::take_drawing_overlay_context,
             commands::window::set_window_aspect_ratio,
             commands::window::execute_close_action,
+            commands::window::minimize_to_tray,
+            commands::window::is_main_window_revealed,
             #[cfg(not(target_os = "android"))]
             updater::commands::updater_check,
             #[cfg(not(target_os = "android"))]
             updater::commands::updater_pending,
+            #[cfg(not(target_os = "android"))]
+            updater::commands::updater_check_error,
+            #[cfg(not(target_os = "android"))]
+            updater::commands::updater_retry_startup_check,
             #[cfg(not(target_os = "android"))]
             updater::commands::updater_download_and_install,
             #[cfg(not(target_os = "android"))]

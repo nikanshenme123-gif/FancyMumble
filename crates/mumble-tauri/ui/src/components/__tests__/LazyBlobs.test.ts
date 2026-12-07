@@ -23,6 +23,7 @@ import {
   prefetchUserAvatar,
   prefetchChannelDescription,
   setUserAvatarBytes,
+  trimLazyBlobCaches,
   _clearLazyBlobsForTests,
 } from "../../lazyBlobs";
 
@@ -135,5 +136,23 @@ describe("lazyBlobs channel description cache", () => {
     await Promise.resolve();
     expect(getCachedChannelDescription(30, 5)).toBeNull();
     expect(getCachedChannelDescription(30, 6)).toBe("second");
+  });
+
+  it("trimLazyBlobCaches revokes cached avatar object URLs and clears caches", async () => {
+    setUserAvatarBytes(77, [1, 2, 3, 4]);
+    invokeMock.mockResolvedValueOnce("cached desc");
+    prefetchChannelDescription(88, 11);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const avatarUrl = getCachedUserAvatar(77, 4);
+    expect(avatarUrl).not.toBeNull();
+    expect(getCachedChannelDescription(88, 11)).toBe("cached desc");
+
+    trimLazyBlobCaches();
+
+    expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith(avatarUrl);
+    expect(getCachedUserAvatar(77, 4)).toBeNull();
+    expect(getCachedChannelDescription(88, 11)).toBeNull();
   });
 });

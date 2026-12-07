@@ -4,15 +4,24 @@
 //! query string `?updater=1` so the React entry point routes to
 //! `ui/src/updater/UpdaterWindow.tsx` instead of the regular app.
 
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::{Emitter as _, Manager, WebviewUrl, WebviewWindowBuilder};
 
 pub(crate) const UPDATER_WINDOW_LABEL: &str = "updater";
 pub(crate) const MAIN_WINDOW_LABEL: &str = "main";
 
 const SPLASH_WINDOW_WIDTH: f64 = 360.0;
-const SPLASH_WINDOW_HEIGHT: f64 = 300.0;
+const SPLASH_WINDOW_HEIGHT: f64 = 340.0;
 const UPDATER_WINDOW_WIDTH: f64 = 520.0;
 const UPDATER_WINDOW_HEIGHT: f64 = 720.0;
+
+static MAIN_WINDOW_REVEALED: AtomicBool = AtomicBool::new(false);
+
+/// Whether the main desktop window has been revealed after startup update
+/// handling completed or was dismissed.
+pub(crate) fn is_main_window_revealed() -> bool {
+    MAIN_WINDOW_REVEALED.load(Ordering::SeqCst)
+}
 
 /// Reveal the main app window, focusing it if necessary. The main
 /// window starts hidden in `tauri.conf.json` so the updater can decide
@@ -22,9 +31,13 @@ pub(crate) fn show_main_window(app: &tauri::AppHandle) {
         tracing::warn!("show_main_window: main window not found");
         return;
     };
-    crate::set_main_webview_memory_target(app, false);
+    crate::leave_low_memory_mode(app);
     if let Err(e) = win.show() {
         tracing::warn!("show_main_window: failed to show: {e}");
+    }
+    let first_reveal = !MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst);
+    if first_reveal {
+        let _ = app.emit("main-window-revealed", ());
     }
     if win.is_minimized().unwrap_or(false) {
         let _ = win.unminimize();

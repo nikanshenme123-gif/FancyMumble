@@ -673,6 +673,9 @@ export interface UserPreferences {
   /** Desktop behaviour when clicking the main window's top-right X button.
    *  Defaults to "ask". */
   closeAction?: CloseAction;
+  /** Desktop behaviour when clicking the main window's minimize button.
+   *  When true (default), hides to the system tray and trims memory. */
+  minimizeToTray?: boolean;
 }
 
 /** Behaviour when clicking the main window's top-right close button. */

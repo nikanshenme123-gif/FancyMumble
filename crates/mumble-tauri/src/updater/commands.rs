@@ -1,6 +1,6 @@
 //! Tauri commands exposed to the bootstrapper window.
 
-use super::manager::{UpdateInfo, UpdaterState};
+use super::manager::{CheckErrorInfo, UpdateInfo, UpdaterState};
 use super::window;
 use base64::Engine as _;
 use futures_util::StreamExt as _;
@@ -17,6 +17,9 @@ const PROGRESS_EVENT: &str = "updater://progress";
 
 /// Event channel carrying startup check results once ready.
 const CHECK_RESULT_EVENT: &str = "updater://check-result";
+
+/// Event channel carrying startup check failures or timeouts.
+const CHECK_ERROR_EVENT: &str = "updater://check-error";
 
 /// Stop automatic download retries after this many failures.
 const MAX_DOWNLOAD_FAILURES: usize = 3;
@@ -49,13 +52,22 @@ enum OpenMode {
 pub(super) async fn run_check_with_timeout(
     app: &tauri::AppHandle,
     timeout: Duration,
-) -> Result<bool, String> {
-    let updater = app.updater().map_err(|e| e.to_string())?;
+) -> Result<bool, CheckErrorInfo> {
+    let updater = app.updater().map_err(|e| CheckErrorInfo {
+        timed_out: false,
+        message: e.to_string(),
+    })?;
     let secs = timeout.as_secs();
     let check_res = tokio::time::timeout(timeout, updater.check())
         .await
-        .map_err(|_| format!("Update check timed out after {secs}s"))?
-        .map_err(|e| e.to_string())?;
+        .map_err(|_| CheckErrorInfo {
+            timed_out: true,
+            message: format!("检测更新超时（{secs}s），请重试"),
+        })?
+        .map_err(|e| CheckErrorInfo {
+            timed_out: false,
+            message: e.to_string(),
+        })?;
     match check_res {
         Some(update) => {
             let skipped = app
@@ -66,6 +78,9 @@ pub(super) async fn run_check_with_timeout(
                     "Updater: version {} is on the user's skip list, ignoring",
                     update.version
                 );
+                if let Some(state) = app.try_state::<UpdaterState>() {
+                    state.set_check_error(None);
+                }
                 return Ok(false);
             }
             if let Some(state) = app.try_state::<UpdaterState>() {
@@ -73,13 +88,20 @@ pub(super) async fn run_check_with_timeout(
             }
             Ok(true)
         }
-        None => Ok(false),
+        None => {
+            if let Some(state) = app.try_state::<UpdaterState>() {
+                state.set_check_error(None);
+            }
+            Ok(false)
+        }
     }
 }
 
 /// Internal helper: perform an update check using the default 25s timeout.
 pub(super) async fn run_check(app: &tauri::AppHandle) -> Result<bool, String> {
-    run_check_with_timeout(app, Duration::from_secs(25)).await
+    run_check_with_timeout(app, Duration::from_secs(25))
+        .await
+        .map_err(|e| e.message)
 }
 
 /// Force a fresh update check from the bootstrapper UI.
@@ -93,6 +115,24 @@ pub(crate) async fn updater_check(app: tauri::AppHandle) -> Result<Option<Update
 #[tauri::command]
 pub(crate) fn updater_pending(state: tauri::State<'_, UpdaterState>) -> Option<UpdateInfo> {
     state.snapshot()
+}
+
+/// Return the latest startup check error or timeout, if any.
+#[tauri::command]
+pub(crate) fn updater_check_error(
+    state: tauri::State<'_, UpdaterState>,
+) -> Option<CheckErrorInfo> {
+    state.check_error()
+}
+
+/// Retry the startup update check from the splash UI after a failure or timeout.
+#[tauri::command]
+pub(crate) fn updater_retry_startup_check(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(state) = app.try_state::<UpdaterState>() {
+        state.set_check_error(None);
+    }
+    super::spawn_startup_check(app);
+    Ok(())
 }
 
 /// Parse an HTTP `Content-Range` header value (e.g. `bytes 100-199/200` or
@@ -289,6 +329,85 @@ where
     stream_response_to_file(response, &mut file, &mut downloaded, total, on_progress).await
 }
 
+/// Known release download base prefixes used for mirror fallback when
+/// downloading installer artifacts.
+const RELEASE_MIRROR_PREFIXES: &[&str] = &[
+    "https://turinxz.dadian.dpdns.org/fancymumble/releases/download/",
+    "https://ghfast.top/https://github.com/nikanshenme123-gif/FancyMumble/releases/download/",
+    "https://gh-proxy.com/https://github.com/nikanshenme123-gif/FancyMumble/releases/download/",
+    "https://github.com/nikanshenme123-gif/FancyMumble/releases/download/",
+];
+
+/// Build an ordered list of download URLs starting with `primary_url` and
+/// appending matching release mirrors as fallbacks.
+fn build_download_candidates(primary_url: &str) -> Vec<String> {
+    let mut candidates = vec![primary_url.to_string()];
+    let Some(rel_path) = RELEASE_MIRROR_PREFIXES
+        .iter()
+        .find_map(|prefix| primary_url.strip_prefix(prefix))
+    else {
+        return candidates;
+    };
+    for prefix in RELEASE_MIRROR_PREFIXES {
+        let alt = format!("{prefix}{rel_path}");
+        if !candidates.contains(&alt) {
+            candidates.push(alt);
+        }
+    }
+    candidates
+}
+
+/// Try each mirror URL in order using resumable HTTP Range downloads and verify
+/// the minisign signature per mirror; if a mirror fails or returns a corrupted
+/// payload, clear the partial file and fall back to the next mirror.
+async fn download_with_mirrors<F>(
+    client: &reqwest::Client,
+    urls: &[String],
+    part_path: &Path,
+    max_failures_per_mirror: usize,
+    signature_b64: &str,
+    pubkey_b64: &str,
+    mut on_progress: F,
+) -> Result<Vec<u8>, String>
+where
+    F: FnMut(ProgressEvent),
+{
+    let mut last_err = String::from("缺少有效更新下载地址");
+    let total = urls.len();
+    for (idx, url) in urls.iter().enumerate() {
+        let mirror_no = idx + 1;
+        let bytes = match download_with_resume(
+            client,
+            url,
+            part_path,
+            max_failures_per_mirror,
+            &mut on_progress,
+        )
+        .await
+        {
+            Ok(b) => b,
+            Err(err) => {
+                tracing::warn!(
+                    "Updater: mirror {mirror_no}/{total} failed ({url}): {err}"
+                );
+                last_err = err;
+                continue;
+            }
+        };
+        match verify_minisign_signature(&bytes, signature_b64, pubkey_b64) {
+            Ok(()) => return Ok(bytes),
+            Err(err) => {
+                let _ = std::fs::remove_file(part_path);
+                tracing::warn!(
+                    "Updater: mirror {mirror_no}/{total} signature check failed ({url}): {err}"
+                );
+                last_err = err;
+            }
+        }
+    }
+    Err(last_err)
+}
+
 /// Download `url` into `part_path` using HTTP `Range` resumption, stopping
 /// after `max_failures` errors and preserving partial bytes on disk so a later
 /// manual retry can continue from the saved offset.
@@ -427,12 +546,19 @@ pub(crate) async fn updater_download_and_install(
 
     let part_path = partial_update_path(&app, &update.version);
     let app_for_progress = app.clone();
-    let url = update.download_url.to_string();
-    let bytes = match download_with_resume(
+    let candidates = build_download_candidates(update.download_url.as_str());
+    let per_mirror = if candidates.len() > 1 {
+        2
+    } else {
+        MAX_DOWNLOAD_FAILURES
+    };
+    let bytes = match download_with_mirrors(
         &client,
-        &url,
+        &candidates,
         &part_path,
-        MAX_DOWNLOAD_FAILURES,
+        per_mirror,
+        &update.signature,
+        &pubkey,
         move |event| emit_progress(&app_for_progress, event),
     )
     .await
@@ -443,12 +569,6 @@ pub(crate) async fn updater_download_and_install(
             return Err(e);
         }
     };
-
-    if let Err(e) = verify_minisign_signature(&bytes, &update.signature, &pubkey) {
-        let _ = std::fs::remove_file(&part_path);
-        state.store(update);
-        return Err(e);
-    }
 
     let _ = std::fs::remove_file(&part_path);
     emit_progress(&app, ProgressEvent::Finished);
@@ -463,6 +583,9 @@ pub(crate) async fn updater_download_and_install(
 /// Close the updater window without installing and reveal the main window.
 #[tauri::command]
 pub(crate) fn updater_dismiss(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(state) = app.try_state::<UpdaterState>() {
+        state.mark_dismissed();
+    }
     window::show_main_window(&app);
     if let Some(win) = app.get_webview_window(window::UPDATER_WINDOW_LABEL) {
         win.close().map_err(|e| e.to_string())?;
@@ -499,6 +622,12 @@ fn emit_progress(app: &tauri::AppHandle, event: ProgressEvent) {
 pub(super) fn emit_check_result(app: &tauri::AppHandle, info: &UpdateInfo) {
     if let Some(win) = app.get_webview_window(window::UPDATER_WINDOW_LABEL) {
         let _ = win.emit(CHECK_RESULT_EVENT, info);
+    }
+}
+
+pub(super) fn emit_check_error(app: &tauri::AppHandle, err: &CheckErrorInfo) {
+    if let Some(win) = app.get_webview_window(window::UPDATER_WINDOW_LABEL) {
+        let _ = win.emit(CHECK_ERROR_EVENT, err);
     }
 }
 
@@ -639,5 +768,26 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 3);
         assert!(err.contains("3 次"), "unexpected error: {err}");
         Ok(())
+    }
+
+    #[test]
+    fn builds_mirror_fallback_candidates() {
+        let us = "https://turinxz.dadian.dpdns.org/fancymumble/releases/download/v0.3.4/setup.exe";
+        let list = build_download_candidates(us);
+        assert_eq!(list.len(), 4);
+        assert_eq!(list[0], us);
+        assert_eq!(
+            list[3],
+            "https://github.com/nikanshenme123-gif/FancyMumble/releases/download/v0.3.4/setup.exe"
+        );
+
+        let gh = "https://github.com/nikanshenme123-gif/FancyMumble/releases/download/v0.3.4/setup.exe";
+        let gh_list = build_download_candidates(gh);
+        assert_eq!(gh_list.len(), 4);
+        assert_eq!(gh_list[0], gh);
+        assert_eq!(gh_list[1], us);
+
+        let custom = "http://127.0.0.1:8080/setup.exe";
+        assert_eq!(build_download_candidates(custom), vec![custom.to_string()]);
     }
 }

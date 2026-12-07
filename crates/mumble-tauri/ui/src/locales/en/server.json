@@ -269,7 +269,7 @@
       "step0": {
         "title": "Server address",
         "subtitle": "Where is your Mumble server?",
-        "hint": "Enter the server address your admin gave you - we'll take care of the rest."
+        "hint": "Enter the server address (supports host:port or mumble:// links). Default port is 64738."
       },
       "step1": {
         "title": "Your identity",
