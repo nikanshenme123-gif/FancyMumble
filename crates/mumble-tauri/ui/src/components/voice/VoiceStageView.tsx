@@ -10,6 +10,7 @@ import {
   MessageIcon,
   MicIcon,
   MicOffIcon,
+  OverlayIcon,
   PhoneIcon,
   PhoneOffIcon,
   SettingsIcon,
@@ -25,6 +26,11 @@ import {
   lookupUserVolume,
   resolveActiveServerKey,
 } from "../../utils/userVolume";
+import {
+  VoicePingBadge,
+  useVoiceOverlayToggle,
+} from "../sidebar/channel/VoiceDockEnhancements";
+import { isMobile } from "../../utils/platform";
 import type { UserEntry } from "../../types";
 import styles from "./VoiceStageView.module.css";
 
@@ -65,6 +71,7 @@ export default function VoiceStageView({
   const joinChannel = useAppStore((s) => s.joinChannel);
   const selectUser = useAppStore((s) => s.selectUser);
   const setUserVolume = useAppStore((s) => s.setUserVolume);
+  const { enabled: overlayEnabled, toggle: toggleOverlay } = useVoiceOverlayToggle();
 
   const viewedChannelId = selectedChannel ?? currentChannel;
   const viewedChannel = useMemo(
@@ -139,9 +146,21 @@ export default function VoiceStageView({
             <span className={styles.transportDot} />
             {!isVoiceJoined ? "语音待机" : udpActive ? "UDP 直连" : "TCP 隧道"}
           </span>
+          <VoicePingBadge onClick={onAudioLabToggle} />
         </div>
 
         <div className={styles.headerActions}>
+          {!isMobile && (
+            <button
+              type="button"
+              className={`${styles.headerPillBtn} ${overlayEnabled ? styles.headerPillActive : ""}`}
+              onClick={toggleOverlay}
+              title="开启/关闭游戏内语音悬浮窗"
+            >
+              <OverlayIcon width={14} height={14} />
+              <span>{overlayEnabled ? "悬浮窗已开" : "开黑悬浮窗"}</span>
+            </button>
+          )}
           {onChannelInfoToggle && (
             <button
               type="button"

@@ -113,7 +113,9 @@
     "modeContinuous": "Continuous",
     "modePtt": "Push to Talk",
     "activationModeTooltip": "Mic mode: {{mode}} (click to switch)",
-    "modeSwitched": "Mic mode switched to: {{mode}}"
+    "modeSwitched": "Mic mode switched to: {{mode}}",
+    "voiceOverlay": "Toggle in-game voice overlay",
+    "quickAudio": "Quick audio / device & denoiser"
   },
   "sidebarTabs": {
     "channels": "Channels",

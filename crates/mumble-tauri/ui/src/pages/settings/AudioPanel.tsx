@@ -9,7 +9,10 @@ import type {
   NoiseSuppressionAlgorithm,
   PacketStats,
   UserEntry,
+  UserPreferences,
+  VoiceOverlayPosition,
 } from "../../types";
+import { getPreferences, updatePreferences } from "../../preferencesStorage";
 import {
   ActivityIcon,
   AudioWaveformIcon,
@@ -161,6 +164,123 @@ function formatVolumeIdentity(
     display: key.length > 16 ? `${key.slice(0, 8)}...${key.slice(-6)}` : key,
     sessions: matchingSessions,
   };
+}
+
+function VoiceOverlaySettingsSection() {
+  const { t } = useTranslation("settings");
+  const [enabled, setEnabled] = useState(false);
+  const [position, setPosition] = useState<VoiceOverlayPosition>("top-left");
+  const [onlySpeaking, setOnlySpeaking] = useState(false);
+  const [opacity, setOpacity] = useState(0.78);
+
+  useEffect(() => {
+    getPreferences()
+      .then((prefs) => {
+        setEnabled(prefs.voiceOverlayEnabled ?? false);
+        setPosition(prefs.voiceOverlayPosition ?? "top-left");
+        setOnlySpeaking(prefs.voiceOverlayOnlySpeaking ?? false);
+        setOpacity(prefs.voiceOverlayOpacity ?? 0.78);
+      })
+      .catch(() => {});
+
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
+      if (!detail) return;
+      if (detail.voiceOverlayEnabled !== undefined) setEnabled(detail.voiceOverlayEnabled);
+      if (detail.voiceOverlayPosition !== undefined) setPosition(detail.voiceOverlayPosition);
+      if (detail.voiceOverlayOnlySpeaking !== undefined) setOnlySpeaking(detail.voiceOverlayOnlySpeaking);
+      if (detail.voiceOverlayOpacity !== undefined) setOpacity(detail.voiceOverlayOpacity);
+    };
+    window.addEventListener("preferences-changed", handler);
+    return () => window.removeEventListener("preferences-changed", handler);
+  }, []);
+
+  return (
+    <section className={styles.section}>
+      <h3 className={styles.sectionTitle}>
+        {t("audio.overlay.title", { defaultValue: "游戏内语音悬浮窗" })}
+      </h3>
+      <p className={styles.fieldHint}>
+        {t("audio.overlay.hint", {
+          defaultValue: "在桌面上层置顶显示当前说话的队友（鼠标点击穿透，不影响游戏操作，适配窗口化/无边框游戏）。",
+        })}
+      </p>
+
+      <div className={styles.toggleRow}>
+        <div className={styles.toggleInfo}>
+          <span className={styles.fieldLabel}>
+            {t("audio.overlay.enable", { defaultValue: "开启语音悬浮窗" })}
+          </span>
+        </div>
+        <Toggle
+          checked={enabled}
+          onChange={() => {
+            const next = !enabled;
+            setEnabled(next);
+            void updatePreferences({ voiceOverlayEnabled: next });
+          }}
+        />
+      </div>
+
+      {enabled && (
+        <>
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>
+              {t("audio.overlay.position", { defaultValue: "显示位置" })}
+            </span>
+            <select
+              className={styles.select}
+              value={position}
+              onChange={(e) => {
+                const next = e.target.value as VoiceOverlayPosition;
+                setPosition(next);
+                void updatePreferences({ voiceOverlayPosition: next });
+              }}
+            >
+              <option value="top-left">{t("audio.overlay.posTopLeft", { defaultValue: "左上角" })}</option>
+              <option value="top-right">{t("audio.overlay.posTopRight", { defaultValue: "右上角" })}</option>
+              <option value="bottom-left">{t("audio.overlay.posBottomLeft", { defaultValue: "左下角" })}</option>
+              <option value="bottom-right">{t("audio.overlay.posBottomRight", { defaultValue: "右下角" })}</option>
+            </select>
+          </div>
+
+          <div className={styles.toggleRow}>
+            <div className={styles.toggleInfo}>
+              <span className={styles.fieldLabel}>
+                {t("audio.overlay.onlySpeaking", { defaultValue: "仅显示正在说话的成员" })}
+              </span>
+              <p className={styles.fieldHint}>
+                {t("audio.overlay.onlySpeakingHint", {
+                  defaultValue: "开启后平时隐藏无人说话的列表，只有队友开麦说话或自己静音时才显示提示条。",
+                })}
+              </p>
+            </div>
+            <Toggle
+              checked={onlySpeaking}
+              onChange={() => {
+                const next = !onlySpeaking;
+                setOnlySpeaking(next);
+                void updatePreferences({ voiceOverlayOnlySpeaking: next });
+              }}
+            />
+          </div>
+
+          <SliderField
+            label={t("audio.overlay.opacity", { defaultValue: "背景不透明度" })}
+            min={0.3}
+            max={0.95}
+            step={0.05}
+            value={opacity}
+            onChange={(v) => {
+              setOpacity(v);
+              void updatePreferences({ voiceOverlayOpacity: v });
+            }}
+            format={(v) => `${Math.round(v * 100)}%`}
+          />
+        </>
+      )}
+    </section>
+  );
 }
 
 function SavedUserVolumesSection() {
@@ -485,6 +605,9 @@ export function AudioPanel({
           </div>
         </section>
       )}
+
+      {/* -- In-game Voice Overlay (desktop) --------------- */}
+      {isDesktopPlatform() && <VoiceOverlaySettingsSection />}
 
       {/* -- Saved Per-User Volumes ------------------------- */}
       <SavedUserVolumesSection />

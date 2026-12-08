@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { invoke, convertFileSrc } from "@tauri-apps/api/core";
 import { useAppStore, liveDocKey } from "../../store";
 import { PLUGIN_NAME_LIVE_DOC } from "../../constants/pluginData";
-import type { ChatMessage, TimeFormat, LiveDocDocLink } from "../../types";
+import type { ChatMessage, TimeFormat, LiveDocDocLink, UserPreferences } from "../../types";
 import { getPreferences } from "../../preferencesStorage";
 import { loadPersonalization, PERSONALIZATION_CHANGED_EVENT, type PersonalizationData } from "../../personalizationStorage";
 import ChatHeader from "./ChatHeader";
@@ -180,6 +180,7 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
   // Time display preferences (loaded once from persistent storage).
   const [timeFormat, setTimeFormat] = useState<TimeFormat>("auto");
   const [convertToLocalTime, setConvertToLocalTime] = useState(true);
+  const [gamingCleanMode, setGamingCleanMode] = useState(true);
   const [systemUses24h, setSystemUses24h] = useState<boolean | undefined>(undefined);
 
   const [personalization, setPersonalization] = useState<PersonalizationData>({
@@ -203,7 +204,15 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
     getPreferences().then((prefs) => {
       setTimeFormat(prefs.timeFormat);
       setConvertToLocalTime(prefs.convertToLocalTime);
+      setGamingCleanMode(prefs.gamingCleanMode ?? true);
     });
+    const onPrefsChanged = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
+      if (detail?.gamingCleanMode !== undefined) {
+        setGamingCleanMode(detail.gamingCleanMode);
+      }
+    };
+    globalThis.addEventListener("preferences-changed", onPrefsChanged);
     loadPersonalization().then(setPersonalization).catch(() => { /* keep defaults */ });
     const onPersonalizationChanged = (e: Event) => {
       const detail = (e as CustomEvent<PersonalizationData>).detail;
@@ -216,6 +225,7 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
       })
       .catch(() => { /* leave undefined - fall back to Intl */ });
     return () => {
+      globalThis.removeEventListener("preferences-changed", onPrefsChanged);
       globalThis.removeEventListener(PERSONALIZATION_CHANGED_EVENT, onPersonalizationChanged);
     };
   }, []);
@@ -1047,7 +1057,7 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
           onChannelSearch={onChannelSearch}
           keyTrustLevel={persistent.trustLevel}
           onVerifyClick={persistent.onVerifyClick}
-          onPollCreate={openPollCreator}
+          onPollCreate={gamingCleanMode ? undefined : openPollCreator}
           isSilenced={selectedChannel !== null && silencedChannels.has(selectedChannel)}
           onToggleSilence={selectedChannel !== null ? () => toggleSilenceChannel(selectedChannel) : undefined}
           isScreenSharing={screenShare.isBroadcasting}
@@ -1067,8 +1077,8 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
           onPinnedMessages={handleOpenPinnedPanel}
           hasNewDownloads={unseenDownloadCount > 0}
           onDownloads={handleOpenDownloadsPanel}
-          onMySharedFiles={fileServerConfig ? handleOpenMySharedFiles : undefined}
-          onOpenDocLibrary={liveDocActive ? handleOpenDocLibrary : undefined}
+          onMySharedFiles={!gamingCleanMode && fileServerConfig ? handleOpenMySharedFiles : undefined}
+          onOpenDocLibrary={!gamingCleanMode && liveDocActive ? handleOpenDocLibrary : undefined}
           onPopOutDm={inPopout ? undefined : handlePopOutDm}
           onOpenVoiceStage={inPopout ? undefined : onOpenVoiceStage}
         />
@@ -1385,7 +1395,7 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
           onFilesSelected={(files) => { for (const f of files) addFromFile(f); }}
           onGifSelect={handleGifSelect}
           onAttachFile={handleAttachFile}
-          onOpenLiveDoc={liveDocActive && selectedChannel !== null && !isDmMode ? handleOpenLiveDoc : undefined}
+          onOpenLiveDoc={!gamingCleanMode && liveDocActive && selectedChannel !== null && !isDmMode ? handleOpenLiveDoc : undefined}
           disabled={sending || persistent.sendBlocked}
           hasPendingQuotes={pendingQuotes.length > 0 || pendingAttachments.length > 0}
           isEditing={editingMessage !== null}

@@ -305,12 +305,13 @@
 }
 
 .voiceStudioDock {
+  position: relative;
   margin: auto 8px 8px;
   border-radius: 10px;
   background: var(--color-bg-deepest);
   border: 1px solid var(--color-glass-border);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--shadow-md);
-  overflow: hidden;
+  overflow: visible;
   flex-shrink: 0;
 }
 
@@ -320,6 +321,8 @@
   justify-content: space-between;
   gap: 8px;
   padding: 7px 8px;
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
   border-bottom: 1px solid var(--color-glass-border);
   background: rgba(255, 255, 255, 0.02);
 }

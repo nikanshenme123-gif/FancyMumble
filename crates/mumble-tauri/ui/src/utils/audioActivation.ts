@@ -6,6 +6,12 @@ export type ActivationMode = "voice" | "continuous" | "ptt";
 
 export const AUDIO_SETTINGS_CHANGED_EVENT = "audio-settings-changed";
 
+export function notifyAudioSettingsChanged(next: AudioSettings): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent(AUDIO_SETTINGS_CHANGED_EVENT, { detail: next }));
+  }
+}
+
 export function getActivationMode(
   settings: Pick<AudioSettings, "push_to_talk" | "noise_suppression">,
 ): ActivationMode {

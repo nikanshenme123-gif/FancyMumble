@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { load } from "../../utils/store";
-import type { AudioDevice, AudioSettings, CloseAction, FancyProfile, UserMode, TimeFormat, DateFormat, NumberFormat, WelcomeMessageDisplay } from "../../types";
+import type { AudioDevice, AudioSettings, CloseAction, FancyProfile, UserMode, TimeFormat, DateFormat, NumberFormat, WelcomeMessageDisplay, UserPreferences } from "../../types";
 import { getPreferences, updatePreferences, getSavedAudioSettings, saveAudioSettings } from "../../preferencesStorage";
 import { persistAndSyncProfile, type ProfileSyncStatus } from "./profileSync";
 import { setKlipyApiKey } from "../../components/chat/gif/klipyConfig";
@@ -87,6 +87,13 @@ const PERSONALIZATION_DEFAULTS: PersonalizationData = {
 
 const TAB_ICON_SIZE = 16;
 
+const CLEAN_MODE_HIDDEN_TABS: ReadonlySet<Tab> = new Set([
+  "identities",
+  "privacy",
+  "plugins",
+  "channels-roles",
+]);
+
 function buildTabs(t: (key: string) => string, hasPlugins: boolean): TabDef<Tab>[] {
   const tabs: TabDef<Tab>[] = [
     { id: "profile",        label: t("tabs.profile"),        icon: <UserIcon     width={TAB_ICON_SIZE} height={TAB_ICON_SIZE} /> },
@@ -153,16 +160,23 @@ export default function SettingsPage() {
   const serverFancyVersion = useAppStore((s) => s.serverFancyVersion);
   const onboardingSupported = isOnboardingSupported(serverFancyVersion);
   const hasPlugins = useAppStore((s) => s.pluginRegistry.length > 0);
+  const [gamingCleanMode, setGamingCleanMode] = useState(true);
   const BASE_TABS = buildTabs(t as (key: string) => string, hasPlugins).filter(
-    (tab) => !isMobile || tab.id !== "shortcuts",
+    (item) => (!isMobile || item.id !== "shortcuts") && (!gamingCleanMode || !CLEAN_MODE_HIDDEN_TABS.has(item.id)),
   );
-  const TABS: TabDef<Tab>[] = onboardingSupported
+  const TABS: TabDef<Tab>[] = onboardingSupported && !gamingCleanMode
     ? [
         ...BASE_TABS.slice(0, BASE_TABS.length - 1),
         { id: "channels-roles", label: t("tabs.channelsRoles"), icon: <UsersGroupIcon width={TAB_ICON_SIZE} height={TAB_ICON_SIZE} /> },
         BASE_TABS[BASE_TABS.length - 1],
       ]
     : BASE_TABS;
+
+  useEffect(() => {
+    if (gamingCleanMode && CLEAN_MODE_HIDDEN_TABS.has(tab)) {
+      setTab("profile");
+    }
+  }, [gamingCleanMode, tab]);
 
   // Audio
   const [devices, setDevices] = useState<AudioDevice[]>([]);
@@ -280,6 +294,7 @@ export default function SettingsPage() {
         setConvertToLocalTime(prefs.convertToLocalTime);
         setDateFormat(prefs.dateFormat ?? "auto");
         setNumberFormat(prefs.numberFormat ?? "auto");
+        setGamingCleanMode(prefs.gamingCleanMode ?? true);
       } catch {
         /* keep defaults */
       }
@@ -346,16 +361,14 @@ export default function SettingsPage() {
 
     const onPrefsChanged = (e: Event) => {
       const prefs = (
-        e as CustomEvent<
-          Partial<{
-            closeAction: CloseAction;
-            showDisconnectWarning: boolean;
-          }>
-        >
+        e as CustomEvent<Partial<UserPreferences>>
       ).detail;
       if (!prefs) return;
       if (prefs.closeAction !== undefined) {
         setCloseAction(prefs.closeAction);
+      }
+      if (prefs.gamingCleanMode !== undefined) {
+        setGamingCleanMode(prefs.gamingCleanMode);
       }
       if (prefs.showDisconnectWarning !== undefined) {
         setShowDisconnectWarning(prefs.showDisconnectWarning);
@@ -885,7 +898,7 @@ export default function SettingsPage() {
 
   return (
     <TabbedPage
-      heading="Settings"
+      heading={t("settingsHeading", { defaultValue: "设置" })}
       tabs={TABS}
       activeTab={tab}
       onTabChange={setTab}
@@ -893,14 +906,28 @@ export default function SettingsPage() {
       mobileDetailSignal={mobileDetailSignal}
       mainAreaClassName={tab === "profile" ? styles.mainAreaWithPreview : undefined}
       sidebarExtra={
-        <SettingsSearch
-          tabs={TABS}
-          onSelect={(tabId, term) => {
-            setTab(tabId as Tab);
-            setHighlightTerm(term);
-            setMobileDetailSignal((n) => n + 1);
-          }}
-        />
+        <>
+          <SettingsSearch
+            tabs={TABS}
+            onSelect={(tabId, term) => {
+              setTab(tabId as Tab);
+              setHighlightTerm(term);
+              setMobileDetailSignal((n) => n + 1);
+            }}
+          />
+          <button
+            type="button"
+            className={`${styles.cleanModePill} ${gamingCleanMode ? styles.cleanModePillActive : ""}`}
+            onClick={() => {
+              const next = !gamingCleanMode;
+              setGamingCleanMode(next);
+              void updatePreferences({ gamingCleanMode: next });
+            }}
+            title={t("cleanModeToggleHint", { defaultValue: "隐藏复杂高阶选项，仅保留开黑常用功能" })}
+          >
+            <span>{gamingCleanMode ? t("cleanModeToggleOn", { defaultValue: "开黑清爽模式：已开启" }) : t("cleanModeToggleOff", { defaultValue: "完整专业模式：已显示全部" })}</span>
+          </button>
+        </>
       }
     >
       {/* Content */}

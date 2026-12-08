@@ -1,0 +1,248 @@
+.pingBadge {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface);
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.pingBadge:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-glass-border-hover);
+}
+
+.pingCompact {
+  padding: 1px 5px;
+  font-size: 10px;
+}
+
+.pingIdle {
+  color: var(--color-text-muted);
+}
+
+.pingGreat {
+  color: var(--color-online-bright);
+  border-color: var(--color-online-bg);
+  background: var(--color-online-subtle);
+}
+
+.pingWarn {
+  color: var(--color-warning-amber);
+  border-color: var(--color-warning-amber-subtle);
+  background: var(--color-warning-amber-subtle);
+}
+
+.pingPoor {
+  color: var(--color-danger-light);
+  border-color: var(--color-danger-bg);
+  background: var(--color-danger-bg);
+}
+
+.bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 9px;
+}
+
+.bar1,
+.bar2,
+.bar3 {
+  width: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.bar1 {
+  height: 3px;
+}
+
+.bar2 {
+  height: 6px;
+}
+
+.bar3 {
+  height: 9px;
+}
+
+.pingWarn .bar3 {
+  opacity: 0.3;
+}
+
+.pingPoor .bar2,
+.pingPoor .bar3 {
+  opacity: 0.25;
+}
+
+.pingText {
+  letter-spacing: -0.01em;
+}
+
+/* --- Upward Quick Audio Popover --------------------------------- */
+
+.popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  padding: 10px 11px;
+  border-radius: 10px;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.popoverTitle {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.closeBtn {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.closeBtn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-glass-hover);
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fieldLabel {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.select {
+  width: 100%;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-bg-deepest);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 11.5px;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.select:focus {
+  border-color: var(--color-accent-border);
+}
+
+.segGroup {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.segBtn {
+  appearance: none;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 6px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-bg-deepest);
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, border-color 0.14s;
+}
+
+.segBtn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-glass-hover);
+}
+
+.segBtnActive {
+  color: var(--color-accent-bright);
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent-border);
+}
+
+.actionRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.loopbackBtn,
+.overlayQuickBtn {
+  appearance: none;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.loopbackBtn:hover,
+.overlayQuickBtn:hover {
+  background: var(--color-surface-hover);
+  border-color: var(--color-glass-border-hover);
+}
+
+.loopbackActive {
+  color: var(--color-online-bright);
+  background: var(--color-online-subtle);
+  border-color: var(--color-online-bg);
+}
+
+.overlayQuickActive {
+  color: var(--color-accent-bright);
+  background: var(--color-accent-subtle);
+  border-color: var(--color-accent-border);
+}

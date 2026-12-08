@@ -1,4 +1,4 @@
-import { ActivityIcon, AudioWaveformIcon, BellIcon, BellOffIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, EditIcon, HeadphonesIcon, HeadphonesOffIcon, InfoIcon, KeyboardIcon, ListenBadgeIcon, LogoutIcon, MenuIcon, MicIcon, MicOffIcon, MicOffSmallIcon, PhoneIcon, PhoneOffIcon, PlusIcon, RecordIcon, SearchIcon, SettingsIcon, ShieldIcon, TrashIcon, UsersGroupIcon } from "../../../icons";
+import { ActivityIcon, AudioWaveformIcon, BellIcon, BellOffIcon, ChevronRightIcon, ChevronUpIcon, CloseIcon, DatabaseIcon, EditIcon, HeadphonesIcon, HeadphonesOffIcon, InfoIcon, KeyboardIcon, ListenBadgeIcon, LogoutIcon, MenuIcon, MicIcon, MicOffIcon, MicOffSmallIcon, OverlayIcon, PhoneIcon, PhoneOffIcon, PlusIcon, RecordIcon, SearchIcon, SettingsIcon, ShieldIcon, TrashIcon, UsersGroupIcon } from "../../../icons";
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -6,8 +6,13 @@ import { useTranslation } from "react-i18next";
 import { invoke } from "@tauri-apps/api/core";
 import { useAppStore } from "../../../store";
 import { listen } from "@tauri-apps/api/event";
-import type { AudioSettings, ChannelEntry, UserEntry, SidebarSections } from "../../../types";
+import type { AudioSettings, ChannelEntry, UserEntry, SidebarSections, UserPreferences } from "../../../types";
 import { getPreferences, updatePreferences } from "../../../preferencesStorage";
+import {
+  VoicePingBadge,
+  VoiceQuickAudioPopover,
+  useVoiceOverlayToggle,
+} from "./VoiceDockEnhancements";
 import {
   AUDIO_SETTINGS_CHANGED_EVENT,
   cycleActivationMode,
@@ -204,12 +209,26 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
     };
   }, []);
   const [devMode, setDevMode] = useState(false);
+  const [gamingCleanMode, setGamingCleanMode] = useState(true);
+  const [showQuickAudio, setShowQuickAudio] = useState(false);
+  const { enabled: overlayEnabled, toggle: toggleOverlay } = useVoiceOverlayToggle();
   const [showRecordingModal, setShowRecordingModal] = useState(false);
   const [activationMode, setActivationMode] = useState<ActivationMode>("voice");
   const [voiceToast, setVoiceToast] = useState<ToastData | null>(null);
   const handleDismissVoiceToast = useCallback(() => setVoiceToast(null), []);
   useEffect(() => {
-    getPreferences().then((prefs) => setDevMode(prefs.userMode === "developer"));
+    getPreferences().then((prefs) => {
+      setDevMode(prefs.userMode === "developer");
+      setGamingCleanMode(prefs.gamingCleanMode ?? true);
+    });
+    const onPrefsChanged = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
+      if (!detail) return;
+      if (detail.userMode !== undefined) setDevMode(detail.userMode === "developer");
+      if (detail.gamingCleanMode !== undefined) setGamingCleanMode(detail.gamingCleanMode);
+    };
+    window.addEventListener("preferences-changed", onPrefsChanged);
+    return () => window.removeEventListener("preferences-changed", onPrefsChanged);
   }, []);
 
   useEffect(() => {
@@ -674,6 +693,13 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
 
       {/* Discord 2-Tier Voice Connection & Profile Dock */}
       <div className={styles.voiceStudioDock}>
+        {showQuickAudio && (
+          <VoiceQuickAudioPopover
+            onClose={() => setShowQuickAudio(false)}
+            overlayEnabled={overlayEnabled}
+            onToggleOverlay={toggleOverlay}
+          />
+        )}
         <div className={styles.studioStatusBar}>
           <div className={styles.studioStatusLeft}>
             <span
@@ -705,9 +731,21 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
                 {currentChannel != null ? channelName(currentChannel) : "未加入语音频道"}
               </span>
             </div>
+            <VoicePingBadge compact onClick={onAudioLabToggle} />
           </div>
 
           <div className={styles.studioTopActions}>
+            {!isMobile && (
+              <button
+                type="button"
+                className={`${styles.dockIconBtn} ${overlayEnabled ? styles.dockIconBtnActive : ""}`}
+                onClick={toggleOverlay}
+                title={t("channelSidebar.voiceOverlay", { defaultValue: "游戏内语音悬浮窗（开启/关闭）" })}
+                aria-label={t("channelSidebar.voiceOverlay", { defaultValue: "游戏内语音悬浮窗" })}
+              >
+                <OverlayIcon width={15} height={15} />
+              </button>
+            )}
             {onAudioLabToggle && (
               <button
                 type="button"
@@ -730,7 +768,7 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
                 <InfoIcon width={15} height={15} />
               </button>
             )}
-            {isAdmin && (
+            {isAdmin && !gamingCleanMode && (
               <button
                 type="button"
                 className={styles.dockIconBtn}
@@ -741,7 +779,7 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
                 <ShieldIcon width={15} height={15} />
               </button>
             )}
-            {devMode && voiceState !== "inactive" && (
+            {devMode && !gamingCleanMode && voiceState !== "inactive" && (
               <button
                 type="button"
                 className={`${styles.dockIconBtn} ${showRecordingModal ? styles.activeBtn : ""}`}
@@ -789,6 +827,19 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
                     disableVoice={disableVoice}
                     onCollapse={onCollapse}
                   />
+                )}
+                {!isMobile && (
+                  <button
+                    type="button"
+                    data-quick-audio-trigger="1"
+                    className={`${styles.dockIconBtn} ${showQuickAudio ? styles.dockIconBtnActive : ""}`}
+                    onClick={() => setShowQuickAudio((v) => !v)}
+                    title={t("channelSidebar.quickAudio", { defaultValue: "快捷音频 / 切换设备与降噪" })}
+                    aria-label={t("channelSidebar.quickAudio", { defaultValue: "快捷音频控制" })}
+                    aria-expanded={showQuickAudio}
+                  >
+                    <ChevronUpIcon width={14} height={14} />
+                  </button>
                 )}
                 {!isMobile && (
                   <button

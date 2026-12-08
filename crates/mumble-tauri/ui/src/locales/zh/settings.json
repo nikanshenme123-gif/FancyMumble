@@ -78,6 +78,19 @@
     "savedUserVolumesHint": "为特定用户单独调节的音量会自动按 TLS 证书身份持久保存，下次在任意服务器相遇时自动生效。",
     "resetAllVolumes": "全部重置",
     "resetVolume": "重置",
+    "overlay": {
+      "title": "游戏内语音悬浮窗",
+      "hint": "在桌面上层置顶显示当前说话的队友（鼠标点击穿透，不影响游戏操作，适配窗口化/无边框游戏）。",
+      "enable": "开启语音悬浮窗",
+      "position": "显示位置",
+      "posTopLeft": "左上角",
+      "posTopRight": "右上角",
+      "posBottomLeft": "左下角",
+      "posBottomRight": "右下角",
+      "onlySpeaking": "仅显示正在说话的成员",
+      "onlySpeakingHint": "开启后平时隐藏无人说话的列表，只有队友开麦说话或自己静音时才显示提示条。",
+      "opacity": "背景不透明度"
+    },
     "stats": {
       "title": "音频统计",
       "noStats": "暂无统计数据。请连接服务器后查看数据包统计。",
@@ -249,9 +262,17 @@
     "welcomeAlways": "始终显示",
     "enableAll": "全部启用",
     "disableAll": "全部停用",
+    "applyGamingPreset": "一键应用开黑清脆音效",
     "previewTitle": "试听",
     "volume": "音量",
     "soundNone": "无",
+    "soundCueJoin": "开黑进房",
+    "soundCueLeave": "开黑退房",
+    "soundCueMute": "闭麦静音",
+    "soundCueUnmute": "开麦提示",
+    "soundCueDeafen": "拒听提示",
+    "soundCueUndeafen": "恢复收听",
+    "soundCuePop": "轻柔气泡",
     "soundChime": "风铃",
     "soundBubble": "气泡",
     "soundPop": "啵",
@@ -278,7 +299,13 @@
     "evtVoiceActivity": "语音活动",
     "evtVoiceActivityDesc": "有人开始在你所在的频道说话",
     "evtSelfMuted": "自我静音",
-    "evtSelfMutedDesc": "你对自己麦克风进行了静音或取消静音"
+    "evtSelfMutedDesc": "你对自己的麦克风进行了静音",
+    "evtSelfUnmuted": "取消静音",
+    "evtSelfUnmutedDesc": "重新开启自己的麦克风",
+    "evtSelfDeafened": "开启耳机静音（拒听）",
+    "evtSelfDeafenedDesc": "关闭声音接收与麦克风",
+    "evtSelfUndeafened": "恢复耳机收听",
+    "evtSelfUndeafenedDesc": "取消耳机静音并恢复收听"
   },
   "privacy": {
     "panelTitle": "隐私",
@@ -310,6 +337,8 @@
   },
   "personalize": {
     "panelTitle": "个性化",
+    "gamingCleanMode": "开黑清爽模式",
+    "gamingCleanModeHint": "隐藏日常开黑很少用到的插件、实时文档、投票、证书身份与底层权限入口，让界面更专注语音交流。",
     "theme": "主题",
     "themeHint": "选择整个应用的视觉风格。",
     "chatBackground": "聊天背景",
@@ -549,6 +578,10 @@
     "shortcutNotSet": "未设置",
     "clearShortcutTitle": "清除快捷键"
   },
+  "settingsHeading": "设置",
+  "cleanModeToggleOn": "开黑清爽模式：已开启",
+  "cleanModeToggleOff": "完整专业模式：已显示全部",
+  "cleanModeToggleHint": "隐藏复杂高阶选项，仅保留开黑常用功能",
   "heading": "管理",
   "adminTabs": {
     "users": "用户",

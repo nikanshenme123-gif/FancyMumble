@@ -113,7 +113,9 @@
     "modeContinuous": "持续传输",
     "modePtt": "按住说话",
     "activationModeTooltip": "收音模式：{{mode}}（点击切换）",
-    "modeSwitched": "已切换收音模式：{{mode}}"
+    "modeSwitched": "已切换收音模式：{{mode}}",
+    "voiceOverlay": "游戏内语音悬浮窗（开启/关闭）",
+    "quickAudio": "快捷音频 / 切换设备与降噪"
   },
   "sidebarTabs": {
     "channels": "频道",

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { listen } from "@tauri-apps/api/event";
 import type { NotificationSoundSettings, NotificationEvent, VoiceState, UserEntry } from "../types";
-import { SOUND_OPTIONS } from "../pages/settings/NotificationsPanel";
+import { SOUND_OPTIONS, DEFAULT_NOTIFICATION_SOUNDS } from "../pages/settings/NotificationsPanel";
 import { useAppStore } from "../store";
 
 function findSoundUrl(id: string): string {
@@ -20,7 +20,7 @@ export function playSoundForEvent(
   event: NotificationEvent,
 ) {
   if (!settings.masterEnabled) return;
-  const cfg = settings.events[event];
+  const cfg = settings.events[event] ?? DEFAULT_NOTIFICATION_SOUNDS.events[event];
   if (!cfg?.enabled || cfg.sound === "none") return;
   const url = findSoundUrl(cfg.sound);
   playSound(url, cfg.volume);
@@ -203,12 +203,19 @@ export function useNotificationSounds(
         prevTalkingCountRef.current = talkingCount;
       }
 
-      // Self-mute detection
+      // Self mute / unmute / deafen / undeafen cues
       if (voiceChanged) {
         const vs = state.voiceState;
-        if (prevVoiceStateRef.current !== null && vs !== prevVoiceStateRef.current) {
-          if (vs === "muted" || (prevVoiceStateRef.current === "muted" && vs === "active")) {
+        const prev = prevVoiceStateRef.current;
+        if (prev !== null && vs !== prev) {
+          if (vs === "inactive") {
+            playSoundForEvent(settingsRef.current, "selfDeafened");
+          } else if (prev === "inactive") {
+            playSoundForEvent(settingsRef.current, "selfUndeafened");
+          } else if (vs === "muted") {
             playSoundForEvent(settingsRef.current, "selfMuted");
+          } else if (prev === "muted" && vs === "active") {
+            playSoundForEvent(settingsRef.current, "selfUnmuted");
           }
         }
         prevVoiceStateRef.current = vs;

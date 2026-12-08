@@ -22,6 +22,7 @@ import { useNotificationSounds } from "./hooks/useNotificationSounds";
 import { useSpoilerReveal } from "./hooks/useSpoilerReveal";
 import { useCodeHighlight } from "./hooks/useCodeHighlight";
 import { useWatchLifecycle } from "./components/chat/watch/useWatchLifecycle";
+import { useVoiceOverlaySync } from "./hooks/useVoiceOverlaySync";
 import { DEFAULT_NOTIFICATION_SOUNDS } from "./pages/settings/NotificationsPanel";
 import type { NotificationSoundSettings, AudioSettings } from "./types";
 import TitleBar from "./components/layout/TitleBar";
@@ -57,6 +58,7 @@ const PopoutPage = lazy(() => import("./pages/PopoutPage"));
 const StreamPopoutPage = lazy(() => import("./pages/StreamPopoutPage"));
 const DmPopoutPage = lazy(() => import("./pages/DmPopoutPage"));
 const DrawOverlayPage = lazy(() => import("./pages/DrawOverlayPage"));
+const VoiceOverlayPage = lazy(() => import("./pages/VoiceOverlayPage"));
 const TranslationPopoutPage = lazy(() => import("./pages/TranslationPopoutPage"));
 
 /**
@@ -117,10 +119,21 @@ function isDrawOverlayWindow(): boolean {
   return label === "draw-overlay";
 }
 
-const enum WindowKind { Main, Popout, StreamPopout, DmPopout, TranslationPopout, Updater, DrawOverlay }
+/** True when this webview window is the desktop in-game voice overlay (`voice-overlay`). */
+function isVoiceOverlayWindow(): boolean {
+  if (new URLSearchParams(globalThis.location.search).has("voice-overlay")) return true;
+  const tauriInternals = (globalThis as unknown as {
+    __TAURI_INTERNALS__?: { metadata?: { currentWindow?: { label?: string } } };
+  }).__TAURI_INTERNALS__;
+  const label = tauriInternals?.metadata?.currentWindow?.label;
+  return label === "voice-overlay";
+}
+
+const enum WindowKind { Main, Popout, StreamPopout, DmPopout, TranslationPopout, Updater, DrawOverlay, VoiceOverlay }
 
 function getWindowKind(): WindowKind {
   if (isUpdaterWindow()) return WindowKind.Updater;
+  if (isVoiceOverlayWindow()) return WindowKind.VoiceOverlay;
   if (isDrawOverlayWindow()) return WindowKind.DrawOverlay;
   if (isStreamPopoutWindow()) return WindowKind.StreamPopout;
   if (isDmPopoutWindow()) return WindowKind.DmPopout;
@@ -132,6 +145,7 @@ function getWindowKind(): WindowKind {
 function renderWindowContent() {
   switch (getWindowKind()) {
     case WindowKind.Updater:           return <UpdaterWindow />;
+    case WindowKind.VoiceOverlay:      return <VoiceOverlayPage />;
     case WindowKind.DrawOverlay:       return <DrawOverlayPage />;
     case WindowKind.StreamPopout:      return <StreamPopoutPage />;
     case WindowKind.DmPopout:          return <DmPopoutPage />;
@@ -182,6 +196,9 @@ function MainApp() {
   // Watch-together lifecycle: host re-election on disconnect and
   // automatic leave when the local user changes channel.
   useWatchLifecycle();
+
+  // Desktop in-game voice overlay window sync.
+  useVoiceOverlaySync();
 
   // Check first-run status on mount and load persisted preferences.
   // Also apply saved audio settings and shortcuts to the backend so

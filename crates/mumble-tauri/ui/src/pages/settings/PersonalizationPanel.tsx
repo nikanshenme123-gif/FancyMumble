@@ -17,6 +17,8 @@ import { THEMES, applyTheme } from "../../themes";
 import type { ThemeId } from "../../themes";
 import { ImageEditor } from "./ImageEditor";
 import { SliderField, Toggle } from "./SharedControls";
+import { getPreferences, updatePreferences } from "../../preferencesStorage";
+import type { UserPreferences } from "../../types";
 import { FONT_FAMILIES, applyFont } from "../../utils/fonts";
 import { FileDropZone } from "../../components/elements/FileDropZone";
 import styles from "./SettingsPage.module.css";
@@ -93,6 +95,21 @@ const BLUR_DEBOUNCE_MS = 500;
 
 export function PersonalizationPanel({ data, onChange, isExpert }: PersonalizationPanelProps) {
   const { t } = useTranslation("settings");
+  const [gamingCleanMode, setGamingCleanMode] = useState(true);
+
+  useEffect(() => {
+    getPreferences()
+      .then((prefs) => setGamingCleanMode(prefs.gamingCleanMode ?? true))
+      .catch(() => {});
+    const onPrefsChanged = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
+      if (detail?.gamingCleanMode !== undefined) {
+        setGamingCleanMode(detail.gamingCleanMode);
+      }
+    };
+    window.addEventListener("preferences-changed", onPrefsChanged);
+    return () => window.removeEventListener("preferences-changed", onPrefsChanged);
+  }, []);
   const tStr = t as TFn;
   const bubbleStyles = buildBubbleStyles(tStr);
   const bgFitOptions = buildBgFitOptions(tStr);
@@ -261,6 +278,30 @@ export function PersonalizationPanel({ data, onChange, isExpert }: Personalizati
   return (
     <>
       <h2 className={styles.panelTitle}>{t("personalize.panelTitle")}</h2>
+
+      {/* -- Gaming Clean Mode ------------------------------------ */}
+      <section className={styles.section}>
+        <div className={styles.toggleRow}>
+          <div className={styles.toggleInfo}>
+            <h3 className={styles.sectionTitle}>
+              {t("personalize.gamingCleanMode", { defaultValue: "开黑清爽模式" })}
+            </h3>
+            <p className={styles.fieldHint}>
+              {t("personalize.gamingCleanModeHint", {
+                defaultValue: "隐藏日常开黑很少用到的插件、实时文档、投票、证书身份与底层权限入口，让界面更专注语音交流。",
+              })}
+            </p>
+          </div>
+          <Toggle
+            checked={gamingCleanMode}
+            onChange={() => {
+              const next = !gamingCleanMode;
+              setGamingCleanMode(next);
+              void updatePreferences({ gamingCleanMode: next });
+            }}
+          />
+        </div>
+      </section>
 
       {/* -- Theme ------------------------------------------------- */}
       <section className={styles.section}>

@@ -673,7 +673,24 @@ export interface UserPreferences {
   /** Desktop behaviour when clicking the main window's top-right X button.
    *  Defaults to "tray". */
   closeAction?: CloseAction;
+  /** Desktop in-game voice overlay enabled. */
+  voiceOverlayEnabled?: boolean;
+  /** Corner position for the in-game voice overlay. */
+  voiceOverlayPosition?: VoiceOverlayPosition;
+  /** Only show active speakers (plus self when muted) in the voice overlay. */
+  voiceOverlayOnlySpeaking?: boolean;
+  /** Background opacity (0.3 - 0.95) for the voice overlay member pills. */
+  voiceOverlayOpacity?: number;
+  /** Hide heavy/unused upstream panels for a cleaner gaming voice chat UI. */
+  gamingCleanMode?: boolean;
 }
+
+/** Corner alignment for the desktop in-game voice overlay window. */
+export type VoiceOverlayPosition =
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right";
 
 /** Behaviour when clicking the main window's top-right close button. */
 export type CloseAction = "ask" | "tray" | "quit";
@@ -692,7 +709,10 @@ export type NotificationEvent =
   | "userLeaveChannel"
   | "streamStart"
   | "voiceActivity"
-  | "selfMuted";
+  | "selfMuted"
+  | "selfUnmuted"
+  | "selfDeafened"
+  | "selfUndeafened";
 
 /** Configuration for a single notification event. */
 export interface NotificationEventConfig {

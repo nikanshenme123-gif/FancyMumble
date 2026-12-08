@@ -47,6 +47,11 @@ const DEFAULTS: UserPreferences = {
   welcomeMessageDisplay: "once",
   showDisconnectWarning: true,
   closeAction: "tray",
+  voiceOverlayEnabled: false,
+  voiceOverlayPosition: "top-left",
+  voiceOverlayOnlySpeaking: false,
+  voiceOverlayOpacity: 0.78,
+  gamingCleanMode: true,
 };
 
 async function getStore() {

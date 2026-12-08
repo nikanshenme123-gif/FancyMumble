@@ -306,6 +306,9 @@ pub struct AppState {
     /// Aborted when the overlay closes.
     #[cfg(not(target_os = "android"))]
     pub(crate) draw_overlay_tracker: Mutex<Option<tokio::task::JoinHandle<()>>>,
+    /// Latest voice-overlay HUD snapshot pushed from the main window.
+    pub(crate) voice_overlay_state:
+        Mutex<Option<crate::commands::voice_overlay::VoiceOverlayPayload>>,
 }
 
 impl AppState {
@@ -334,6 +337,7 @@ impl AppState {
             draw_overlay_context: Mutex::new(None),
             #[cfg(not(target_os = "android"))]
             draw_overlay_tracker: Mutex::new(None),
+            voice_overlay_state: Mutex::new(None),
         }
     }
 

@@ -19,6 +19,7 @@ import sndUniv040 from "../../assets/audio/universfield-new-notification-040-493
 import sndUniv051 from "../../assets/audio/universfield-new-notification-051-494246.mp3";
 import sndUniv057 from "../../assets/audio/universfield-new-notification-057-494255.mp3";
 import sndUniv09 from "../../assets/audio/universfield-new-notification-09-352705.mp3";
+import { VOICE_CUE_URLS } from "../../utils/voiceCues";
 
 registerSettings("notifications")
   .add("notifications.sounds", ["sound", "audio alert"])
@@ -33,6 +34,13 @@ export interface SoundOption {
 
 const SOUND_URLS: Record<string, string> = {
   "none": "",
+  "cue-join": VOICE_CUE_URLS["cue-join"],
+  "cue-leave": VOICE_CUE_URLS["cue-leave"],
+  "cue-mute": VOICE_CUE_URLS["cue-mute"],
+  "cue-unmute": VOICE_CUE_URLS["cue-unmute"],
+  "cue-deafen": VOICE_CUE_URLS["cue-deafen"],
+  "cue-undeafen": VOICE_CUE_URLS["cue-undeafen"],
+  "cue-pop": VOICE_CUE_URLS["cue-pop"],
   "dragon-3": sndDragon3,
   "univ-033": sndUniv033,
   "univ-036": sndUniv036,
@@ -44,6 +52,13 @@ const SOUND_URLS: Record<string, string> = {
 
 export const SOUND_OPTIONS: SoundOption[] = [
   { id: "none", label: "None", url: "" },
+  { id: "cue-join", label: "Voice Join", url: VOICE_CUE_URLS["cue-join"] },
+  { id: "cue-leave", label: "Voice Leave", url: VOICE_CUE_URLS["cue-leave"] },
+  { id: "cue-mute", label: "Mic Mute", url: VOICE_CUE_URLS["cue-mute"] },
+  { id: "cue-unmute", label: "Mic Unmute", url: VOICE_CUE_URLS["cue-unmute"] },
+  { id: "cue-deafen", label: "Deafen", url: VOICE_CUE_URLS["cue-deafen"] },
+  { id: "cue-undeafen", label: "Undeafen", url: VOICE_CUE_URLS["cue-undeafen"] },
+  { id: "cue-pop", label: "Soft Pop", url: VOICE_CUE_URLS["cue-pop"] },
   { id: "dragon-3", label: "Chime", url: sndDragon3 },
   { id: "univ-033", label: "Bubble", url: sndUniv033 },
   { id: "univ-036", label: "Pop", url: sndUniv036 },
@@ -64,9 +79,12 @@ const EVENT_KEYS: readonly NotificationEvent[] = [
   "streamStart",
   "voiceActivity",
   "selfMuted",
+  "selfUnmuted",
+  "selfDeafened",
+  "selfUndeafened",
 ];
 
-function buildEventDefs(t: (key: string) => string): Array<{ key: NotificationEvent; label: string; description: string }> {
+function buildEventDefs(t: (key: string, opts?: { defaultValue?: string }) => string): Array<{ key: NotificationEvent; label: string; description: string }> {
   return [
     { key: "chatMessage", label: t("notifications.evtChatMessage"), description: t("notifications.evtChatMessageDesc") },
     { key: "directMessage", label: t("notifications.evtDirectMessage"), description: t("notifications.evtDirectMessageDesc") },
@@ -78,12 +96,22 @@ function buildEventDefs(t: (key: string) => string): Array<{ key: NotificationEv
     { key: "streamStart", label: t("notifications.evtStreamStart"), description: t("notifications.evtStreamStartDesc") },
     { key: "voiceActivity", label: t("notifications.evtVoiceActivity"), description: t("notifications.evtVoiceActivityDesc") },
     { key: "selfMuted", label: t("notifications.evtSelfMuted"), description: t("notifications.evtSelfMutedDesc") },
+    { key: "selfUnmuted", label: t("notifications.evtSelfUnmuted", { defaultValue: "取消静音" }), description: t("notifications.evtSelfUnmutedDesc", { defaultValue: "重新开启自己的麦克风" }) },
+    { key: "selfDeafened", label: t("notifications.evtSelfDeafened", { defaultValue: "开启耳机静音（拒听）" }), description: t("notifications.evtSelfDeafenedDesc", { defaultValue: "关闭声音接收与麦克风" }) },
+    { key: "selfUndeafened", label: t("notifications.evtSelfUndeafened", { defaultValue: "恢复耳机收听" }), description: t("notifications.evtSelfUndeafenedDesc", { defaultValue: "取消耳机静音并恢复收听" }) },
   ];
 }
 
-function buildSoundOptions(t: (key: string) => string): Array<{ id: string; label: string }> {
+function buildSoundOptions(t: (key: string, opts?: { defaultValue?: string }) => string): Array<{ id: string; label: string }> {
   return [
     { id: "none", label: t("notifications.soundNone") },
+    { id: "cue-join", label: t("notifications.soundCueJoin", { defaultValue: "开黑进房" }) },
+    { id: "cue-leave", label: t("notifications.soundCueLeave", { defaultValue: "开黑退房" }) },
+    { id: "cue-mute", label: t("notifications.soundCueMute", { defaultValue: "闭麦静音" }) },
+    { id: "cue-unmute", label: t("notifications.soundCueUnmute", { defaultValue: "开麦提示" }) },
+    { id: "cue-deafen", label: t("notifications.soundCueDeafen", { defaultValue: "拒听提示" }) },
+    { id: "cue-undeafen", label: t("notifications.soundCueUndeafen", { defaultValue: "恢复收听" }) },
+    { id: "cue-pop", label: t("notifications.soundCuePop", { defaultValue: "轻柔气泡" }) },
     { id: "dragon-3", label: t("notifications.soundChime") },
     { id: "univ-033", label: t("notifications.soundBubble") },
     { id: "univ-036", label: t("notifications.soundPop") },
@@ -95,20 +123,25 @@ function buildSoundOptions(t: (key: string) => string): Array<{ id: string; labe
 }
 
 export const DEFAULT_NOTIFICATION_SOUNDS: NotificationSoundSettings = {
-  masterEnabled: false,
+  masterEnabled: true,
   events: {
-    chatMessage: { enabled: true, sound: "dragon-3", volume: 0.5 },
-    directMessage: { enabled: true, sound: "univ-033", volume: 0.7 },
-    mention: { enabled: true, sound: "univ-09", volume: 0.7 },
-    userJoin: { enabled: true, sound: "univ-036", volume: 0.4 },
-    userLeave: { enabled: true, sound: "univ-040", volume: 0.4 },
-    userJoinChannel: { enabled: true, sound: "univ-036", volume: 0.5 },
-    userLeaveChannel: { enabled: true, sound: "univ-040", volume: 0.5 },
+    chatMessage: { enabled: true, sound: "cue-pop", volume: 0.45 },
+    directMessage: { enabled: true, sound: "univ-033", volume: 0.6 },
+    mention: { enabled: true, sound: "univ-09", volume: 0.65 },
+    userJoin: { enabled: false, sound: "cue-join", volume: 0.4 },
+    userLeave: { enabled: false, sound: "cue-leave", volume: 0.4 },
+    userJoinChannel: { enabled: true, sound: "cue-join", volume: 0.55 },
+    userLeaveChannel: { enabled: true, sound: "cue-leave", volume: 0.5 },
     streamStart: { enabled: true, sound: "univ-051", volume: 0.5 },
     voiceActivity: { enabled: false, sound: "none", volume: 0.3 },
-    selfMuted: { enabled: true, sound: "univ-057", volume: 0.4 },
+    selfMuted: { enabled: true, sound: "cue-mute", volume: 0.45 },
+    selfUnmuted: { enabled: true, sound: "cue-unmute", volume: 0.45 },
+    selfDeafened: { enabled: true, sound: "cue-deafen", volume: 0.5 },
+    selfUndeafened: { enabled: true, sound: "cue-undeafen", volume: 0.5 },
   },
 };
+
+export const GAMING_VOICE_CUE_PRESET = DEFAULT_NOTIFICATION_SOUNDS;
 
 function findSoundUrl(id: string): string {
   return SOUND_URLS[id] ?? "";
@@ -121,7 +154,7 @@ export function NotificationsPanel({
   onToggleNativeNotifications,
   welcomeMessageDisplay,
   onWelcomeMessageDisplayChange,
-  isExpert,
+  isExpert: _isExpert,
 }: {
   settings: NotificationSoundSettings;
   onChange: (patch: Partial<NotificationSoundSettings>) => void;
@@ -132,17 +165,18 @@ export function NotificationsPanel({
   isExpert: boolean;
 }) {
   const { t } = useTranslation("settings");
-  const tStr = t as (key: string) => string;
+  const tStr = t as (key: string, opts?: { defaultValue?: string }) => string;
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const eventDefs = buildEventDefs(tStr);
   const soundOptions = buildSoundOptions(tStr);
 
   const patchEvent = useCallback(
     (key: NotificationEvent, patch: Partial<NotificationEventConfig>) => {
+      const current = settings.events[key] ?? DEFAULT_NOTIFICATION_SOUNDS.events[key];
       onChange({
         events: {
           ...settings.events,
-          [key]: { ...settings.events[key], ...patch },
+          [key]: { ...current, ...patch },
         },
       });
     },
@@ -156,7 +190,8 @@ export function NotificationsPanel({
   const enableAll = useCallback(() => {
     const updated = { ...settings.events };
     for (const key of EVENT_KEYS) {
-      updated[key] = { ...updated[key], enabled: true };
+      const base = updated[key] ?? DEFAULT_NOTIFICATION_SOUNDS.events[key];
+      updated[key] = { ...base, enabled: true };
     }
     onChange({ events: updated });
   }, [settings.events, onChange]);
@@ -164,10 +199,18 @@ export function NotificationsPanel({
   const disableAll = useCallback(() => {
     const updated = { ...settings.events };
     for (const key of EVENT_KEYS) {
-      updated[key] = { ...updated[key], enabled: false };
+      const base = updated[key] ?? DEFAULT_NOTIFICATION_SOUNDS.events[key];
+      updated[key] = { ...base, enabled: false };
     }
     onChange({ events: updated });
   }, [settings.events, onChange]);
+
+  const applyGamingPreset = useCallback(() => {
+    onChange({
+      masterEnabled: true,
+      events: { ...GAMING_VOICE_CUE_PRESET.events },
+    });
+  }, [onChange]);
 
   const preview = useCallback((soundId: string, volume: number) => {
     const url = findSoundUrl(soundId);
@@ -244,6 +287,13 @@ export function NotificationsPanel({
             >
               {t("notifications.disableAll")}
             </button>
+            <button
+              type="button"
+              className={ns.bulkBtn}
+              onClick={applyGamingPreset}
+            >
+              {t("notifications.applyGamingPreset", { defaultValue: "一键应用开黑清脆音效" })}
+            </button>
           </div>
         </section>
       )}
@@ -264,7 +314,7 @@ export function NotificationsPanel({
                 />
               </div>
 
-              {cfg.enabled && isExpert && (
+              {cfg.enabled && (
                 <div className={ns.eventConfig}>
                   <div className={ns.soundRow}>
                     <select

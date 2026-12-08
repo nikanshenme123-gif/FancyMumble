@@ -14,6 +14,7 @@ describe("NotificationSoundSettings types and defaults", () => {
     const events: NotificationEvent[] = [
       "chatMessage",
       "directMessage",
+      "mention",
       "userJoin",
       "userLeave",
       "userJoinChannel",
@@ -21,6 +22,9 @@ describe("NotificationSoundSettings types and defaults", () => {
       "streamStart",
       "voiceActivity",
       "selfMuted",
+      "selfUnmuted",
+      "selfDeafened",
+      "selfUndeafened",
     ];
     for (const key of events) {
       expect(DEFAULT_NOTIFICATION_SOUNDS.events[key]).toBeDefined();
@@ -34,8 +38,8 @@ describe("NotificationSoundSettings types and defaults", () => {
     }
   });
 
-  it("masterEnabled defaults to false", () => {
-    expect(DEFAULT_NOTIFICATION_SOUNDS.masterEnabled).toBe(false);
+  it("masterEnabled defaults to true", () => {
+    expect(DEFAULT_NOTIFICATION_SOUNDS.masterEnabled).toBe(true);
   });
 
   it("voiceActivity defaults to disabled", () => {
