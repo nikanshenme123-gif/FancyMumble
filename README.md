@@ -20,6 +20,30 @@ Built with **Rust** for rock-solid performance and **React** for a sleek, respon
 
 ---
 
+## 声明 / Statement
+
+### 中文
+
+> 你好，欢迎来到这个仓库！
+>
+> 在开始了解之前，想先做一个小小的声明：我只是一名普通的个人爱好者，甚至严格来说都算不上真正的开发者。这个项目基于开源的 Fancy Mumble 进行定制开发，其中几乎所有的改动和功能都是全程借助 **Gemini** 一步步制作完成的。
+>
+> 做这个项目的初衷非常单纯——只是为了平时跟朋友开黑、语音聊天时能用得更顺手、更舒服一些。由于主要是自用和业余折腾，代码实现和细节体验上难免还会有不够成熟的地方，敬请见谅。
+>
+> 如果您真的对这个项目感兴趣，或者在使用过程中有任何想法、建议和问题，都非常欢迎前往 [Issues](https://github.com/nikanshenme123-gif/FancyMumble/issues) 提出，感谢您的关注与支持！
+
+### English
+
+> Hello and welcome!
+>
+> Before diving in, here is a quick note about this repository: I'm just a casual hobbyist—honestly not even a real developer—and almost all of the customizations and features here were built from start to finish with the help of **Gemini** (based on the open-source Fancy Mumble project).
+>
+> The original motivation was simple: I just wanted a nicer, more comfortable voice chat client to hang out and game with my friends. Because this is a personal side project built mainly for our own sessions, there may still be rough edges here and there—thank you for your understanding.
+>
+> If you genuinely find this project interesting or have any ideas, suggestions, or feedback, please feel free to open an [Issue](https://github.com/nikanshenme123-gif/FancyMumble/issues). Thank you for stopping by!
+
+---
+
 ## Overview
 
 Fancy Mumble is a next-generation desktop client for Mumble that combines the reliability of the battle-tested Mumble protocol with modern features users expect in 2026. Whether you're coordinating with your gaming guild, hosting a podcast, or running a community server, Fancy Mumble delivers crystal-clear voice communication with style.
