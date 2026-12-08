@@ -66,12 +66,21 @@ fn load_persisted_prefs(app: &tauri::AppHandle) {
     let Some(state) = app.try_state::<UpdaterState>() else {
         return;
     };
-    let Ok(config_dir) = app.path().app_config_dir() else {
+    let candidate_dirs = [
+        app.path().app_data_dir().ok(),
+        app.path().app_config_dir().ok(),
+    ];
+    let Some(path) = candidate_dirs
+        .into_iter()
+        .flatten()
+        .map(|dir| dir.join("preferences.json"))
+        .find(|p| p.exists())
+    else {
+        tracing::debug!("Updater: no persisted preferences found in app data/config dir");
         return;
     };
-    let path = config_dir.join("preferences.json");
     let Ok(bytes) = std::fs::read(&path) else {
-        tracing::debug!("Updater: no persisted preferences at {}", path.display());
+        tracing::debug!("Updater: failed to read preferences at {}", path.display());
         return;
     };
     let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {

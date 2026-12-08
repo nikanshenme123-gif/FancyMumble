@@ -406,13 +406,14 @@ export function useUserAvatars(
 
   return useMemo(() => {
     void version;
+    void invalidationGen;
     const map = new Map<number, string>();
     for (const u of users) {
       const cached = getCachedUserAvatar(u.session, u.texture_size);
       if (cached) map.set(u.session, cached);
     }
     return map;
-  }, [users, version]);
+  }, [users, version, invalidationGen]);
 }
 
 /** Imperatively prefetch a channel description. */

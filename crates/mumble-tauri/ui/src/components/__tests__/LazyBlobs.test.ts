@@ -10,6 +10,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
 
 const invokeMock = vi.fn<(cmd: string, args?: unknown) => Promise<unknown>>();
 
@@ -24,6 +25,8 @@ import {
   prefetchChannelDescription,
   setUserAvatarBytes,
   trimLazyBlobCaches,
+  notifyLazyBlobsRestored,
+  useUserAvatars,
   _clearLazyBlobsForTests,
 } from "../../lazyBlobs";
 
@@ -154,5 +157,39 @@ describe("lazyBlobs channel description cache", () => {
     expect(globalThis.URL.revokeObjectURL).toHaveBeenCalledWith(avatarUrl);
     expect(getCachedUserAvatar(77, 4)).toBeNull();
     expect(getCachedChannelDescription(88, 11)).toBeNull();
+  });
+
+  it("useUserAvatars drops revoked blob URLs and refetches on restore", async () => {
+    setUserAvatarBytes(77, [1, 2, 3, 4]);
+    const initialUrl = getCachedUserAvatar(77, 4);
+    expect(initialUrl).toBe("blob:test/1");
+
+    const users = [{ session: 77, texture_size: 4 }];
+    const { result } = renderHook(() => useUserAvatars(users));
+    expect(result.current.get(77)).toBe("blob:test/1");
+
+    let resolveFetch!: (bytes: number[]) => void;
+    invokeMock.mockImplementationOnce(
+      () =>
+        new Promise<number[]>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+
+    act(() => {
+      trimLazyBlobCaches();
+      notifyLazyBlobsRestored();
+    });
+
+    // Revoked URL must not linger in the returned map while re-fetching.
+    expect(result.current.has(77)).toBe(false);
+
+    await act(async () => {
+      resolveFetch([5, 6, 7, 8]);
+    });
+
+    await waitFor(() => {
+      expect(result.current.get(77)).toBe("blob:test/2");
+    });
   });
 });
