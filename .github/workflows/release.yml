@@ -177,22 +177,33 @@ jobs:
           $pubDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
           $mirrorBase = "https://turinxz.dadian.dpdns.org/fancymumble/releases/download/$tag"
 
-          $notes = "See release notes on GitHub."
-          try {
-            $prevTag = (& git describe --tags --abbrev=0 --match "v*" "HEAD^" 2>$null | Out-String).Trim()
-            if ($LASTEXITCODE -eq 0 -and $prevTag) {
-              $rawLines = & git log "$prevTag..HEAD" --no-merges --pretty=format:"%s" 2>$null
-            } else {
-              $rawLines = & git log -n 15 --no-merges --pretty=format:"%s" 2>$null
+          $notes = "请前往 GitHub 查看本次更新说明。"
+          $escapedVer = [regex]::Escape($version)
+          if (Test-Path "RELEASE_NOTES.md") {
+            $md = [System.IO.File]::ReadAllText("$PWD/RELEASE_NOTES.md", [System.Text.UTF8Encoding]::new($false))
+            $secRe = [regex]::new("(?ms)^##\s+v?$escapedVer\b[^\r\n]*\r?\n(.*?)(?=\r?\n##\s+|\z)")
+            $m = $secRe.Match($md)
+            if ($m.Success -and $m.Groups[1].Value.Trim()) {
+              $notes = $m.Groups[1].Value.Trim()
             }
-            if ($LASTEXITCODE -eq 0 -and $rawLines) {
-              $items = @($rawLines | Where-Object { $_ -and ($_ -notmatch '^release:\s*v') } | Select-Object -First 25 | ForEach-Object { "- $_" })
-              if ($items.Count -gt 0) {
-                $notes = ($items -join "`n")
+          }
+          if ($notes -eq "请前往 GitHub 查看本次更新说明。") {
+            try {
+              $prevTag = (& git describe --tags --abbrev=0 --match "v*" "HEAD^" 2>$null | Out-String).Trim()
+              if ($LASTEXITCODE -eq 0 -and $prevTag) {
+                $rawLines = & git log "$prevTag..HEAD" --no-merges --pretty=format:"%s" 2>$null
+              } else {
+                $rawLines = & git log -n 15 --no-merges --pretty=format:"%s" 2>$null
               }
+              if ($LASTEXITCODE -eq 0 -and $rawLines) {
+                $items = @($rawLines | Where-Object { $_ -and ($_ -notmatch '^release:\s*v') } | Select-Object -First 25 | ForEach-Object { "- $_" })
+                if ($items.Count -gt 0) {
+                  $notes = ($items -join "`n")
+                }
+              }
+            } catch {
+              Write-Host "Falling back to default release notes: $_"
             }
-          } catch {
-            Write-Host "Falling back to default release notes: $_"
           }
 
           $payload = [ordered]@{
@@ -209,6 +220,7 @@ jobs:
 
           $json = $payload | ConvertTo-Json -Depth 5
           [System.IO.File]::WriteAllText("$PWD/latest.json", $json, [System.Text.UTF8Encoding]::new($false))
+          [System.IO.File]::WriteAllText("$PWD/release-notes-body.md", $notes, [System.Text.UTF8Encoding]::new($false))
           Write-Host "Generated latest.json:"
           Write-Host $json
 
@@ -217,7 +229,7 @@ jobs:
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: Fancy Mumble ${{ steps.meta.outputs.tag }}
-          generate_release_notes: true
+          body_path: release-notes-body.md
           draft: false
           prerelease: false
           files: |
