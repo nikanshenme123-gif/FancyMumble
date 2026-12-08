@@ -502,6 +502,30 @@ fn partial_update_path(app: &tauri::AppHandle, version: &str) -> PathBuf {
         .join(format!("FancyMumble-{sanitized}.part"))
 }
 
+/// Remove leftover `.part` download caches from other versions so skipping
+/// versions does not accumulate stale partial installers on disk.
+fn cleanup_stale_partial_updates(current_part_path: &Path) {
+    let Some(dir) = current_part_path.parent() else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path == current_part_path {
+            continue;
+        }
+        let is_stale_part = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|name| name.starts_with("FancyMumble-") && name.ends_with(".part"));
+        if is_stale_part {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+}
+
 /// Download and install the cached update using HTTP Range resumption (up to
 /// 3 failures before stopping), then verify its minisign signature before
 /// launching the installer. On Windows the app exits before the installer
@@ -545,6 +569,7 @@ pub(crate) async fn updater_download_and_install(
     };
 
     let part_path = partial_update_path(&app, &update.version);
+    cleanup_stale_partial_updates(&part_path);
     let app_for_progress = app.clone();
     let candidates = build_download_candidates(update.download_url.as_str());
     let per_mirror = if candidates.len() > 1 {
@@ -789,5 +814,24 @@ mod tests {
 
         let custom = "http://127.0.0.1:8080/setup.exe";
         assert_eq!(build_download_candidates(custom), vec![custom.to_string()]);
+    }
+
+    #[test]
+    fn cleans_up_stale_partial_updates_only() -> Result<(), Box<dyn std::error::Error>> {
+        let dir = tempfile::tempdir()?;
+        let stale = dir.path().join("FancyMumble-0.3.4.part");
+        let current = dir.path().join("FancyMumble-0.3.6.part");
+        let unrelated = dir.path().join("other.txt");
+
+        std::fs::write(&stale, b"old")?;
+        std::fs::write(&current, b"cur")?;
+        std::fs::write(&unrelated, b"keep")?;
+
+        cleanup_stale_partial_updates(&current);
+
+        assert!(!stale.exists(), "stale partial update should be removed");
+        assert!(current.exists(), "current partial update must be preserved");
+        assert!(unrelated.exists(), "unrelated files must be preserved");
+        Ok(())
     }
 }
