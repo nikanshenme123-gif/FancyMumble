@@ -154,8 +154,6 @@
     "persistDmsHint": "Mit Freunden ausgetauschte Direktnachrichten werden auf diesem Gerät gespeichert und mit AES-GCM verschlüsselt. Deaktivieren, um DMs nur im Arbeitsspeicher zu behalten; vorhandener Verlauf wird beim Deaktivieren entfernt.",
     "disconnectWarning": "Trennung bestätigen",
     "disconnectWarningHint": "Vor dem Trennen von einem Server um Bestätigung bitten.",
-    "minimizeToTray": "In den Systembereich minimieren",
-    "minimizeToTrayHint": "Beim Klicken auf Minimieren im Systembereich verbergen und Hintergrundspeicher freigeben.",
     "closeAction": "Beim Klicken auf Schließen (×)",
     "closeActionHint": "Legt fest, was beim Klicken auf die Schaltfläche × oben rechts passiert. Alt+F4 und das Schließen über die Taskleiste beenden die App immer vollständig.",
     "closeActionAsk": "Jedes Mal fragen",

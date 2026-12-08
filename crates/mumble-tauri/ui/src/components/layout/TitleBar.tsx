@@ -39,17 +39,6 @@ export default function TitleBar() {
   const appWindow = getCurrentWindow();
 
   const handleMinimize = async () => {
-    if (appWindow.label === "main") {
-      try {
-        const prefs = await getPreferences();
-        if (prefs.minimizeToTray ?? true) {
-          await invoke("minimize_to_tray");
-          return;
-        }
-      } catch {
-        // Fallback to standard OS minimize if preferences or IPC fail.
-      }
-    }
     await appWindow.minimize();
   };
 
@@ -64,7 +53,7 @@ export default function TitleBar() {
     }
     try {
       const prefs = await getPreferences();
-      const action = prefs.closeAction ?? "ask";
+      const action = prefs.closeAction ?? "tray";
       if (action === "tray" || action === "quit") {
         await invoke("execute_close_action", { action });
         return;

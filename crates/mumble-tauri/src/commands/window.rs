@@ -54,19 +54,6 @@ pub(crate) fn execute_close_action(_app: tauri::AppHandle, _action: String) -> R
     Ok(())
 }
 
-/// Hide the main window to the system tray and enter low-memory mode.
-#[cfg(not(target_os = "android"))]
-#[tauri::command]
-pub(crate) fn minimize_to_tray(app: tauri::AppHandle) -> Result<(), String> {
-    crate::hide_main_window_to_tray(&app)
-}
-
-#[cfg(target_os = "android")]
-#[tauri::command]
-pub(crate) fn minimize_to_tray(_app: tauri::AppHandle) -> Result<(), String> {
-    Ok(())
-}
-
 /// Whether the main desktop window has been revealed after startup update
 /// handling completed or was skipped.
 #[cfg(not(target_os = "android"))]

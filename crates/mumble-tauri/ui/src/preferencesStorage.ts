@@ -46,8 +46,7 @@ const DEFAULTS: UserPreferences = {
   hideEmptyChannels: false,
   welcomeMessageDisplay: "once",
   showDisconnectWarning: true,
-  closeAction: "ask",
-  minimizeToTray: true,
+  closeAction: "tray",
 };
 
 async function getStore() {

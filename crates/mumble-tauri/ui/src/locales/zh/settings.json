@@ -149,8 +149,6 @@
     "persistDmsHint": "与好友交换的私信使用 AES-GCM 加密后保存在本设备。关闭后私信只保留在内存中；关闭时既有的历史记录会被删除。",
     "disconnectWarning": "断开确认",
     "disconnectWarningHint": "在断开服务器前要求确认。",
-    "minimizeToTray": "最小化到系统托盘",
-    "minimizeToTrayHint": "点击最小化按钮时隐藏到系统托盘并自动释放后台内存占用。",
     "closeAction": "点击右上角关闭按钮 (×) 时",
     "closeActionHint": "选择点击窗口右上角 × 按钮时的默认行为。Alt+F4 与任务栏关闭将始终直接完全退出。",
     "closeActionAsk": "每次询问",

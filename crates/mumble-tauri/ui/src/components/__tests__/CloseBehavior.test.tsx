@@ -13,8 +13,7 @@ const mockPrefs: UserPreferences = {
   defaultUsername: "tester",
   timeFormat: "auto",
   convertToLocalTime: true,
-  closeAction: "ask",
-  minimizeToTray: true,
+  closeAction: "tray",
 };
 
 const updatePreferencesMock = vi.fn<(patch: Partial<UserPreferences>) => Promise<UserPreferences>>();
@@ -63,11 +62,11 @@ describe("Close-to-tray behaviour", () => {
       return { ...mockPrefs };
     });
     currentWindowLabel = "main";
-    mockPrefs.closeAction = "ask";
-    mockPrefs.minimizeToTray = true;
+    mockPrefs.closeAction = "tray";
   });
 
   it("dispatches open-close-confirm when clicking X with closeAction='ask'", async () => {
+    mockPrefs.closeAction = "ask";
     const events: Event[] = [];
     const listener = (e: Event) => events.push(e);
     window.addEventListener(OPEN_CLOSE_CONFIRM_EVENT, listener);
@@ -170,19 +169,18 @@ describe("Close-to-tray behaviour", () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it("minimizes main window to tray when minimizeToTray is true", async () => {
-    mockPrefs.minimizeToTray = true;
+  it("defaults to minimizing to tray when closeAction is unset", async () => {
+    mockPrefs.closeAction = undefined;
     render(<TitleBar />);
-    fireEvent.click(screen.getByLabelText("Minimize"));
+    fireEvent.click(screen.getByLabelText("Close"));
 
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("minimize_to_tray");
+      expect(invokeMock).toHaveBeenCalledWith("execute_close_action", { action: "tray" });
     });
-    expect(windowMinimizeMock).not.toHaveBeenCalled();
+    expect(windowCloseMock).not.toHaveBeenCalled();
   });
 
-  it("uses native window minimize when minimizeToTray is false", async () => {
-    mockPrefs.minimizeToTray = false;
+  it("uses native window minimize on main window without calling minimize_to_tray", async () => {
     render(<TitleBar />);
     fireEvent.click(screen.getByLabelText("Minimize"));
 
@@ -194,7 +192,6 @@ describe("Close-to-tray behaviour", () => {
 
   it("uses native window minimize on non-main popout windows", async () => {
     currentWindowLabel = "popout-123";
-    mockPrefs.minimizeToTray = true;
     render(<TitleBar />);
     fireEvent.click(screen.getByLabelText("Minimize"));
 

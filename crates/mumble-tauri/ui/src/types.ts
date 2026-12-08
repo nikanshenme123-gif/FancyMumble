@@ -671,11 +671,8 @@ export interface UserPreferences {
    *  "never show again").  Defaults to true. */
   showDisconnectWarning?: boolean;
   /** Desktop behaviour when clicking the main window's top-right X button.
-   *  Defaults to "ask". */
+   *  Defaults to "tray". */
   closeAction?: CloseAction;
-  /** Desktop behaviour when clicking the main window's minimize button.
-   *  When true (default), hides to the system tray and trims memory. */
-  minimizeToTray?: boolean;
 }
 
 /** Behaviour when clicking the main window's top-right close button. */

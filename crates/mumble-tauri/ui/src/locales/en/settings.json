@@ -154,8 +154,6 @@
     "dangerResetBtn": "Reset all data",
     "disconnectWarning": "Disconnect confirmation",
     "disconnectWarningHint": "Ask for confirmation before disconnecting from a server.",
-    "minimizeToTray": "Minimize to system tray",
-    "minimizeToTrayHint": "When clicking the minimize button, hide to the system tray and trim background memory.",
     "closeAction": "When clicking the close button (×)",
     "closeActionHint": "Choose what happens when you click the window's top-right × button. Alt+F4 and taskbar close always quit completely.",
     "closeActionAsk": "Ask every time",

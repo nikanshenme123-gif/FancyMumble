@@ -188,8 +188,7 @@ export default function SettingsPage() {
   const [autoUpdateOnStartup, setAutoUpdateOnStartup] = useState(false);
   const [persistDms, setPersistDms] = useState(false);
   const [showDisconnectWarning, setShowDisconnectWarning] = useState(true);
-  const [minimizeToTray, setMinimizeToTray] = useState(true);
-  const [closeAction, setCloseAction] = useState<CloseAction>("ask");
+  const [closeAction, setCloseAction] = useState<CloseAction>("tray");
   const [logLevel, setLogLevel] = useState<string>("info");
   const [logToFile, setLogToFile] = useState(false);
   const [terminalLogging, setTerminalLogging] = useState(false);
@@ -272,8 +271,7 @@ export default function SettingsPage() {
         setAutoUpdateOnStartup(prefs.autoUpdateOnStartup ?? false);
         setPersistDms(prefs.persistDms ?? false);
         setShowDisconnectWarning(prefs.showDisconnectWarning ?? true);
-        setMinimizeToTray(prefs.minimizeToTray ?? true);
-        setCloseAction(prefs.closeAction ?? "ask");
+        setCloseAction(prefs.closeAction ?? "tray");
         setLogLevel(prefs.logLevel ?? (prefs.debugLogging ? "debug" : "info"));
         setLogToFile(prefs.logToFile ?? false);
         setTerminalLogging(prefs.terminalLogging ?? false);
@@ -351,7 +349,6 @@ export default function SettingsPage() {
         e as CustomEvent<
           Partial<{
             closeAction: CloseAction;
-            minimizeToTray: boolean;
             showDisconnectWarning: boolean;
           }>
         >
@@ -359,9 +356,6 @@ export default function SettingsPage() {
       if (!prefs) return;
       if (prefs.closeAction !== undefined) {
         setCloseAction(prefs.closeAction);
-      }
-      if (prefs.minimizeToTray !== undefined) {
-        setMinimizeToTray(prefs.minimizeToTray);
       }
       if (prefs.showDisconnectWarning !== undefined) {
         setShowDisconnectWarning(prefs.showDisconnectWarning);
@@ -747,14 +741,6 @@ export default function SettingsPage() {
     });
   }, []);
 
-  const handleToggleMinimizeToTray = useCallback(() => {
-    setMinimizeToTray((prev) => {
-      const next = !prev;
-      updatePreferences({ minimizeToTray: next });
-      return next;
-    });
-  }, []);
-
   const handleCloseActionChange = useCallback((action: CloseAction) => {
     setCloseAction(action);
     updatePreferences({ closeAction: action });
@@ -1055,7 +1041,6 @@ export default function SettingsPage() {
               autoUpdateOnStartup={autoUpdateOnStartup}
               persistDms={persistDms}
               showDisconnectWarning={showDisconnectWarning}
-              minimizeToTray={minimizeToTray}
               closeAction={closeAction}
               onToggleMode={handleToggleMode}
               onKlipyApiKeyChange={handleKlipyApiKeyChange}
@@ -1067,7 +1052,6 @@ export default function SettingsPage() {
               onToggleAutoUpdate={handleToggleAutoUpdate}
               onTogglePersistDms={handleTogglePersistDms}
               onToggleDisconnectWarning={handleToggleDisconnectWarning}
-              onToggleMinimizeToTray={handleToggleMinimizeToTray}
               onCloseActionChange={handleCloseActionChange}
               onToggleDeveloperMode={handleToggleDeveloperMode}
               onReset={handleReset}

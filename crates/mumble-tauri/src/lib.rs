@@ -924,7 +924,6 @@ macro_rules! all_command_handlers {
             commands::draw_overlay::take_drawing_overlay_context,
             commands::window::set_window_aspect_ratio,
             commands::window::execute_close_action,
-            commands::window::minimize_to_tray,
             commands::window::is_main_window_revealed,
             #[cfg(not(target_os = "android"))]
             updater::commands::updater_check,

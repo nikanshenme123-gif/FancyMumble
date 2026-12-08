@@ -21,7 +21,6 @@ registerSettings("advanced")
   .add("advanced.autoUpdate", ["update", "auto update"])
   .add("advanced.persistDms", ["direct messages", "history"])
   .add("advanced.disconnectWarning", ["disconnect", "confirmation"])
-  .add("advanced.minimizeToTray", ["minimize", "tray", "memory", "background"])
   .add("advanced.closeAction", ["close", "tray", "minimize", "quit", "exit"])
   .add("advanced.dangerZone", ["reset", "delete"]);
 
@@ -36,7 +35,6 @@ export function AdvancedPanel({
   autoUpdateOnStartup,
   persistDms,
   showDisconnectWarning,
-  minimizeToTray,
   closeAction,
   onToggleMode,
   onKlipyApiKeyChange,
@@ -48,7 +46,6 @@ export function AdvancedPanel({
   onToggleAutoUpdate,
   onTogglePersistDms,
   onToggleDisconnectWarning,
-  onToggleMinimizeToTray,
   onCloseActionChange,
   onToggleDeveloperMode,
   onReset,
@@ -63,7 +60,6 @@ export function AdvancedPanel({
   autoUpdateOnStartup: boolean;
   persistDms: boolean;
   showDisconnectWarning: boolean;
-  minimizeToTray: boolean;
   closeAction: CloseAction;
   onToggleMode: () => void;
   onKlipyApiKeyChange: (key: string) => void;
@@ -75,7 +71,6 @@ export function AdvancedPanel({
   onToggleAutoUpdate: () => void;
   onTogglePersistDms: () => void;
   onToggleDisconnectWarning: () => void;
-  onToggleMinimizeToTray: () => void;
   onCloseActionChange: (action: CloseAction) => void;
   onToggleDeveloperMode: () => void;
   onReset: () => void;
@@ -312,51 +307,32 @@ export function AdvancedPanel({
       </section>
 
       {isDesktopPlatform() && (
-        <>
-          <section className={styles.section}>
-            <div className={styles.toggleRow}>
-              <div className={styles.toggleInfo}>
-                <h3 className={styles.sectionTitle}>
-                  {t("advanced.minimizeToTray", { defaultValue: "Minimize to system tray" })}
-                </h3>
-                <p className={styles.fieldHint}>
-                  {t("advanced.minimizeToTrayHint", {
-                    defaultValue:
-                      "When clicking the minimize button, hide to the system tray and trim background memory.",
-                  })}
-                </p>
-              </div>
-              <Toggle checked={minimizeToTray} onChange={onToggleMinimizeToTray} />
-            </div>
-          </section>
-
-          <section className={styles.section}>
-            <h3 className={styles.sectionTitle}>
-              {t("advanced.closeAction", { defaultValue: "When clicking the close button (×)" })}
-            </h3>
-            <p className={styles.fieldHint}>
-              {t("advanced.closeActionHint", {
-                defaultValue:
-                  "Choose what happens when you click the window's top-right × button. Alt+F4 and taskbar close always quit completely.",
-              })}
-            </p>
-            <select
-              className={styles.select}
-              value={closeAction}
-              onChange={(e) => onCloseActionChange(e.target.value as CloseAction)}
-            >
-              <option value="ask">
-                {t("advanced.closeActionAsk", { defaultValue: "Ask every time" })}
-              </option>
-              <option value="tray">
-                {t("advanced.closeActionTray", { defaultValue: "Minimize to system tray" })}
-              </option>
-              <option value="quit">
-                {t("advanced.closeActionQuit", { defaultValue: "Quit completely" })}
-              </option>
-            </select>
-          </section>
-        </>
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>
+            {t("advanced.closeAction", { defaultValue: "When clicking the close button (×)" })}
+          </h3>
+          <p className={styles.fieldHint}>
+            {t("advanced.closeActionHint", {
+              defaultValue:
+                "Choose what happens when you click the window's top-right × button. Alt+F4 and taskbar close always quit completely.",
+            })}
+          </p>
+          <select
+            className={styles.select}
+            value={closeAction}
+            onChange={(e) => onCloseActionChange(e.target.value as CloseAction)}
+          >
+            <option value="tray">
+              {t("advanced.closeActionTray", { defaultValue: "Minimize to system tray" })}
+            </option>
+            <option value="ask">
+              {t("advanced.closeActionAsk", { defaultValue: "Ask every time" })}
+            </option>
+            <option value="quit">
+              {t("advanced.closeActionQuit", { defaultValue: "Quit completely" })}
+            </option>
+          </select>
+        </section>
       )}
 
       <section className={styles.section}>
