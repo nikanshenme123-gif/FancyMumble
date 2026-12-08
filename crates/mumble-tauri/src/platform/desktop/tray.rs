@@ -12,7 +12,7 @@ use tauri::menu::{
     CheckMenuItem, CheckMenuItemBuilder, MenuBuilder, MenuItem, MenuItemBuilder,
     PredefinedMenuItem,
 };
-use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Listener, Manager};
 use tracing::{info, warn};
 
@@ -113,10 +113,13 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(handle_menu_event)
         .on_tray_icon_event(|tray, event| {
-            // Left-click or double-click: show and focus the main window.
+            // Left-click release or double-click: show and focus the main window.
+            // Acting on MouseButtonState::Up avoids the Windows taskbar reclaiming
+            // focus when the button is released.
             match event {
                 TrayIconEvent::Click {
                     button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
                     ..
                 }
                 | TrayIconEvent::DoubleClick {
@@ -162,6 +165,11 @@ pub fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 
     info!("System tray icon created");
     Ok(())
+}
+
+/// Whether the desktop system tray icon is currently registered.
+pub(crate) fn has_tray_icon(app: &AppHandle) -> bool {
+    app.tray_by_id(TRAY_ID).is_some()
 }
 
 /// Update the tray icon to reflect the current talking state.

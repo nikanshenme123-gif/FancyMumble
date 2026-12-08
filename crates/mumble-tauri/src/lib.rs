@@ -250,10 +250,18 @@ pub(crate) fn leave_low_memory_mode(app: &tauri::AppHandle) {
 }
 
 /// Hide the main window to the system tray and trigger low-memory trimming.
+///
+/// Falls back to minimizing the window if the system tray icon is unavailable
+/// so the user never loses access to the app.
 #[cfg(not(target_os = "android"))]
 pub(crate) fn hide_main_window_to_tray(app: &tauri::AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window(updater::MAIN_WINDOW_LABEL) {
-        win.hide().map_err(|e| e.to_string())?;
+        if platform::desktop::tray::has_tray_icon(app) {
+            win.hide().map_err(|e| e.to_string())?;
+        } else {
+            tracing::warn!("System tray icon unavailable; minimizing window instead of hiding");
+            win.minimize().map_err(|e| e.to_string())?;
+        }
         if let Some(state) = app.try_state::<AppState>() {
             state.update_all_prefs(|p| p.app_focused = false);
         }
