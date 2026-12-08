@@ -17,10 +17,10 @@ describe("voiceCues WAV synthesizer", () => {
       const url = VOICE_CUE_URLS[id];
       expect(url.startsWith("data:audio/wav;base64,")).toBe(true);
       const b64 = url.slice("data:audio/wav;base64,".length);
-      const raw = Buffer.from(b64, "base64");
-      expect(raw.subarray(0, 4).toString("ascii")).toBe("RIFF");
-      expect(raw.subarray(8, 12).toString("ascii")).toBe("WAVE");
-      expect(raw.length).toBeGreaterThan(1000);
+      const binary = atob(b64);
+      expect(binary.slice(0, 4)).toBe("RIFF");
+      expect(binary.slice(8, 12)).toBe("WAVE");
+      expect(binary.length).toBeGreaterThan(1000);
     }
   });
 });

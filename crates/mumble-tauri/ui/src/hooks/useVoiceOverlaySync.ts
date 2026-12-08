@@ -95,7 +95,12 @@ export function useVoiceOverlaySync(): void {
       const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
       if (!detail) return;
       setCfg((prev) => {
-        const next = readOverlayConfig({ ...prev, ...detail });
+        const next: OverlayConfig = {
+          enabled: detail.voiceOverlayEnabled ?? prev.enabled,
+          position: detail.voiceOverlayPosition ?? prev.position,
+          onlySpeaking: detail.voiceOverlayOnlySpeaking ?? prev.onlySpeaking,
+          opacity: detail.voiceOverlayOpacity ?? prev.opacity,
+        };
         if (
           next.enabled === prev.enabled &&
           next.position === prev.position &&
