@@ -6,7 +6,93 @@ use super::params::{algorithm_param_specs, read_param, DenoiserParams};
 use super::{DenoiserBackend, NoiseSuppressionAlgorithm};
 
 #[cfg(feature = "rnnoise-denoiser")]
+use std::f32::consts::PI;
+
+#[cfg(feature = "rnnoise-denoiser")]
 use nnnoiseless::DenoiseState;
+
+/// Second-order RBJ high-shelf biquad @ 3.5 kHz (48 kHz sample rate) used
+/// to restore high-frequency vocal crispness attenuated by `RNNoise`.
+#[cfg(feature = "rnnoise-denoiser")]
+struct HighShelfFilter {
+    enabled: bool,
+    b0: f32,
+    b1: f32,
+    b2: f32,
+    a1: f32,
+    a2: f32,
+    x1: f32,
+    x2: f32,
+    y1: f32,
+    y2: f32,
+}
+
+#[cfg(feature = "rnnoise-denoiser")]
+impl HighShelfFilter {
+    fn new(gain_db: f32) -> Self {
+        if gain_db <= 0.01 {
+            return Self {
+                enabled: false,
+                b0: 1.0,
+                b1: 0.0,
+                b2: 0.0,
+                a1: 0.0,
+                a2: 0.0,
+                x1: 0.0,
+                x2: 0.0,
+                y1: 0.0,
+                y2: 0.0,
+            };
+        }
+        const CUTOFF_HZ: f32 = 3_500.0;
+        const SAMPLE_RATE: f32 = 48_000.0;
+        const SLOPE: f32 = 0.75;
+
+        let a = 10.0_f32.powf(gain_db / 40.0);
+        let w0 = 2.0 * PI * CUTOFF_HZ / SAMPLE_RATE;
+        let cos_w0 = w0.cos();
+        let sin_w0 = w0.sin();
+        let alpha = (sin_w0 / 2.0) * ((a + 1.0 / a) * (1.0 / SLOPE - 1.0) + 2.0).sqrt();
+        let two_sqrt_a_alpha = 2.0 * a.sqrt() * alpha;
+
+        let a0 = (a + 1.0) - (a - 1.0) * cos_w0 + two_sqrt_a_alpha;
+        let inv_a0 = 1.0 / a0;
+        Self {
+            enabled: true,
+            b0: a * ((a + 1.0) + (a - 1.0) * cos_w0 + two_sqrt_a_alpha) * inv_a0,
+            b1: -2.0 * a * ((a - 1.0) + (a + 1.0) * cos_w0) * inv_a0,
+            b2: a * ((a + 1.0) + (a - 1.0) * cos_w0 - two_sqrt_a_alpha) * inv_a0,
+            a1: 2.0 * ((a - 1.0) - (a + 1.0) * cos_w0) * inv_a0,
+            a2: ((a + 1.0) - (a - 1.0) * cos_w0 - two_sqrt_a_alpha) * inv_a0,
+            x1: 0.0,
+            x2: 0.0,
+            y1: 0.0,
+            y2: 0.0,
+        }
+    }
+
+    #[inline]
+    fn tick(&mut self, x: f32) -> f32 {
+        if !self.enabled {
+            return x;
+        }
+        let y = self.b0 * x + self.b1 * self.x1 + self.b2 * self.x2
+            - self.a1 * self.y1
+            - self.a2 * self.y2;
+        self.x2 = self.x1;
+        self.x1 = x;
+        self.y2 = self.y1;
+        self.y1 = y;
+        y
+    }
+
+    fn reset(&mut self) {
+        self.x1 = 0.0;
+        self.x2 = 0.0;
+        self.y1 = 0.0;
+        self.y2 = 0.0;
+    }
+}
 
 #[cfg(feature = "rnnoise-denoiser")]
 pub(super) struct RnnoiseBackend {
@@ -20,6 +106,8 @@ pub(super) struct RnnoiseBackend {
     grace_remaining: u32,
     onset_streak: u8,
     gate_gain: f32,
+    wet_mix: f32,
+    presence_shelf: HighShelfFilter,
 }
 
 #[cfg(feature = "rnnoise-denoiser")]
@@ -35,6 +123,8 @@ impl RnnoiseBackend {
         let vad_threshold = lookup("vad_threshold", 0.55);
         let vad_grace_ms = lookup("vad_grace_ms", 200.0);
         let vad_grace_frames = (vad_grace_ms / 10.0).round().max(0.0) as u32;
+        let wet_mix = lookup("wet_mix", 0.85);
+        let presence_boost_db = lookup("presence_boost_db", 2.5);
         let initial_gain = if vad_threshold <= 0.0 { 1.0 } else { 0.0 };
         Self {
             state: DenoiseState::new(),
@@ -44,6 +134,8 @@ impl RnnoiseBackend {
             grace_remaining: 0,
             onset_streak: 0,
             gate_gain: initial_gain,
+            wet_mix,
+            presence_shelf: HighShelfFilter::new(presence_boost_db),
         }
     }
 
@@ -120,6 +212,7 @@ impl DenoiserBackend for RnnoiseBackend {
                 continue;
             }
 
+            let effective_wet = (attenuation * self.wet_mix).clamp(0.0, 1.0);
             for (dst, (&dry, &wet)) in chunk
                 .iter_mut()
                 .zip(in_buf.iter().zip(out_buf.iter()))
@@ -131,7 +224,9 @@ impl DenoiserBackend for RnnoiseBackend {
                 }
                 let dry_norm = dry * SCALE_DOWN;
                 let wet_norm = wet * SCALE_DOWN;
-                *dst = ((1.0 - attenuation) * dry_norm + attenuation * wet_norm) * self.gate_gain;
+                let gated =
+                    ((1.0 - effective_wet) * dry_norm + effective_wet * wet_norm) * self.gate_gain;
+                *dst = self.presence_shelf.tick(gated);
             }
         }
     }
@@ -142,6 +237,7 @@ impl DenoiserBackend for RnnoiseBackend {
         self.grace_remaining = 0;
         self.onset_streak = 0;
         self.gate_gain = if self.vad_threshold <= 0.0 { 1.0 } else { 0.0 };
+        self.presence_shelf.reset();
     }
 }
 
@@ -254,6 +350,30 @@ mod tests {
         assert!(
             out_rms < in_rms * 0.1,
             "RNNoise VAD gate should strongly suppress keystroke clicks; in={in_rms:.5}, out={out_rms:.5}"
+        );
+    }
+
+    #[test]
+    fn presence_shelf_boosts_highs_and_keeps_midband_flat() {
+        let sine_ratio = |boost_db: f32, freq_hz: f32| -> f32 {
+            let mut shelf = HighShelfFilter::new(boost_db);
+            let input: Vec<f32> = (0..1920)
+                .map(|i| (2.0 * PI * freq_hz * i as f32 / 48_000.0).sin() * 0.25)
+                .collect();
+            let out: Vec<f32> = input.iter().map(|&x| shelf.tick(x)).collect();
+            rms(&out[960..]) / rms(&input[960..])
+        };
+
+        assert!((sine_ratio(0.0, 8_000.0) - 1.0).abs() < 1e-6);
+        let mid_ratio = sine_ratio(2.5, 1_000.0);
+        assert!(
+            (mid_ratio - 1.0).abs() < 0.05,
+            "1 kHz midband should stay near unity; got {mid_ratio:.4}"
+        );
+        let high_ratio = sine_ratio(2.5, 8_000.0);
+        assert!(
+            high_ratio > 1.25,
+            "8 kHz should be boosted by > 1.25x; got {high_ratio:.4}"
         );
     }
 }

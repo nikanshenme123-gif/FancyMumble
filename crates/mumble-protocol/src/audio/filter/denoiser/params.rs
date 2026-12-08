@@ -131,6 +131,26 @@ const RNNOISE_PARAMS: &[DenoiserParamSpec] = &[
         default: 200.0,
         unit: "ms",
     },
+    DenoiserParamSpec {
+        id: "wet_mix",
+        label: "Suppression strength",
+        description: "Wet/dry mix during active speech. Keeping 10-20% dry signal preserves natural voice crispness while silence stays fully gated.",
+        min: 0.5,
+        max: 1.0,
+        step: 0.05,
+        default: 0.85,
+        unit: "",
+    },
+    DenoiserParamSpec {
+        id: "presence_boost_db",
+        label: "Voice clarity boost",
+        description: "Gentle high-shelf boost above 3.5 kHz to restore vocal brightness rolled off by RNNoise. Set to 0 to disable.",
+        min: 0.0,
+        max: 6.0,
+        step: 0.5,
+        default: 2.5,
+        unit: "dB",
+    },
 ];
 
 /// Specs for every knob the given algorithm exposes.

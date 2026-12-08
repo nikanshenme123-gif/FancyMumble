@@ -106,7 +106,7 @@ impl Default for OpusEncoderConfig {
             frame_size: 960,
             application: OpusApplication::Voip,
             vbr: true,
-            complexity: 5,
+            complexity: 8,
             fec: true,
             packet_loss_percent: 10,
             dtx: false,

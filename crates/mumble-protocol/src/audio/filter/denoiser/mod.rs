@@ -82,14 +82,7 @@ pub enum NoiseSuppressionAlgorithm {
 
 impl Default for NoiseSuppressionAlgorithm {
     fn default() -> Self {
-        #[cfg(feature = "deepfilternet-denoiser")]
-        {
-            Self::DeepFilterNet
-        }
-        #[cfg(not(feature = "deepfilternet-denoiser"))]
-        {
-            Self::Rnnoise
-        }
+        Self::Rnnoise
     }
 }
 
