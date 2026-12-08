@@ -1,11 +1,13 @@
 {
   "identifier": "voice-overlay",
-  "description": "Permissions for the desktop in-game voice overlay window (transparent, always-on-top, click-through).",
+  "description": "Permissions for the desktop in-game voice overlay window (transparent, always-on-top, draggable when unlocked).",
   "windows": ["voice-overlay"],
   "permissions": [
     "core:default",
     "core:window:allow-close",
+    "core:window:allow-start-dragging",
     "core:event:allow-listen",
-    "core:event:allow-unlisten"
+    "core:event:allow-unlisten",
+    "core:event:allow-emit"
   ]
 }

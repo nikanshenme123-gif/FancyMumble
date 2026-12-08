@@ -942,6 +942,8 @@ macro_rules! all_command_handlers {
             commands::voice_overlay::open_voice_overlay,
             commands::voice_overlay::close_voice_overlay,
             commands::voice_overlay::update_voice_overlay,
+            commands::voice_overlay::set_voice_overlay_locked,
+            commands::voice_overlay::save_voice_overlay_position,
             commands::voice_overlay::get_voice_overlay_state,
             commands::voice_overlay::is_voice_overlay_open,
             commands::window::set_window_aspect_ratio,

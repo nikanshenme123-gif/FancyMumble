@@ -4,8 +4,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store";
-import { getPreferences } from "../preferencesStorage";
+import { getPreferences, updatePreferences } from "../preferencesStorage";
 import { isDesktopPlatform } from "../utils/platform";
 import type { UserPreferences, VoiceOverlayPosition } from "../types";
 import type { VoiceOverlayPayload } from "../pages/VoiceOverlayPage";
@@ -15,21 +16,30 @@ interface OverlayConfig {
   position: VoiceOverlayPosition;
   onlySpeaking: boolean;
   opacity: number;
+  locked: boolean;
+  customX: number | null;
+  customY: number | null;
 }
 
 const DEFAULT_OVERLAY: OverlayConfig = {
   enabled: false,
-  position: "top-left",
+  position: "left-center",
   onlySpeaking: false,
   opacity: 0.78,
+  locked: true,
+  customX: null,
+  customY: null,
 };
 
 function readOverlayConfig(prefs: Partial<UserPreferences>): OverlayConfig {
   return {
     enabled: prefs.voiceOverlayEnabled ?? false,
-    position: prefs.voiceOverlayPosition ?? "top-left",
+    position: prefs.voiceOverlayPosition ?? "left-center",
     onlySpeaking: prefs.voiceOverlayOnlySpeaking ?? false,
     opacity: prefs.voiceOverlayOpacity ?? 0.78,
+    locked: prefs.voiceOverlayLocked ?? true,
+    customX: prefs.voiceOverlayCustomX ?? null,
+    customY: prefs.voiceOverlayCustomY ?? null,
   };
 }
 
@@ -42,6 +52,7 @@ function buildPayload(cfg: OverlayConfig): VoiceOverlayPayload {
       only_speaking: cfg.onlySpeaking,
       opacity: cfg.opacity,
       position: cfg.position,
+      locked: cfg.locked,
     };
   }
   const channel = s.channels.find((c) => c.id === s.currentChannel);
@@ -77,6 +88,7 @@ function buildPayload(cfg: OverlayConfig): VoiceOverlayPayload {
     only_speaking: cfg.onlySpeaking,
     opacity: cfg.opacity,
     position: cfg.position,
+    locked: cfg.locked,
   };
 }
 
@@ -100,21 +112,67 @@ export function useVoiceOverlaySync(): void {
           position: detail.voiceOverlayPosition ?? prev.position,
           onlySpeaking: detail.voiceOverlayOnlySpeaking ?? prev.onlySpeaking,
           opacity: detail.voiceOverlayOpacity ?? prev.opacity,
+          locked: detail.voiceOverlayLocked ?? prev.locked,
+          customX:
+            detail.voiceOverlayCustomX !== undefined
+              ? detail.voiceOverlayCustomX
+              : prev.customX,
+          customY:
+            detail.voiceOverlayCustomY !== undefined
+              ? detail.voiceOverlayCustomY
+              : prev.customY,
         };
         if (
           next.enabled === prev.enabled &&
           next.position === prev.position &&
           next.onlySpeaking === prev.onlySpeaking &&
-          next.opacity === prev.opacity
+          next.opacity === prev.opacity &&
+          next.locked === prev.locked &&
+          next.customX === prev.customX &&
+          next.customY === prev.customY
         ) {
           return prev;
         }
         return next;
       });
     };
+
+    const unlistenMoved = listen<{ x: number; y: number }>(
+      "voice-overlay-moved",
+      (ev) => {
+        void updatePreferences({
+          voiceOverlayCustomX: ev.payload.x,
+          voiceOverlayCustomY: ev.payload.y,
+        });
+      },
+    );
+
+    const unlistenLockChanged = listen<{
+      locked: boolean;
+      x: number | null;
+      y: number | null;
+    }>("voice-overlay-lock-changed", (ev) => {
+      const patch: Partial<UserPreferences> = {
+        voiceOverlayLocked: ev.payload.locked,
+      };
+      if (ev.payload.locked && ev.payload.x !== null && ev.payload.y !== null) {
+        patch.voiceOverlayCustomX = ev.payload.x;
+        patch.voiceOverlayCustomY = ev.payload.y;
+      }
+      if (
+        patch.voiceOverlayLocked === cfgRef.current.locked &&
+        patch.voiceOverlayCustomX === undefined
+      ) {
+        return;
+      }
+      void updatePreferences(patch);
+    });
+
     window.addEventListener("preferences-changed", onPrefsChanged);
     return () => {
       window.removeEventListener("preferences-changed", onPrefsChanged);
+      unlistenMoved.then((u) => u());
+      unlistenLockChanged.then((u) => u());
       invoke("close_voice_overlay").catch(() => {});
     };
   }, []);
@@ -126,12 +184,22 @@ export function useVoiceOverlaySync(): void {
       return;
     }
 
-    invoke("open_voice_overlay", { position: cfg.position })
+    invoke("open_voice_overlay", {
+      position: cfg.position,
+      customX: cfg.customX,
+      customY: cfg.customY,
+      locked: cfg.locked,
+    })
       .then(() =>
-        invoke("update_voice_overlay", { payload: buildPayload(cfg) }),
+        invoke("update_voice_overlay", { payload: buildPayload(cfgRef.current) }),
       )
       .catch(() => {});
-  }, [cfg.enabled, cfg.position]);
+  }, [cfg.enabled, cfg.position, cfg.customX, cfg.customY]);
+
+  useEffect(() => {
+    if (!isDesktopPlatform() || !cfg.enabled) return;
+    invoke("set_voice_overlay_locked", { locked: cfg.locked }).catch(() => {});
+  }, [cfg.enabled, cfg.locked]);
 
   useEffect(() => {
     if (!isDesktopPlatform() || !cfg.enabled) return;
@@ -172,5 +240,5 @@ export function useVoiceOverlaySync(): void {
       lastVoiceState = state.voiceState;
       pushUpdate();
     });
-  }, [cfg.enabled, cfg.onlySpeaking, cfg.opacity, cfg.position]);
+  }, [cfg.enabled, cfg.onlySpeaking, cfg.opacity, cfg.position, cfg.locked]);
 }

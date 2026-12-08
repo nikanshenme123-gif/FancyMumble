@@ -144,8 +144,23 @@ export function VoiceQuickAudioPopover({
   const [inputDevices, setInputDevices] = useState<AudioDevice[]>([]);
   const [outputDevices, setOutputDevices] = useState<AudioDevice[]>([]);
   const [settings, setSettings] = useState<AudioSettings | null>(null);
+  const [overlayLocked, setOverlayLocked] = useState(true);
   const [replay, setReplay] = useState<ReplayPhase>({ phase: "idle" });
   const replayPhaseRef = useRef<ReplayPhase["phase"]>("idle");
+
+  useEffect(() => {
+    getPreferences()
+      .then((prefs) => setOverlayLocked(prefs.voiceOverlayLocked ?? true))
+      .catch(() => {});
+    const onPrefs = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
+      if (detail?.voiceOverlayLocked !== undefined) {
+        setOverlayLocked(detail.voiceOverlayLocked);
+      }
+    };
+    window.addEventListener("preferences-changed", onPrefs);
+    return () => window.removeEventListener("preferences-changed", onPrefs);
+  }, []);
 
   useEffect(() => {
     invoke<AudioDevice[]>("get_audio_devices")
@@ -341,17 +356,49 @@ export function VoiceQuickAudioPopover({
         </button>
 
         {isDesktopPlatform() && (
-          <button
-            type="button"
-            className={`${styles.overlayQuickBtn} ${
-              overlayEnabled ? styles.overlayQuickActive : ""
-            }`}
-            onClick={onToggleOverlay}
-            title="开启/关闭游戏内说话悬浮窗"
-          >
-            <OverlayIcon width={13} height={13} />
-            <span>{overlayEnabled ? "悬浮窗已开" : "开黑悬浮窗"}</span>
-          </button>
+          <>
+            <button
+              type="button"
+              className={`${styles.overlayQuickBtn} ${
+                overlayEnabled ? styles.overlayQuickActive : ""
+              }`}
+              onClick={onToggleOverlay}
+              title="开启/关闭游戏内说话悬浮窗"
+            >
+              <OverlayIcon width={13} height={13} />
+              <span>{overlayEnabled ? "悬浮窗已开" : "开黑悬浮窗"}</span>
+            </button>
+            {overlayEnabled && (
+              <div className={styles.overlaySubRow}>
+                <button
+                  type="button"
+                  className={`${styles.subBtn} ${
+                    !overlayLocked ? styles.subBtnWarn : ""
+                  }`}
+                  onClick={() => {
+                    const next = !overlayLocked;
+                    setOverlayLocked(next);
+                    void updatePreferences({ voiceOverlayLocked: next });
+                  }}
+                >
+                  {overlayLocked ? "拖动位置" : "锁定穿透"}
+                </button>
+                <button
+                  type="button"
+                  className={styles.subBtn}
+                  onClick={() =>
+                    void updatePreferences({
+                      voiceOverlayPosition: "left-center",
+                      voiceOverlayCustomX: null,
+                      voiceOverlayCustomY: null,
+                    })
+                  }
+                >
+                  重置位置
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

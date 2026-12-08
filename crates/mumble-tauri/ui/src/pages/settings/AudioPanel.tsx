@@ -169,17 +169,19 @@ function formatVolumeIdentity(
 function VoiceOverlaySettingsSection() {
   const { t } = useTranslation("settings");
   const [enabled, setEnabled] = useState(false);
-  const [position, setPosition] = useState<VoiceOverlayPosition>("top-left");
+  const [position, setPosition] = useState<VoiceOverlayPosition>("left-center");
   const [onlySpeaking, setOnlySpeaking] = useState(false);
   const [opacity, setOpacity] = useState(0.78);
+  const [locked, setLocked] = useState(true);
 
   useEffect(() => {
     getPreferences()
       .then((prefs) => {
         setEnabled(prefs.voiceOverlayEnabled ?? false);
-        setPosition(prefs.voiceOverlayPosition ?? "top-left");
+        setPosition(prefs.voiceOverlayPosition ?? "left-center");
         setOnlySpeaking(prefs.voiceOverlayOnlySpeaking ?? false);
         setOpacity(prefs.voiceOverlayOpacity ?? 0.78);
+        setLocked(prefs.voiceOverlayLocked ?? true);
       })
       .catch(() => {});
 
@@ -190,6 +192,7 @@ function VoiceOverlaySettingsSection() {
       if (detail.voiceOverlayPosition !== undefined) setPosition(detail.voiceOverlayPosition);
       if (detail.voiceOverlayOnlySpeaking !== undefined) setOnlySpeaking(detail.voiceOverlayOnlySpeaking);
       if (detail.voiceOverlayOpacity !== undefined) setOpacity(detail.voiceOverlayOpacity);
+      if (detail.voiceOverlayLocked !== undefined) setLocked(detail.voiceOverlayLocked);
     };
     window.addEventListener("preferences-changed", handler);
     return () => window.removeEventListener("preferences-changed", handler);
@@ -234,14 +237,60 @@ function VoiceOverlaySettingsSection() {
               onChange={(e) => {
                 const next = e.target.value as VoiceOverlayPosition;
                 setPosition(next);
-                void updatePreferences({ voiceOverlayPosition: next });
+                void updatePreferences({
+                  voiceOverlayPosition: next,
+                  voiceOverlayCustomX: null,
+                  voiceOverlayCustomY: null,
+                });
               }}
             >
+              <option value="left-center">{t("audio.overlay.posLeftCenter", { defaultValue: "左侧居中（推荐）" })}</option>
               <option value="top-left">{t("audio.overlay.posTopLeft", { defaultValue: "左上角" })}</option>
               <option value="top-right">{t("audio.overlay.posTopRight", { defaultValue: "右上角" })}</option>
               <option value="bottom-left">{t("audio.overlay.posBottomLeft", { defaultValue: "左下角" })}</option>
               <option value="bottom-right">{t("audio.overlay.posBottomRight", { defaultValue: "右下角" })}</option>
             </select>
+          </div>
+
+          <div className={styles.field}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={() => {
+                  const next = !locked;
+                  setLocked(next);
+                  void updatePreferences({ voiceOverlayLocked: next });
+                }}
+              >
+                {locked
+                  ? t("audio.overlay.unlockDrag", { defaultValue: "解锁自由拖动位置" })
+                  : t("audio.overlay.lockOverlay", { defaultValue: "锁定位置并恢复鼠标穿透" })}
+              </button>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={() => {
+                  setPosition("left-center");
+                  void updatePreferences({
+                    voiceOverlayPosition: "left-center",
+                    voiceOverlayCustomX: null,
+                    voiceOverlayCustomY: null,
+                  });
+                }}
+              >
+                {t("audio.overlay.resetPos", { defaultValue: "恢复默认左侧位置" })}
+              </button>
+            </div>
+            <p className={styles.fieldHint}>
+              {locked
+                ? t("audio.overlay.lockedHint", {
+                    defaultValue: "当前已锁定：游戏内点击会穿透悬浮窗。点「解锁自由拖动位置」即可随意拖拽摆放。",
+                  })
+                : t("audio.overlay.unlockedHint", {
+                    defaultValue: "当前已解锁：直接在悬浮窗上按住鼠标即可拖到任意位置，放好后点击「锁定穿透」。",
+                  })}
+            </p>
           </div>
 
           <div className={styles.toggleRow}>

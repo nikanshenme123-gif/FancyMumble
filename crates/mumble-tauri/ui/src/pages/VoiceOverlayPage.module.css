@@ -9,6 +9,25 @@
   pointer-events: none;
   user-select: none;
   overflow: hidden;
+  border-radius: 12px;
+  border: 1.5px dashed transparent;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rootUnlocked {
+  pointer-events: auto;
+  cursor: grab;
+  border-color: rgba(56, 189, 248, 0.72);
+  background: rgba(15, 18, 26, 0.22);
+}
+
+.rootUnlocked:active {
+  cursor: grabbing;
+}
+
+.alignLeftCenter {
+  justify-content: center;
+  align-items: flex-start;
 }
 
 .alignTopLeft {
@@ -35,7 +54,50 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
-  max-width: 240px;
+  max-width: 244px;
+}
+
+.dragBar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.dragHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #bae6fd;
+  white-space: nowrap;
+}
+
+.lockBtn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(52, 211, 153, 0.5);
+  background: rgba(16, 185, 129, 0.22);
+  color: #a7f3d0;
+  font: inherit;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lockBtn:hover {
+  background: rgba(16, 185, 129, 0.35);
 }
 
 .channelHeader {

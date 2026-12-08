@@ -675,18 +675,26 @@ export interface UserPreferences {
   closeAction?: CloseAction;
   /** Desktop in-game voice overlay enabled. */
   voiceOverlayEnabled?: boolean;
-  /** Corner position for the in-game voice overlay. */
+  /** Corner or left-center preset position for the in-game voice overlay. */
   voiceOverlayPosition?: VoiceOverlayPosition;
   /** Only show active speakers (plus self when muted) in the voice overlay. */
   voiceOverlayOnlySpeaking?: boolean;
   /** Background opacity (0.3 - 0.95) for the voice overlay member pills. */
   voiceOverlayOpacity?: number;
+  /** When true (default), overlay clicks pass through to underlying games.
+   *  When false, the user can freely drag the overlay to reposition it. */
+  voiceOverlayLocked?: boolean;
+  /** Saved logical X coordinate from dragging (overrides preset when set). */
+  voiceOverlayCustomX?: number | null;
+  /** Saved logical Y coordinate from dragging (overrides preset when set). */
+  voiceOverlayCustomY?: number | null;
   /** Hide heavy/unused upstream panels for a cleaner gaming voice chat UI. */
   gamingCleanMode?: boolean;
 }
 
-/** Corner alignment for the desktop in-game voice overlay window. */
+/** Alignment preset for the desktop in-game voice overlay window. */
 export type VoiceOverlayPosition =
+  | "left-center"
   | "top-left"
   | "top-right"
   | "bottom-left"

@@ -48,9 +48,12 @@ const DEFAULTS: UserPreferences = {
   showDisconnectWarning: true,
   closeAction: "tray",
   voiceOverlayEnabled: false,
-  voiceOverlayPosition: "top-left",
+  voiceOverlayPosition: "left-center",
   voiceOverlayOnlySpeaking: false,
   voiceOverlayOpacity: 0.78,
+  voiceOverlayLocked: true,
+  voiceOverlayCustomX: null,
+  voiceOverlayCustomY: null,
   gamingCleanMode: true,
 };
 
