@@ -439,6 +439,12 @@ pub fn run() {
                 commands::voice_overlay::emit_main_foreground(window.app_handle(), fg);
             }
             #[cfg(not(target_os = "android"))]
+            if matches!(event, tauri::WindowEvent::Moved(_))
+                && window.label() == commands::voice_overlay::VOICE_OVERLAY_LABEL
+            {
+                commands::voice_overlay::handle_overlay_window_moved(window.app_handle());
+            }
+            #[cfg(not(target_os = "android"))]
             handle_window_memory_lifecycle(window, event);
             // Main window close/destruction (Alt+F4, taskbar close, OS close):
             // always exit the whole application so open popout windows cannot

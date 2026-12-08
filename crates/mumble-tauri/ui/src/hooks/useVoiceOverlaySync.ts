@@ -119,6 +119,14 @@ export function useVoiceOverlaySync(): void {
 
   const connected = useAppStore((s) => s.status === "connected");
   const [mainForeground, setMainForeground] = useState(true);
+  const shouldShowRef = useRef(false);
+  const wasEnabledRef = useRef(false);
+  const lastBackendMoveRef = useRef<{
+    x: number;
+    y: number;
+    layout?: VoiceOverlayLayout;
+  } | null>(null);
+  const lastBackendLockRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     if (!isDesktopPlatform()) return;
@@ -201,6 +209,11 @@ export function useVoiceOverlaySync(): void {
       };
       if (ev.payload.layout) patch.voiceOverlayLayout = ev.payload.layout;
       if (ev.payload.dock_edge) patch.voiceOverlayDockEdge = ev.payload.dock_edge;
+      lastBackendMoveRef.current = {
+        x: ev.payload.x,
+        y: ev.payload.y,
+        layout: ev.payload.layout,
+      };
       void updatePreferences(patch);
     });
 
@@ -222,6 +235,15 @@ export function useVoiceOverlaySync(): void {
       ) {
         return;
       }
+      if (patch.voiceOverlayLocked !== cfgRef.current.locked) {
+        lastBackendLockRef.current = ev.payload.locked;
+      }
+      if (ev.payload.x !== null && ev.payload.y !== null && ev.payload.locked) {
+        lastBackendMoveRef.current = {
+          x: ev.payload.x,
+          y: ev.payload.y,
+        };
+      }
       void updatePreferences(patch);
     });
 
@@ -239,13 +261,29 @@ export function useVoiceOverlaySync(): void {
   const shouldShow =
     cfg.enabled &&
     (!cfg.locked || (connected && (cfg.showMode === "always" || !mainForeground)));
+  shouldShowRef.current = shouldShow;
 
   useEffect(() => {
     if (!isDesktopPlatform()) return;
     if (!cfg.enabled) {
+      wasEnabledRef.current = false;
+      lastBackendMoveRef.current = null;
       invoke("close_voice_overlay").catch(() => {});
       return;
     }
+
+    const syncedMove = lastBackendMoveRef.current;
+    lastBackendMoveRef.current = null;
+    if (
+      wasEnabledRef.current &&
+      syncedMove &&
+      cfg.customX === syncedMove.x &&
+      cfg.customY === syncedMove.y &&
+      (!syncedMove.layout || cfg.layout === syncedMove.layout)
+    ) {
+      return;
+    }
+    wasEnabledRef.current = true;
 
     invoke("open_voice_overlay", {
       position: cfg.position,
@@ -253,7 +291,7 @@ export function useVoiceOverlaySync(): void {
       customY: cfg.customY,
       locked: cfg.locked,
       layout: cfg.layout,
-      visible: shouldShow,
+      visible: shouldShowRef.current,
     })
       .then(() =>
         invoke("update_voice_overlay", { payload: buildPayload(cfgRef.current) }),
@@ -271,6 +309,11 @@ export function useVoiceOverlaySync(): void {
 
   useEffect(() => {
     if (!isDesktopPlatform() || !cfg.enabled) return;
+    if (lastBackendLockRef.current === cfg.locked) {
+      lastBackendLockRef.current = null;
+      return;
+    }
+    lastBackendLockRef.current = null;
     invoke("set_voice_overlay_locked", { locked: cfg.locked }).catch(() => {});
   }, [cfg.enabled, cfg.locked]);
 
