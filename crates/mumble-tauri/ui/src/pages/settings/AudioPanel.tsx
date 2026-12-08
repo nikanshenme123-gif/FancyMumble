@@ -174,7 +174,7 @@ function VoiceOverlaySettingsSection() {
   const [enabled, setEnabled] = useState(false);
   const [position, setPosition] = useState<VoiceOverlayPosition>("left-center");
   const [onlySpeaking, setOnlySpeaking] = useState(false);
-  const [opacity, setOpacity] = useState(0.78);
+  const [opacity, setOpacity] = useState(0.45);
   const [locked, setLocked] = useState(true);
   const [showMode, setShowMode] = useState<VoiceOverlayShowMode>("auto");
 
@@ -184,7 +184,7 @@ function VoiceOverlaySettingsSection() {
         setEnabled(prefs.voiceOverlayEnabled ?? false);
         setPosition(prefs.voiceOverlayPosition ?? "left-center");
         setOnlySpeaking(prefs.voiceOverlayOnlySpeaking ?? false);
-        setOpacity(prefs.voiceOverlayOpacity ?? 0.78);
+        setOpacity(prefs.voiceOverlayOpacity ?? 0.45);
         setLocked(prefs.voiceOverlayLocked ?? true);
         setShowMode(prefs.voiceOverlayShowMode ?? "auto");
       })
@@ -351,8 +351,8 @@ function VoiceOverlaySettingsSection() {
 
           <SliderField
             label={t("audio.overlay.opacity", { defaultValue: "背景不透明度" })}
-            min={0.3}
-            max={0.95}
+            min={0.2}
+            max={0.9}
             step={0.05}
             value={opacity}
             onChange={(v) => {

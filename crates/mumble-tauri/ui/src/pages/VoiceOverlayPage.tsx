@@ -134,7 +134,7 @@ export default function VoiceOverlayPage() {
   const layout: VoiceOverlayLayout = payload.layout ?? "vertical";
   const dockEdge: VoiceOverlayDockEdge = payload.dock_edge ?? "left";
   const alignClass = getAlignClass(layout, dockEdge, payload.position);
-  const opacity = Math.min(0.95, Math.max(0.3, payload.opacity ?? 0.78));
+  const opacity = Math.min(0.9, Math.max(0.2, payload.opacity ?? 0.45));
   const isRightAligned = !isHorizontal && dockEdge === "right";
 
   return (
@@ -167,7 +167,7 @@ export default function VoiceOverlayPage() {
             className={`${styles.channelHeader} ${
               isRightAligned ? styles.channelHeaderRight : ""
             }`}
-            style={{ backgroundColor: `rgba(18, 22, 34, ${Math.max(0.28, opacity * 0.76)})` }}
+            style={{ backgroundColor: `rgba(14, 19, 30, ${Math.max(0.2, opacity * 0.72)})` }}
           >
             <span className={styles.channelDot} />
             <span className={styles.channelName}>{payload.channel_name}</span>
@@ -178,7 +178,7 @@ export default function VoiceOverlayPage() {
           {visibleMembers.length === 0 && isUnlocked ? (
             <div
               className={styles.pill}
-              style={{ backgroundColor: `rgba(22, 27, 40, ${opacity})` }}
+              style={{ backgroundColor: `rgba(14, 19, 30, ${opacity})` }}
             >
               <span
                 className={`${styles.avatar} ${styles.avatarTalking}`}
@@ -197,7 +197,7 @@ export default function VoiceOverlayPage() {
                   className={`${styles.pill} ${isHorizontal ? styles.pillCompact : ""} ${
                     member.talking ? styles.pillTalking : ""
                   } ${member.muted || member.deafened ? styles.pillMuted : ""}`}
-                  style={{ backgroundColor: `rgba(22, 27, 40, ${opacity})` }}
+                  style={{ backgroundColor: `rgba(14, 19, 30, ${opacity})` }}
                 >
                   <span
                     className={`${styles.avatar} ${member.talking ? styles.avatarTalking : ""}`}
@@ -218,11 +218,11 @@ export default function VoiceOverlayPage() {
                   )}
                   {member.deafened ? (
                     <span className={styles.stateIcon}>
-                      <HeadphonesOffIcon width={12} height={12} />
+                      <HeadphonesOffIcon width={14} height={14} />
                     </span>
                   ) : member.muted ? (
                     <span className={styles.stateIcon}>
-                      <MicOffIcon width={12} height={12} />
+                      <MicOffIcon width={14} height={14} />
                     </span>
                   ) : null}
                 </div>

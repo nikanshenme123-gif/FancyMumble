@@ -50,7 +50,7 @@ const DEFAULTS: UserPreferences = {
   voiceOverlayEnabled: false,
   voiceOverlayPosition: "left-center",
   voiceOverlayOnlySpeaking: false,
-  voiceOverlayOpacity: 0.78,
+  voiceOverlayOpacity: 0.45,
   voiceOverlayLocked: true,
   voiceOverlayCustomX: null,
   voiceOverlayCustomY: null,

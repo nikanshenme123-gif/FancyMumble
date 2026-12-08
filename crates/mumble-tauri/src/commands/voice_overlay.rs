@@ -10,13 +10,13 @@ use crate::state::AppState;
 pub(crate) const VOICE_OVERLAY_LABEL: &str = "voice-overlay";
 
 #[cfg(not(target_os = "android"))]
-const OVERLAY_V_WIDTH: f64 = 260.0;
+const OVERLAY_V_WIDTH: f64 = 288.0;
 #[cfg(not(target_os = "android"))]
-const OVERLAY_V_HEIGHT: f64 = 300.0;
+const OVERLAY_V_HEIGHT: f64 = 340.0;
 #[cfg(not(target_os = "android"))]
-const OVERLAY_H_WIDTH: f64 = 680.0;
+const OVERLAY_H_WIDTH: f64 = 760.0;
 #[cfg(not(target_os = "android"))]
-const OVERLAY_H_HEIGHT: f64 = 84.0;
+const OVERLAY_H_HEIGHT: f64 = 96.0;
 #[cfg(not(target_os = "android"))]
 const OVERLAY_MARGIN: f64 = 16.0;
 #[cfg(not(target_os = "android"))]
