@@ -688,9 +688,24 @@ export interface UserPreferences {
   voiceOverlayCustomX?: number | null;
   /** Saved logical Y coordinate from dragging (overrides preset when set). */
   voiceOverlayCustomY?: number | null;
+  /** Visibility rule for the voice overlay: auto-show in background/tray or always show. */
+  voiceOverlayShowMode?: VoiceOverlayShowMode;
+  /** Current orientation computed from screen edge or preset. */
+  voiceOverlayLayout?: VoiceOverlayLayout;
+  /** Closest screen edge the overlay is snapped/aligned to. */
+  voiceOverlayDockEdge?: VoiceOverlayDockEdge;
   /** Hide heavy/unused upstream panels for a cleaner gaming voice chat UI. */
   gamingCleanMode?: boolean;
 }
+
+/** Visibility trigger mode for the desktop voice overlay. */
+export type VoiceOverlayShowMode = "auto" | "always";
+
+/** Orientation for the desktop voice overlay capsule stack. */
+export type VoiceOverlayLayout = "vertical" | "horizontal";
+
+/** Edge alignment side for the desktop voice overlay. */
+export type VoiceOverlayDockEdge = "left" | "right" | "top" | "bottom";
 
 /** Alignment preset for the desktop in-game voice overlay window. */
 export type VoiceOverlayPosition =

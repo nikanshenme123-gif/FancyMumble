@@ -391,6 +391,8 @@ export function VoiceQuickAudioPopover({
                       voiceOverlayPosition: "left-center",
                       voiceOverlayCustomX: null,
                       voiceOverlayCustomY: null,
+                      voiceOverlayLayout: "vertical",
+                      voiceOverlayDockEdge: "left",
                     })
                   }
                 >

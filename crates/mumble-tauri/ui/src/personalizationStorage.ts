@@ -41,6 +41,8 @@ export interface PersonalizationData {
   /** Always render the copy/reply/reaction action bar at the bottom of every
    *  text message instead of only showing it on hover. */
   alwaysShowMessageActions: boolean;
+  /** Internal UI style migration generation. */
+  uiStyleVersion?: number;
 }
 
 const STORE_FILE = "personalization.json";
@@ -59,8 +61,9 @@ const DEFAULTS: PersonalizationData = {
   fontFamily: "system",
   compactMode: false,
   channelViewerStyle: "flat",
-  theme: "dark",
+  theme: "liquid-glass",
   alwaysShowMessageActions: false,
+  uiStyleVersion: 2,
 };
 
 async function getStore() {
@@ -78,7 +81,17 @@ export async function loadPersonalization(): Promise<PersonalizationData> {
   cachedLoad = (async () => {
     const store = await getStore();
     const data = await store.get<PersonalizationData>(KEY);
-    return data ? { ...DEFAULTS, ...data } : { ...DEFAULTS };
+    if (!data) return { ...DEFAULTS };
+    const merged: PersonalizationData = { ...DEFAULTS, ...data };
+    // One-time upgrade from legacy default "dark" to Apple Liquid Glass UI.
+    if ((data.uiStyleVersion ?? 1) < 2) {
+      if (data.theme === "dark") {
+        merged.theme = "liquid-glass";
+      }
+      merged.uiStyleVersion = 2;
+      void store.set(KEY, merged).catch(() => {});
+    }
+    return merged;
   })();
   try {
     return await cachedLoad;

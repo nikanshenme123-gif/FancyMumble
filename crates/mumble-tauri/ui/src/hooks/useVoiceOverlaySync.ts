@@ -1,6 +1,7 @@
 /**
  * Synchronizes the desktop in-game voice overlay window (`voice-overlay`)
- * with user preferences and live channel/talking state from `useAppStore`.
+ * with user preferences, foreground visibility (auto-show when main window is
+ * hidden/minimized/covered), and live channel/talking state from `useAppStore`.
  */
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,7 +9,13 @@ import { listen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store";
 import { getPreferences, updatePreferences } from "../preferencesStorage";
 import { isDesktopPlatform } from "../utils/platform";
-import type { UserPreferences, VoiceOverlayPosition } from "../types";
+import type {
+  UserPreferences,
+  VoiceOverlayDockEdge,
+  VoiceOverlayLayout,
+  VoiceOverlayPosition,
+  VoiceOverlayShowMode,
+} from "../types";
 import type { VoiceOverlayPayload } from "../pages/VoiceOverlayPage";
 
 interface OverlayConfig {
@@ -19,6 +26,9 @@ interface OverlayConfig {
   locked: boolean;
   customX: number | null;
   customY: number | null;
+  showMode: VoiceOverlayShowMode;
+  layout: VoiceOverlayLayout;
+  dockEdge: VoiceOverlayDockEdge;
 }
 
 const DEFAULT_OVERLAY: OverlayConfig = {
@@ -29,6 +39,9 @@ const DEFAULT_OVERLAY: OverlayConfig = {
   locked: true,
   customX: null,
   customY: null,
+  showMode: "auto",
+  layout: "vertical",
+  dockEdge: "left",
 };
 
 function readOverlayConfig(prefs: Partial<UserPreferences>): OverlayConfig {
@@ -40,6 +53,9 @@ function readOverlayConfig(prefs: Partial<UserPreferences>): OverlayConfig {
     locked: prefs.voiceOverlayLocked ?? true,
     customX: prefs.voiceOverlayCustomX ?? null,
     customY: prefs.voiceOverlayCustomY ?? null,
+    showMode: prefs.voiceOverlayShowMode ?? "auto",
+    layout: prefs.voiceOverlayLayout ?? "vertical",
+    dockEdge: prefs.voiceOverlayDockEdge ?? "left",
   };
 }
 
@@ -53,6 +69,8 @@ function buildPayload(cfg: OverlayConfig): VoiceOverlayPayload {
       opacity: cfg.opacity,
       position: cfg.position,
       locked: cfg.locked,
+      layout: cfg.layout,
+      dock_edge: cfg.dockEdge,
     };
   }
   const channel = s.channels.find((c) => c.id === s.currentChannel);
@@ -89,6 +107,8 @@ function buildPayload(cfg: OverlayConfig): VoiceOverlayPayload {
     opacity: cfg.opacity,
     position: cfg.position,
     locked: cfg.locked,
+    layout: cfg.layout,
+    dock_edge: cfg.dockEdge,
   };
 }
 
@@ -97,10 +117,17 @@ export function useVoiceOverlaySync(): void {
   const cfgRef = useRef<OverlayConfig>(DEFAULT_OVERLAY);
   cfgRef.current = cfg;
 
+  const connected = useAppStore((s) => s.status === "connected");
+  const [mainForeground, setMainForeground] = useState(true);
+
   useEffect(() => {
     if (!isDesktopPlatform()) return;
     getPreferences()
       .then((prefs) => setCfg(readOverlayConfig(prefs)))
+      .catch(() => {});
+
+    invoke<boolean>("is_main_window_foreground")
+      .then(setMainForeground)
       .catch(() => {});
 
     const onPrefsChanged = (e: Event) => {
@@ -121,6 +148,9 @@ export function useVoiceOverlaySync(): void {
             detail.voiceOverlayCustomY !== undefined
               ? detail.voiceOverlayCustomY
               : prev.customY,
+          showMode: detail.voiceOverlayShowMode ?? prev.showMode,
+          layout: detail.voiceOverlayLayout ?? prev.layout,
+          dockEdge: detail.voiceOverlayDockEdge ?? prev.dockEdge,
         };
         if (
           next.enabled === prev.enabled &&
@@ -129,7 +159,10 @@ export function useVoiceOverlaySync(): void {
           next.opacity === prev.opacity &&
           next.locked === prev.locked &&
           next.customX === prev.customX &&
-          next.customY === prev.customY
+          next.customY === prev.customY &&
+          next.showMode === prev.showMode &&
+          next.layout === prev.layout &&
+          next.dockEdge === prev.dockEdge
         ) {
           return prev;
         }
@@ -137,15 +170,39 @@ export function useVoiceOverlaySync(): void {
       });
     };
 
-    const unlistenMoved = listen<{ x: number; y: number }>(
-      "voice-overlay-moved",
+    let fgTimer: ReturnType<typeof setTimeout> | null = null;
+    const unlistenForeground = listen<{ foreground: boolean }>(
+      "main-window-foreground-changed",
       (ev) => {
-        void updatePreferences({
-          voiceOverlayCustomX: ev.payload.x,
-          voiceOverlayCustomY: ev.payload.y,
-        });
+        if (fgTimer !== null) {
+          clearTimeout(fgTimer);
+          fgTimer = null;
+        }
+        if (ev.payload.foreground) {
+          setMainForeground(true);
+        } else {
+          // Small debounce avoids flashing overlay on transient menus/dialogs.
+          fgTimer = setTimeout(() => {
+            setMainForeground(false);
+          }, 160);
+        }
       },
     );
+
+    const unlistenMoved = listen<{
+      x: number;
+      y: number;
+      layout?: VoiceOverlayLayout;
+      dock_edge?: VoiceOverlayDockEdge;
+    }>("voice-overlay-moved", (ev) => {
+      const patch: Partial<UserPreferences> = {
+        voiceOverlayCustomX: ev.payload.x,
+        voiceOverlayCustomY: ev.payload.y,
+      };
+      if (ev.payload.layout) patch.voiceOverlayLayout = ev.payload.layout;
+      if (ev.payload.dock_edge) patch.voiceOverlayDockEdge = ev.payload.dock_edge;
+      void updatePreferences(patch);
+    });
 
     const unlistenLockChanged = listen<{
       locked: boolean;
@@ -170,12 +227,18 @@ export function useVoiceOverlaySync(): void {
 
     window.addEventListener("preferences-changed", onPrefsChanged);
     return () => {
+      if (fgTimer !== null) clearTimeout(fgTimer);
       window.removeEventListener("preferences-changed", onPrefsChanged);
+      unlistenForeground.then((u) => u());
       unlistenMoved.then((u) => u());
       unlistenLockChanged.then((u) => u());
       invoke("close_voice_overlay").catch(() => {});
     };
   }, []);
+
+  const shouldShow =
+    cfg.enabled &&
+    (!cfg.locked || (connected && (cfg.showMode === "always" || !mainForeground)));
 
   useEffect(() => {
     if (!isDesktopPlatform()) return;
@@ -189,12 +252,22 @@ export function useVoiceOverlaySync(): void {
       customX: cfg.customX,
       customY: cfg.customY,
       locked: cfg.locked,
+      layout: cfg.layout,
+      visible: shouldShow,
     })
       .then(() =>
         invoke("update_voice_overlay", { payload: buildPayload(cfgRef.current) }),
       )
       .catch(() => {});
-  }, [cfg.enabled, cfg.position, cfg.customX, cfg.customY]);
+  }, [cfg.enabled, cfg.position, cfg.customX, cfg.customY, cfg.layout]);
+
+  useEffect(() => {
+    if (!isDesktopPlatform() || !cfg.enabled) return;
+    invoke("set_voice_overlay_visible", {
+      visible: shouldShow,
+      locked: cfg.locked,
+    }).catch(() => {});
+  }, [cfg.enabled, shouldShow, cfg.locked]);
 
   useEffect(() => {
     if (!isDesktopPlatform() || !cfg.enabled) return;
@@ -240,5 +313,5 @@ export function useVoiceOverlaySync(): void {
       lastVoiceState = state.voiceState;
       pushUpdate();
     });
-  }, [cfg.enabled, cfg.onlySpeaking, cfg.opacity, cfg.position, cfg.locked]);
+  }, [cfg.enabled, cfg.onlySpeaking, cfg.opacity, cfg.position, cfg.locked, cfg.layout, cfg.dockEdge]);
 }

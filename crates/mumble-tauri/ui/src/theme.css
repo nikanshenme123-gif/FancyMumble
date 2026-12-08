@@ -7,6 +7,7 @@
    ================================================================ */
 
 @import "./fonts.css";
+@import "./themes/liquid-glass.css";
 @import "./themes/dark.css";
 @import "./themes/light.css";
 @import "./themes/apprentice.css";

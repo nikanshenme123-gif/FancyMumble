@@ -54,6 +54,9 @@ const DEFAULTS: UserPreferences = {
   voiceOverlayLocked: true,
   voiceOverlayCustomX: null,
   voiceOverlayCustomY: null,
+  voiceOverlayShowMode: "auto",
+  voiceOverlayLayout: "vertical",
+  voiceOverlayDockEdge: "left",
   gamingCleanMode: true,
 };
 

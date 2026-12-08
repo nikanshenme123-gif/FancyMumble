@@ -43,6 +43,7 @@ pub(crate) fn show_main_window(app: &tauri::AppHandle) {
         let _ = win.unminimize();
     }
     let _ = win.set_focus();
+    crate::commands::voice_overlay::emit_main_foreground(app, true);
 }
 
 /// Open the updater window, focusing an existing one if already present.

@@ -265,6 +265,7 @@ pub(crate) fn hide_main_window_to_tray(app: &tauri::AppHandle) -> Result<(), Str
         if let Some(state) = app.try_state::<AppState>() {
             state.update_all_prefs(|p| p.app_focused = false);
         }
+        commands::voice_overlay::emit_main_foreground(app, false);
         enter_low_memory_mode(app);
     }
     Ok(())
@@ -420,6 +421,22 @@ pub fn run() {
                 if let Some(state) = window.try_state::<AppState>() {
                     state.update_all_prefs(|p| p.app_focused = *focused);
                 }
+                #[cfg(not(target_os = "android"))]
+                if window.label() == updater::MAIN_WINDOW_LABEL {
+                    let fg = *focused
+                        && window.is_visible().unwrap_or(false)
+                        && !window.is_minimized().unwrap_or(false);
+                    commands::voice_overlay::emit_main_foreground(window.app_handle(), fg);
+                }
+            }
+            #[cfg(not(target_os = "android"))]
+            if matches!(event, tauri::WindowEvent::Resized(_))
+                && window.label() == updater::MAIN_WINDOW_LABEL
+            {
+                let fg = window.is_visible().unwrap_or(false)
+                    && !window.is_minimized().unwrap_or(false)
+                    && window.is_focused().unwrap_or(false);
+                commands::voice_overlay::emit_main_foreground(window.app_handle(), fg);
             }
             #[cfg(not(target_os = "android"))]
             handle_window_memory_lifecycle(window, event);
@@ -944,6 +961,8 @@ macro_rules! all_command_handlers {
             commands::voice_overlay::update_voice_overlay,
             commands::voice_overlay::set_voice_overlay_locked,
             commands::voice_overlay::save_voice_overlay_position,
+            commands::voice_overlay::set_voice_overlay_visible,
+            commands::voice_overlay::is_main_window_foreground,
             commands::voice_overlay::get_voice_overlay_state,
             commands::voice_overlay::is_voice_overlay_open,
             commands::window::set_window_aspect_ratio,

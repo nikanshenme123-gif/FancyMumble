@@ -10,7 +10,10 @@ import type {
   PacketStats,
   UserEntry,
   UserPreferences,
+  VoiceOverlayDockEdge,
+  VoiceOverlayLayout,
   VoiceOverlayPosition,
+  VoiceOverlayShowMode,
 } from "../../types";
 import { getPreferences, updatePreferences } from "../../preferencesStorage";
 import {
@@ -173,6 +176,7 @@ function VoiceOverlaySettingsSection() {
   const [onlySpeaking, setOnlySpeaking] = useState(false);
   const [opacity, setOpacity] = useState(0.78);
   const [locked, setLocked] = useState(true);
+  const [showMode, setShowMode] = useState<VoiceOverlayShowMode>("auto");
 
   useEffect(() => {
     getPreferences()
@@ -182,6 +186,7 @@ function VoiceOverlaySettingsSection() {
         setOnlySpeaking(prefs.voiceOverlayOnlySpeaking ?? false);
         setOpacity(prefs.voiceOverlayOpacity ?? 0.78);
         setLocked(prefs.voiceOverlayLocked ?? true);
+        setShowMode(prefs.voiceOverlayShowMode ?? "auto");
       })
       .catch(() => {});
 
@@ -193,6 +198,7 @@ function VoiceOverlaySettingsSection() {
       if (detail.voiceOverlayOnlySpeaking !== undefined) setOnlySpeaking(detail.voiceOverlayOnlySpeaking);
       if (detail.voiceOverlayOpacity !== undefined) setOpacity(detail.voiceOverlayOpacity);
       if (detail.voiceOverlayLocked !== undefined) setLocked(detail.voiceOverlayLocked);
+      if (detail.voiceOverlayShowMode !== undefined) setShowMode(detail.voiceOverlayShowMode);
     };
     window.addEventListener("preferences-changed", handler);
     return () => window.removeEventListener("preferences-changed", handler);
@@ -229,6 +235,28 @@ function VoiceOverlaySettingsSection() {
         <>
           <div className={styles.field}>
             <span className={styles.fieldLabel}>
+              {t("audio.overlay.showMode", { defaultValue: "显示时机" })}
+            </span>
+            <select
+              className={styles.select}
+              value={showMode}
+              onChange={(e) => {
+                const next = e.target.value as VoiceOverlayShowMode;
+                setShowMode(next);
+                void updatePreferences({ voiceOverlayShowMode: next });
+              }}
+            >
+              <option value="auto">
+                {t("audio.overlay.showModeAuto", { defaultValue: "后台 / 托盘 / 被覆盖时自动显示（推荐）" })}
+              </option>
+              <option value="always">
+                {t("audio.overlay.showModeAlways", { defaultValue: "始终显示（主窗口在前台也显示）" })}
+              </option>
+            </select>
+          </div>
+
+          <div className={styles.field}>
+            <span className={styles.fieldLabel}>
               {t("audio.overlay.position", { defaultValue: "显示位置" })}
             </span>
             <select
@@ -236,11 +264,16 @@ function VoiceOverlaySettingsSection() {
               value={position}
               onChange={(e) => {
                 const next = e.target.value as VoiceOverlayPosition;
+                const dockEdge: VoiceOverlayDockEdge =
+                  next === "top-right" || next === "bottom-right" ? "right" : "left";
+                const layout: VoiceOverlayLayout = "vertical";
                 setPosition(next);
                 void updatePreferences({
                   voiceOverlayPosition: next,
                   voiceOverlayCustomX: null,
                   voiceOverlayCustomY: null,
+                  voiceOverlayLayout: layout,
+                  voiceOverlayDockEdge: dockEdge,
                 });
               }}
             >
@@ -276,6 +309,8 @@ function VoiceOverlaySettingsSection() {
                     voiceOverlayPosition: "left-center",
                     voiceOverlayCustomX: null,
                     voiceOverlayCustomY: null,
+                    voiceOverlayLayout: "vertical",
+                    voiceOverlayDockEdge: "left",
                   });
                 }}
               >
