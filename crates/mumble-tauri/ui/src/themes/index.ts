@@ -1,4 +1,4 @@
-export type ThemeId = "liquid-glass" | "dark" | "light" | "apprentice" | "mobel" | "rose" | "inversa" | "hearth" | "macchiato" | "midnight-pretenders" | "ply" | "guardbase";
+export type ThemeId = "dark" | "light" | "apprentice" | "mobel" | "rose" | "inversa" | "hearth" | "macchiato" | "midnight-pretenders" | "ply" | "guardbase";
 
 export interface ThemeOption {
   readonly id: ThemeId;
@@ -7,7 +7,6 @@ export interface ThemeOption {
 }
 
 export const THEMES: readonly ThemeOption[] = [
-  { id: "liquid-glass", label: "液态玻璃 (Apple)", swatches: ["#0c1322", "#1c2a44", "#0a84ff", "#30d158"] },
   { id: "dark", label: "Dark", swatches: ["#111214", "#18191c", "#232428", "#5865f2"] },
   { id: "light", label: "Light", swatches: ["#f5f5f9", "#eaeaf0", "#1a8cd8", "#6d28d9"] },
   { id: "apprentice", label: "Apprentice", swatches: ["#1c1c1c", "#303030", "#468CDC", "#E04848"] },
@@ -21,7 +20,7 @@ export const THEMES: readonly ThemeOption[] = [
   { id: "guardbase", label: "Guardbase", swatches: ["#0E1826", "#012340", "#2E4959", "#687E8C"] },
 ];
 
-export const DEFAULT_THEME: ThemeId = "liquid-glass";
+export const DEFAULT_THEME: ThemeId = "dark";
 
 export function applyTheme(id: ThemeId): void {
   document.documentElement.setAttribute("data-theme", id);

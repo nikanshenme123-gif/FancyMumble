@@ -4,7 +4,7 @@
  */
 
 import { load } from "./utils/store";
-import type { ThemeId } from "./themes";
+import { THEMES, type ThemeId } from "./themes";
 
 export type BubbleStyle = "bubbles" | "flat" | "compact";
 export type FontSize = "small" | "medium" | "large";
@@ -41,8 +41,6 @@ export interface PersonalizationData {
   /** Always render the copy/reply/reaction action bar at the bottom of every
    *  text message instead of only showing it on hover. */
   alwaysShowMessageActions: boolean;
-  /** Internal UI style migration generation. */
-  uiStyleVersion?: number;
 }
 
 const STORE_FILE = "personalization.json";
@@ -61,9 +59,8 @@ const DEFAULTS: PersonalizationData = {
   fontFamily: "system",
   compactMode: false,
   channelViewerStyle: "flat",
-  theme: "liquid-glass",
+  theme: "dark",
   alwaysShowMessageActions: false,
-  uiStyleVersion: 2,
 };
 
 async function getStore() {
@@ -83,13 +80,8 @@ export async function loadPersonalization(): Promise<PersonalizationData> {
     const data = await store.get<PersonalizationData>(KEY);
     if (!data) return { ...DEFAULTS };
     const merged: PersonalizationData = { ...DEFAULTS, ...data };
-    // One-time upgrade from legacy default "dark" to Apple Liquid Glass UI.
-    if ((data.uiStyleVersion ?? 1) < 2) {
-      if (data.theme === "dark") {
-        merged.theme = "liquid-glass";
-      }
-      merged.uiStyleVersion = 2;
-      void store.set(KEY, merged).catch(() => {});
+    if (!THEMES.some((t) => t.id === merged.theme)) {
+      merged.theme = "dark";
     }
     return merged;
   })();

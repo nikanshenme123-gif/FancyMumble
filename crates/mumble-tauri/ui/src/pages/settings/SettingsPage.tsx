@@ -81,7 +81,7 @@ const PERSONALIZATION_DEFAULTS: PersonalizationData = {
   fontFamily: "system",
   compactMode: false,
   channelViewerStyle: "flat",
-  theme: "liquid-glass",
+  theme: "dark",
   alwaysShowMessageActions: false,
 };
 
