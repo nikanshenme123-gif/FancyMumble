@@ -38,7 +38,17 @@
 
 ---
 
-## 3. 工程约定与本机避坑规范
+## 3. UI 预览必须通过域名真实渲染（禁止画图）
+
+- **严禁调用生图/画图工具**（如 `image-generator`）：只要用户要求查看 UI 渲染、界面预览或视觉效果，**绝不能画概念图或假效果图**。
+- **必须构建真实前端并通过域名预览**：
+  1. 在 `crates/mumble-tauri/ui` 执行 `npx vite build --base=/fancymumble-preview/ --outDir /tmp/fancymumble-preview-dist --emptyOutDir` 编译当前真实代码；
+  2. 向产出的 `index.html` 注入浏览器端 Tauri IPC Mock Shim（完整模拟当前主界面 `/chat` 已连接语音频道、`liquid-glass` 等真实主题、开黑悬浮窗 `?voice-overlay=1` 竖/横排切换、连接页、设置页与更新弹窗）；
+  3. 部署至 `/var/www/html/fancymumble-preview/`，并直接向用户提供可访问的实时渲染域名 `https://turinxz.dadian.dpdns.org/fancymumble-preview/`。
+
+---
+
+## 4. 工程约定与本机避坑规范
 
 - **回复语言**：始终使用简洁、直接的中文回复，引用本地文件使用 `file://` 链接。
 - **默认语音与功能基准**：
