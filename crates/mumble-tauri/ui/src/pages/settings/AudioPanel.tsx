@@ -588,6 +588,27 @@ export function AudioPanel({
 
         <div className={styles.toggleRow}>
           <div className={styles.toggleInfo}>
+            <span className={styles.fieldLabel}>
+              {t("audio.echoCancellation", { defaultValue: "回声消除 (AEC)" })}
+            </span>
+            <p className={styles.fieldHint}>
+              {t("audio.echoCancellationHint", {
+                defaultValue: "使用外放/音箱时消除对方听到的回音（仅桌面端）",
+              })}
+            </p>
+          </div>
+          <label className={styles.switch}>
+            <input
+              type="checkbox"
+              checked={settings.echo_cancellation ?? false}
+              onChange={(e) => onChange({ echo_cancellation: e.target.checked })}
+            />
+            <span className={styles.slider} />
+          </label>
+        </div>
+
+        <div className={styles.toggleRow}>
+          <div className={styles.toggleInfo}>
             <span className={styles.fieldLabel}>{t("audio.autoGain")}</span>
             <p className={styles.fieldHint}>
               {t("audio.autoGainHint")}

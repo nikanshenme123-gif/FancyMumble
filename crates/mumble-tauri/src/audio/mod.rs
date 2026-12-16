@@ -33,6 +33,12 @@ mod desktop;
 #[cfg(not(target_os = "android"))]
 mod rodio_desktop;
 
+#[cfg(not(target_os = "android"))]
+pub(crate) fn install_aec_reference_channel(
+) -> mumble_protocol::audio::filter::aec::AecReferenceConsumer {
+    rodio_desktop::install_aec_reference_channel()
+}
+
 #[cfg(target_os = "android")]
 mod android;
 

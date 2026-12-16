@@ -1020,6 +1020,9 @@ pub struct AudioSettings {
     /// Whether the noise gate (noise suppression) is enabled.
     #[serde(default = "AudioSettings::default_noise_suppression")]
     pub noise_suppression: bool,
+    /// Enable acoustic echo cancellation (AEC) on desktop.
+    #[serde(default)]
+    pub echo_cancellation: bool,
     /// Selected noise-suppression algorithm.  Only takes effect when
     /// `noise_suppression` is true.
     #[serde(default)]
@@ -1102,6 +1105,7 @@ impl AudioSettings {
             || self.bitrate_bps != other.bitrate_bps
             || self.frame_size_ms != other.frame_size_ms
             || self.noise_suppression != other.noise_suppression
+            || self.echo_cancellation != other.echo_cancellation
             || self.denoiser_algorithm != other.denoiser_algorithm
             || self.denoiser_params != other.denoiser_params
             || self.auto_input_sensitivity != other.auto_input_sensitivity
@@ -1128,6 +1132,7 @@ impl Default for AudioSettings {
             bitrate_bps: 72_000,
             frame_size_ms: 20,
             noise_suppression: true,
+            echo_cancellation: false,
             denoiser_algorithm: NoiseSuppressionAlgorithm::default(),
             denoiser_params: BTreeMap::new(),
             selected_output_device: None,

@@ -797,6 +797,8 @@ export interface AudioSettings {
   frame_size_ms: number;
   /** Whether noise suppression (noise gate) is enabled. */
   noise_suppression: boolean;
+  /** Enable acoustic echo cancellation (AEC) on desktop. */
+  echo_cancellation?: boolean;
   /** Selected noise-suppression algorithm. Only takes effect when
    * noise_suppression is true. */
   denoiser_algorithm: NoiseSuppressionAlgorithm;

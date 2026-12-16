@@ -1285,6 +1285,16 @@ mod voice_pipeline {
     pub(super) fn build_outbound_filters(settings: &AudioSettings) -> FilterChain {
         let mut filters = FilterChain::new();
 
+        // 0. Acoustic Echo Cancellation (desktop only): must run before denoiser,
+        // noise gate, and AGC so the far-end reference matches the raw mic signal.
+        #[cfg(not(target_os = "android"))]
+        if settings.echo_cancellation {
+            let ref_cons = crate::audio::install_aec_reference_channel();
+            filters.push(Box::new(
+                mumble_protocol::audio::filter::aec::AecFilter::new(ref_cons, true),
+            ));
+        }
+
         // 1. 85 Hz High-Pass Filter: strips DC bias, 50/60 Hz power/ground hum,
         // and subsonic desk/breathing thumps before any amplification or inference.
         filters.push(Box::new(HighPassFilter::new(&HighPassConfig::default())));

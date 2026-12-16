@@ -492,6 +492,22 @@ struct MumbleMixerSource {
     /// of forcing a full chunk of decay/silence.
     underrun_cooldown: usize,
     diag: MixerDiag,
+    aec_ref: Option<mumble_protocol::audio::filter::aec::AecReferenceProducer>,
+}
+
+static AEC_REF_PRODUCER: std::sync::Mutex<
+    Option<mumble_protocol::audio::filter::aec::AecReferenceProducer>,
+> = std::sync::Mutex::new(None);
+
+/// Create a fresh lock-free AEC reference channel, installing the producer
+/// for [`MumbleMixerSource`] and returning the consumer for [`AecFilter`].
+pub(crate) fn install_aec_reference_channel(
+) -> mumble_protocol::audio::filter::aec::AecReferenceConsumer {
+    let (prod, cons) = mumble_protocol::audio::filter::aec::aec_reference_channel(4_800);
+    if let Ok(mut guard) = AEC_REF_PRODUCER.lock() {
+        *guard = Some(prod);
+    }
+    cons
 }
 
 /// Periodic diagnostics for the rodio mixer source.
@@ -523,6 +539,7 @@ impl MumbleMixerSource {
             chunk_valid: 0,
             primed: false,
             consecutive_empty: 0,
+            aec_ref: AEC_REF_PRODUCER.try_lock().ok().and_then(|mut g| g.take()),
             running,
             last_sample: 0.0,
             in_underrun: false,
@@ -611,6 +628,9 @@ impl Iterator for MumbleMixerSource {
         if self.underrun_cooldown > 0 {
             self.underrun_cooldown -= 1;
         } else if self.chunk_pos >= self.chunk_valid {
+            if self.aec_ref.is_none() {
+                self.aec_ref = AEC_REF_PRODUCER.try_lock().ok().and_then(|mut g| g.take());
+            }
             self.refill_chunk();
         }
 
@@ -709,7 +729,11 @@ impl Iterator for MumbleMixerSource {
                 let w = 0.5 + 0.5 * (std::f32::consts::PI * t).cos();
                 self.last_sample = self.fade_anchor * w;
             }
-            Some(super::soft_clip(self.last_sample * vol))
+            let out = super::soft_clip(self.last_sample * vol);
+            if let Some(aec_ref) = self.aec_ref.as_mut() {
+                aec_ref.push_samples(&[out]);
+            }
+            Some(out)
         }
     }
 }

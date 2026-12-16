@@ -5,6 +5,8 @@
 //! them sequentially. New filters are added by implementing the trait
 //! in a separate file - no existing code needs to change.
 
+#[cfg(feature = "aec")]
+pub mod aec;
 pub mod automatic_gain;
 pub mod denoiser;
 pub mod high_pass;
