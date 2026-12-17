@@ -60,7 +60,7 @@ impl std::fmt::Debug for AecReferenceConsumer {
 impl AecReferenceConsumer {
     /// Drain all currently buffered samples.
     pub fn clear(&mut self) {
-        self.cons.clear();
+        let _ = self.cons.clear();
     }
 
     /// Read exactly `out.len()` samples, skipping stale backlog if the buffer
