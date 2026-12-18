@@ -33,6 +33,8 @@ use crate::error::Result;
 
 #[cfg(feature = "deepfilternet-denoiser")]
 mod deepfilter;
+#[cfg(all(feature = "deepfilternet-plugin", not(feature = "deepfilternet-denoiser")))]
+mod deepfilter_plugin;
 mod omlsa;
 mod params;
 mod rnnoise;
@@ -40,6 +42,10 @@ mod spectral_subtraction;
 
 #[cfg(feature = "deepfilternet-denoiser")]
 use self::deepfilter::DeepFilterBackend;
+#[cfg(all(feature = "deepfilternet-plugin", not(feature = "deepfilternet-denoiser")))]
+pub use self::deepfilter_plugin::{is_deepfilter_plugin_loaded, register_deepfilter_plugin_path};
+#[cfg(all(feature = "deepfilternet-plugin", not(feature = "deepfilternet-denoiser")))]
+use self::deepfilter_plugin::DeepFilterPluginBackend;
 use self::omlsa::OmlsaBackend;
 pub use self::params::{algorithm_param_specs, DenoiserParamSpec, DenoiserParams};
 #[cfg(feature = "rnnoise-denoiser")]
@@ -98,7 +104,9 @@ impl NoiseSuppressionAlgorithm {
         match self {
             Self::None | Self::OmlsaImcra | Self::SpectralSubtraction => true,
             Self::Rnnoise => cfg!(feature = "rnnoise-denoiser"),
-            Self::DeepFilterNet => cfg!(feature = "deepfilternet-denoiser"),
+            Self::DeepFilterNet => {
+                cfg!(any(feature = "deepfilternet-denoiser", feature = "deepfilternet-plugin"))
+            }
         }
     }
 
@@ -301,7 +309,17 @@ fn make_deepfilter_backend(params: &DenoiserParams) -> Box<dyn DenoiserBackend> 
     Box::new(DeepFilterBackend::new(params))
 }
 
-#[cfg(not(feature = "deepfilternet-denoiser"))]
+#[cfg(all(feature = "deepfilternet-plugin", not(feature = "deepfilternet-denoiser")))]
+fn make_deepfilter_backend(params: &DenoiserParams) -> Box<dyn DenoiserBackend> {
+    if let Some(backend) = DeepFilterPluginBackend::try_new(params) {
+        Box::new(backend)
+    } else {
+        tracing::info!("DeepFilterNet plugin not installed/loaded; falling back to RNNoise");
+        make_rnnoise_backend(params)
+    }
+}
+
+#[cfg(not(any(feature = "deepfilternet-denoiser", feature = "deepfilternet-plugin")))]
 fn make_deepfilter_backend(params: &DenoiserParams) -> Box<dyn DenoiserBackend> {
     // Without the cargo feature the DNN backend is not linked in -
     // fall back to RNNoise (also a learned denoiser).
@@ -385,7 +403,10 @@ mod tests {
 
     #[test]
     fn deepfilternet_availability_tracks_cargo_feature() {
-        let expected = cfg!(feature = "deepfilternet-denoiser");
+        let expected = cfg!(any(
+            feature = "deepfilternet-denoiser",
+            feature = "deepfilternet-plugin"
+        ));
         assert_eq!(
             NoiseSuppressionAlgorithm::DeepFilterNet.is_available(),
             expected,

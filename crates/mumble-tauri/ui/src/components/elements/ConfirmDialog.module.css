@@ -99,3 +99,49 @@
   background: var(--color-danger);
   opacity: 0.9;
 }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal, 1200);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.48);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+
+.progressWrap {
+  margin: 0 0 16px;
+}
+
+.progressBar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-glass-hover);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-accent);
+  transition: width 0.16s ease-out;
+}
+
+.progressMeta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.errorText {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--color-danger);
+  line-height: 1.45;
+}

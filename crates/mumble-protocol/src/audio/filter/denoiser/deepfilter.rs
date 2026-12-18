@@ -2,7 +2,7 @@
 //! cargo feature.  Delegates to the standalone
 //! [`fancy_denoiser_deepfilter`] crate.
 
-use fancy_denoiser_deepfilter::{DeepFilterConfig, DeepFilterDenoiser};
+use fancy_deepfilter::{DeepFilterConfig, DeepFilterDenoiser};
 
 use super::params::{algorithm_param_specs, read_param, DenoiserParams};
 use super::{DenoiserBackend, NoiseSuppressionAlgorithm};

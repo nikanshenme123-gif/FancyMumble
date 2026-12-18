@@ -5,6 +5,10 @@ edition = "2021"
 description = "DeepFilterNet3 (Schroeter et al., 2023) noise suppression backend"
 license = "MIT OR Apache-2.0"
 
+[lib]
+name = "fancy_deepfilter"
+crate-type = ["cdylib", "rlib"]
+
 [dependencies]
 # DeepFilterNet inference via the official `deep_filter` crate
 # (Rikorose/DeepFilterNet, MIT OR Apache-2.0).  The inference module
@@ -25,5 +29,8 @@ tract-hir = "=0.21.0"
 ndarray = "=0.15.6"
 anyhow = "1"
 
-[lints]
-workspace = true
+[profile.release]
+lto = "thin"
+opt-level = 3
+strip = "symbols"
+panic = "abort"

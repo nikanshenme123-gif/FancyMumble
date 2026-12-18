@@ -73,8 +73,10 @@ opus-codec = ["opus"]
 # Adds ~130 KiB of code + a small embedded model (~85 KiB).
 rnnoise-denoiser = ["nnnoiseless"]
 # DeepFilterNet deep-learning denoiser (SOTA, ~+0.4 PESQ vs. RNNoise).
-# Adds ~5 MiB of embedded ONNX model + tract-onnx runtime.
+# Static mode embeds ONNX weights + tract-onnx; plugin mode loads them
+# on demand from an external dynamic library.
 deepfilternet-denoiser = ["fancy-denoiser-deepfilter"]
+deepfilternet-plugin = ["libloading"]
 aec = ["aec3", "ringbuf"]
 persistent-chat = [
     "chacha20poly1305",

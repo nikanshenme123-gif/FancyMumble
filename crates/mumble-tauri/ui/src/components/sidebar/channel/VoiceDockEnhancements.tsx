@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useAppStore } from "../../../store";
+import { ensureDeepFilterInstalled } from "../../elements/DeepFilterDownloadDialog";
 import {
   getPreferences,
   saveAudioSettings,
@@ -375,13 +376,21 @@ export function VoiceQuickAudioPopover({
                 type="button"
                 className={`${styles.segBtn} ${active ? styles.segBtnActive : ""}`}
                 disabled={!settings}
-                onClick={() =>
-                  void applyPatch({
-                    denoiser_algorithm: opt.id,
-                    noise_suppression: opt.id !== "none",
-                    denoiser_params: {},
-                  })
-                }
+                onClick={() => {
+                  const apply = () =>
+                    void applyPatch({
+                      denoiser_algorithm: opt.id,
+                      noise_suppression: opt.id !== "none",
+                      denoiser_params: {},
+                    });
+                  if (opt.id === "deepfilternet") {
+                    void ensureDeepFilterInstalled().then((ok) => {
+                      if (ok) apply();
+                    });
+                    return;
+                  }
+                  apply();
+                }}
               >
                 {opt.label}
               </button>

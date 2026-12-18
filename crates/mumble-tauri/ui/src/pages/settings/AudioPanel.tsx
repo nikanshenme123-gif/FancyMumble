@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useTranslation } from "react-i18next";
+import { ensureDeepFilterInstalled } from "../../components/elements/DeepFilterDownloadDialog";
 import type {
   AudioDevice,
   AudioSettings,
@@ -571,7 +572,15 @@ export function AudioPanel({
           name="denoiser_algorithm"
           options={denoiserOptions.filter((o) => availableAlgorithms.includes(o.value))}
           value={settings.denoiser_algorithm}
-          onChange={(denoiser_algorithm) => onChange({ denoiser_algorithm })}
+          onChange={(denoiser_algorithm) => {
+            if (denoiser_algorithm === "deepfilternet") {
+              void ensureDeepFilterInstalled().then((ok) => {
+                if (ok) onChange({ denoiser_algorithm });
+              });
+              return;
+            }
+            onChange({ denoiser_algorithm });
+          }}
         />
         {isExpert && (
           <DenoiserAdvancedControls

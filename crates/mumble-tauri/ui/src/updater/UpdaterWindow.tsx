@@ -21,6 +21,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { WindowCloseIcon } from "../icons";
 import BrandLogo from "../components/elements/BrandLogo";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
+import { formatBytes, formatSpeed, SpeedTracker } from "../utils/downloadSpeed";
 import {
   isAutoInstall,
   isCheckingOnStartup,
@@ -40,12 +41,6 @@ enum Phase {
   Error = "error",
 }
 
-function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export default function UpdaterWindow() {
   const autoInstall = useMemo(() => isAutoInstall(), []);
   const checkingOnStartup = useMemo(() => isCheckingOnStartup(), []);
@@ -55,22 +50,28 @@ export default function UpdaterWindow() {
   );
   const [downloaded, setDownloaded] = useState(0);
   const [total, setTotal] = useState<number | null>(null);
+  const [speedBps, setSpeedBps] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [checkTimedOut, setCheckTimedOut] = useState(false);
   const unlistenRef = useRef<(() => void) | null>(null);
   const autoStartedRef = useRef(false);
+  const speedTrackerRef = useRef(new SpeedTracker());
   const [skipVersion, setSkipVersion] = useState(false);
   const { t } = useTranslation("common");
 
   const handleProgress = useCallback((event: ProgressEvent) => {
     if (event.kind === "started") {
+      speedTrackerRef.current.reset();
       setPhase(Phase.Downloading);
       setTotal(event.total);
       setDownloaded(0);
+      setSpeedBps(0);
     } else if (event.kind === "chunk") {
       setDownloaded(event.downloaded);
       if (event.total != null) setTotal(event.total);
+      setSpeedBps(speedTrackerRef.current.sample(event.downloaded));
     } else if (event.kind === "finished") {
+      setSpeedBps(0);
       setPhase(Phase.Installing);
     }
   }, []);
@@ -376,8 +377,12 @@ export default function UpdaterWindow() {
             </div>
             <div className={styles.progressLabel}>
               <span>{progressText}</span>
-              {phase === Phase.Downloading && total != null && (
-                <span>{formatBytes(downloaded)} / {formatBytes(total)}</span>
+              {phase === Phase.Downloading && (
+                <span>
+                  {speedBps > 0 ? `${formatSpeed(speedBps)} · ` : ""}
+                  {formatBytes(downloaded)}
+                  {total != null ? ` / ${formatBytes(total)}` : ""}
+                </span>
               )}
             </div>
           </div>

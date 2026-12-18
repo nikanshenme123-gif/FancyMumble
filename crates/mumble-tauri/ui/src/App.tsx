@@ -27,6 +27,7 @@ import { DEFAULT_NOTIFICATION_SOUNDS } from "./pages/settings/NotificationsPanel
 import type { NotificationSoundSettings, AudioSettings } from "./types";
 import TitleBar from "./components/layout/TitleBar";
 import CloseConfirmModal from "./components/elements/CloseConfirmModal";
+import DeepFilterDownloadDialog from "./components/elements/DeepFilterDownloadDialog";
 import ConnectPage from "./pages/ConnectPage";
 import LoadingSplash from "./components/elements/LoadingSplash";
 import { isUpdaterWindow } from "./updater";
@@ -473,6 +474,7 @@ function MainApp() {
         <WelcomeMessageModal />
       </Suspense>
       <CloseConfirmModal />
+      <DeepFilterDownloadDialog />
     </div>
   );
 }

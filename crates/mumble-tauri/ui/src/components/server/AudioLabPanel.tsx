@@ -5,6 +5,7 @@ import { ActivityIcon, CloseIcon, MicIcon, PlayIcon } from "../../icons";
 import { useAppStore } from "../../store";
 import { saveAudioSettings } from "../../preferencesStorage";
 import { AUDIO_SETTINGS_CHANGED_EVENT } from "../../utils/audioActivation";
+import { ensureDeepFilterInstalled } from "../elements/DeepFilterDownloadDialog";
 import type { AudioSettings, CryptoStats, NoiseSuppressionAlgorithm } from "../../types";
 import styles from "./AudioLabPanel.module.css";
 
@@ -171,6 +172,10 @@ export default function AudioLabPanel({ onClose }: AudioLabPanelProps) {
   const applyPreset = useCallback(
     async (preset: StudioPreset) => {
       if (!settings) return;
+      if (preset.algorithm === "deepfilternet") {
+        const ok = await ensureDeepFilterInstalled();
+        if (!ok) return;
+      }
       if (thresholdTimerRef.current !== null) {
         clearTimeout(thresholdTimerRef.current);
         thresholdTimerRef.current = null;

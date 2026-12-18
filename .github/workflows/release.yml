@@ -109,6 +109,7 @@ jobs:
           workspaces: |
             .
             crates/signal-bridge
+            crates/fancy-denoiser-deepfilter
 
       - name: Install Node.js
         uses: actions/setup-node@v6
@@ -136,6 +137,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           TAURI_CONFIG: '{"bundle":{"resources":["signal-bridge/*.dll"]}}'
         run: cargo tauri build --bundles nsis
+
+      - name: Build DeepFilterNet3 plugin (Windows)
+        working-directory: crates/fancy-denoiser-deepfilter
+        run: cargo build --release
 
       - name: Show sccache stats
         if: always()
@@ -236,6 +241,27 @@ jobs:
           Write-Host "Generated latest.json:"
           Write-Host $json
 
+          $dfDll = Get-Item "crates/fancy-denoiser-deepfilter/target/release/fancy_deepfilter.dll"
+          $dfToml = Get-Content "crates/fancy-denoiser-deepfilter/Cargo.toml" -Raw
+          $dfVerMatch = [regex]::Match($dfToml, '(?m)^version\s*=\s*"([^"]+)"')
+          $dfVersion = if ($dfVerMatch.Success) { $dfVerMatch.Groups[1].Value } else { "0.1.0" }
+          $dfSha = (Get-FileHash -Algorithm SHA256 -Path $dfDll.FullName).Hash.ToLowerInvariant()
+          $ghBase = "https://github.com/nikanshenme123-gif/FancyMumble/releases/download/$tag"
+          $dfManifest = [ordered]@{
+            version       = $dfVersion
+            sha256        = $dfSha
+            size          = $dfDll.Length
+            url           = "$mirrorBase/$($dfDll.Name)"
+            fallback_urls = @(
+              "https://ghfast.top/$ghBase/$($dfDll.Name)",
+              "$ghBase/$($dfDll.Name)"
+            )
+          }
+          $dfJson = $dfManifest | ConvertTo-Json -Depth 5
+          [System.IO.File]::WriteAllText("$PWD/deepfilter-manifest.json", $dfJson, [System.Text.UTF8Encoding]::new($false))
+          Write-Host "Generated deepfilter-manifest.json:"
+          Write-Host $dfJson
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -248,3 +274,5 @@ jobs:
             target/release/bundle/nsis/*-setup.exe
             target/release/bundle/nsis/*-setup.exe.sig
             latest.json
+            crates/fancy-denoiser-deepfilter/target/release/fancy_deepfilter.dll
+            deepfilter-manifest.json

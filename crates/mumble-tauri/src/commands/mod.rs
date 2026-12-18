@@ -9,6 +9,7 @@ pub(crate) mod audio;
 pub(crate) mod certificates;
 pub(crate) mod channels;
 pub(crate) mod connection;
+pub(crate) mod deepfilter_plugin;
 pub(crate) mod dm;
 pub(crate) mod draw_overlay;
 pub(crate) mod files;

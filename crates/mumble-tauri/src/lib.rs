@@ -401,6 +401,7 @@ pub fn run() {
         .manage(AppState::new())
         .setup(move |app| {
             init_app_state(app);
+            commands::deepfilter_plugin::try_load_installed_plugin(app.handle());
             platform::setup(app.handle().clone());
             setup_deep_link_handler(app.handle().clone());
             #[cfg(not(target_os = "android"))]
@@ -816,6 +817,8 @@ macro_rules! all_command_handlers {
             commands::audio::get_audio_settings,
             commands::audio::get_denoiser_param_specs,
             commands::audio::get_available_denoiser_algorithms,
+            commands::deepfilter_plugin::deepfilter_plugin_status,
+            commands::deepfilter_plugin::deepfilter_plugin_install,
             commands::audio::set_audio_settings,
             commands::audio::set_audio_backend,
             commands::audio::get_audio_backend,

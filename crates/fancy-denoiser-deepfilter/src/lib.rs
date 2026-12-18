@@ -13,7 +13,9 @@
 //! - Upstream crate: [`deep_filter`](https://crates.io/crates/deep_filter)
 //!   (MIT OR Apache-2.0).
 
-#![cfg_attr(not(test), forbid(unsafe_code))]
+#![cfg_attr(not(test), deny(unsafe_code))]
+
+pub mod ffi;
 
 // The tract-* crates are listed as direct dependencies solely to pin
 // their versions (see `Cargo.toml`) so they match what `deep_filter`
