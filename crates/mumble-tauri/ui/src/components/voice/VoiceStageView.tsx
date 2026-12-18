@@ -1,11 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ActivityIcon,
+  GripVerticalIcon,
   HeadphonesIcon,
   HeadphonesOffIcon,
   InfoIcon,
+  LockIcon,
   MenuIcon,
   MessageIcon,
   MicIcon,
@@ -71,7 +73,45 @@ export default function VoiceStageView({
   const joinChannel = useAppStore((s) => s.joinChannel);
   const selectUser = useAppStore((s) => s.selectUser);
   const setUserVolume = useAppStore((s) => s.setUserVolume);
-  const { enabled: overlayEnabled, toggle: toggleOverlay } = useVoiceOverlayToggle();
+  const {
+    enabled: overlayEnabled,
+    toggle: toggleOverlay,
+    locked: overlayLocked,
+    toggleLocked: toggleOverlayLocked,
+    onlySpeaking: overlayOnlySpeaking,
+    toggleOnlySpeaking: toggleOverlayOnlySpeaking,
+    opacity: overlayOpacity,
+    setOpacity: setOverlayOpacity,
+    resetPosition: resetOverlayPosition,
+  } = useVoiceOverlayToggle();
+
+  const [overlayMenuOpen, setOverlayMenuOpen] = useState(false);
+  const overlayControlRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!overlayEnabled) setOverlayMenuOpen(false);
+  }, [overlayEnabled]);
+
+  useEffect(() => {
+    if (!overlayMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        overlayControlRef.current &&
+        !overlayControlRef.current.contains(e.target as Node)
+      ) {
+        setOverlayMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOverlayMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [overlayMenuOpen]);
 
   const viewedChannelId = selectedChannel ?? currentChannel;
   const viewedChannel = useMemo(
@@ -101,13 +141,6 @@ export default function VoiceStageView({
   const isVoiceJoined = voiceState !== "inactive";
   const isMicMuted = voiceState !== "active";
   const isDeafened = voiceState === "inactive";
-
-  const gridVariantClass =
-    members.length <= 1
-      ? styles.gridSingle
-      : members.length <= 4
-        ? styles.gridCouple
-        : styles.gridMany;
 
   const isViewingDifferentChannel =
     viewedChannelId !== null && currentChannel !== null && viewedChannelId !== currentChannel;
@@ -151,15 +184,86 @@ export default function VoiceStageView({
 
         <div className={styles.headerActions}>
           {!isMobile && (
-            <button
-              type="button"
-              className={`${styles.headerPillBtn} ${overlayEnabled ? styles.headerPillActive : ""}`}
-              onClick={toggleOverlay}
-              title="开启/关闭游戏内语音悬浮窗"
-            >
-              <OverlayIcon width={14} height={14} />
-              <span>{overlayEnabled ? "悬浮窗已开" : "开黑悬浮窗"}</span>
-            </button>
+            <div ref={overlayControlRef} className={styles.overlayControlWrap}>
+              <button
+                type="button"
+                className={`${styles.headerPillBtn} ${overlayEnabled ? styles.headerPillActive : ""}`}
+                onClick={toggleOverlay}
+                title="开启/关闭游戏内语音悬浮窗"
+              >
+                <OverlayIcon width={14} height={14} />
+                <span>{overlayEnabled ? "悬浮窗已开" : "开黑悬浮窗"}</span>
+              </button>
+
+              {overlayEnabled && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="voice-stage-overlay-lock"
+                    className={`${styles.headerPillBtn} ${!overlayLocked ? styles.headerPillWarn : ""}`}
+                    onClick={toggleOverlayLocked}
+                    title={overlayLocked ? "解锁悬浮窗并拖动位置" : "锁定悬浮窗并恢复鼠标穿透"}
+                  >
+                    {overlayLocked ? <GripVerticalIcon width={13} height={13} /> : <LockIcon width={13} height={13} />}
+                    <span>{overlayLocked ? "拖动位置" : "锁定穿透"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="voice-stage-overlay-more"
+                    className={`${styles.headerIconBtn} ${overlayMenuOpen ? styles.headerPillActive : ""}`}
+                    onClick={() => setOverlayMenuOpen((v) => !v)}
+                    title="悬浮窗外观调节"
+                    aria-label="悬浮窗外观调节"
+                    aria-expanded={overlayMenuOpen}
+                  >
+                    <SettingsIcon width={14} height={14} />
+                  </button>
+                </>
+              )}
+
+              {overlayEnabled && overlayMenuOpen && (
+                <div className={styles.overlayPopover} role="dialog" aria-label="悬浮窗快捷调节">
+                  <div className={styles.overlayPopRow}>
+                    <span className={styles.overlayPopLabel}>仅显示说话者</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={overlayOnlySpeaking}
+                      className={`${styles.miniSwitch} ${overlayOnlySpeaking ? styles.miniSwitchOn : ""}`}
+                      onClick={toggleOverlayOnlySpeaking}
+                    >
+                      <span className={styles.miniSwitchThumb} />
+                    </button>
+                  </div>
+                  <div className={styles.overlayPopCol}>
+                    <div className={styles.overlayPopRow}>
+                      <span className={styles.overlayPopLabel}>背景透明度</span>
+                      <span className={styles.overlayPopVal}>{Math.round(overlayOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={24}
+                      max={92}
+                      step={2}
+                      value={Math.round(overlayOpacity * 100)}
+                      onChange={(e) => setOverlayOpacity(Number(e.target.value) / 100)}
+                      className={styles.volumeSlider}
+                      aria-label="悬浮窗透明度"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className={styles.overlayResetBtn}
+                    onClick={() => {
+                      resetOverlayPosition();
+                      setOverlayMenuOpen(false);
+                    }}
+                  >
+                    重置到默认边缘位置
+                  </button>
+                </div>
+              )}
+            </div>
           )}
           {onChannelInfoToggle && (
             <button
@@ -218,36 +322,75 @@ export default function VoiceStageView({
             </p>
           </div>
         ) : (
-          <div className={`${styles.tileGrid} ${gridVariantClass}`}>
-            {members.map((user) => {
-              const isSelf = user.session === ownSession;
-              const isTalking = talkingSessions.has(user.session);
-              const vol = lookupUserVolume(userVolumes, user, serverKey);
-              const volKey = getUserVolumeKey(user, serverKey);
-              const aliases = getUserVolumeCandidateKeys(user, serverKey);
-              return (
-                <ParticipantTile
-                  key={user.session}
-                  user={user}
-                  isSelf={isSelf}
-                  isTalking={isTalking}
-                  volumePct={vol}
-                  onSelectProfile={() => selectUser(user.session)}
-                  onVolumeChange={
-                    !isSelf
-                      ? (nextVol) => {
-                          if (volKey) {
-                            setUserVolume(volKey, nextVol, aliases);
+          <div className={styles.spatialStage}>
+            {(() => {
+              const speakers = members.filter((m) => talkingSessions.has(m.session));
+              const listeners = members.filter((m) => !talkingSessions.has(m.session));
+
+              const renderMember = (user: UserEntry, variant: "speaker" | "listener") => {
+                const isSelf = user.session === ownSession;
+                const isTalking = talkingSessions.has(user.session);
+                const vol = lookupUserVolume(userVolumes, user, serverKey);
+                const volKey = getUserVolumeKey(user, serverKey);
+                const aliases = getUserVolumeCandidateKeys(user, serverKey);
+                return (
+                  <ParticipantTile
+                    key={user.session}
+                    user={user}
+                    variant={variant}
+                    isSelf={isSelf}
+                    isTalking={isTalking}
+                    volumePct={vol}
+                    onSelectProfile={() => selectUser(user.session)}
+                    onVolumeChange={
+                      !isSelf
+                        ? (nextVol) => {
+                            if (volKey) {
+                              setUserVolume(volKey, nextVol, aliases);
+                            }
+                            invoke("set_user_volume", { session: user.session, volume: nextVol / 100 }).catch(
+                              (err: unknown) => console.error("set_user_volume failed:", err),
+                            );
                           }
-                          invoke("set_user_volume", { session: user.session, volume: nextVol / 100 }).catch(
-                            (err: unknown) => console.error("set_user_volume failed:", err),
-                          );
-                        }
-                      : undefined
-                  }
-                />
+                        : undefined
+                    }
+                  />
+                );
+              };
+
+              return (
+                <>
+                  <section className={styles.spotlightSection} aria-label="正在说话">
+                    <span className={styles.spotlightLabel}>
+                      {speakers.length > 0 ? `正在说话 · ${speakers.length}` : "当前安静"}
+                    </span>
+                    <div className={styles.spotlightRow}>
+                      {speakers.length > 0 ? (
+                        speakers.map((u) => renderMember(u, "speaker"))
+                      ) : (
+                        <div className={styles.quietPill}>暂无成员发言</div>
+                      )}
+                    </div>
+                  </section>
+
+                  {listeners.length > 0 && (
+                    <>
+                      <div className={styles.sectionDivider} aria-hidden="true">
+                        <span className={styles.sectionDividerLine} />
+                        <span className={styles.sectionDividerText}>
+                          频道内其他成员 · {listeners.length}
+                        </span>
+                        <span className={styles.sectionDividerLine} />
+                      </div>
+
+                      <section className={styles.listenerCloud} aria-label="频道内其他成员">
+                        {listeners.map((u) => renderMember(u, "listener"))}
+                      </section>
+                    </>
+                  )}
+                </>
               );
-            })}
+            })()}
           </div>
         )}
       </div>
@@ -339,6 +482,7 @@ export default function VoiceStageView({
 
 interface ParticipantTileProps {
   readonly user: UserEntry;
+  readonly variant: "speaker" | "listener";
   readonly isSelf: boolean;
   readonly isTalking: boolean;
   readonly volumePct: number;
@@ -348,6 +492,7 @@ interface ParticipantTileProps {
 
 function ParticipantTile({
   user,
+  variant,
   isSelf,
   isTalking,
   volumePct,
@@ -358,39 +503,115 @@ function ParticipantTile({
   const muted = user.self_mute || user.mute || user.suppress;
   const deafened = user.self_deaf || user.deaf;
 
+  if (variant === "speaker") {
+    return (
+      <article
+        className={styles.speakerCard}
+        data-testid={`voice-tile-${user.session}`}
+        data-talking="true"
+      >
+        <button
+          type="button"
+          className={styles.avatarBtn}
+          onClick={onSelectProfile}
+          aria-label={`查看 ${user.name} 资料`}
+        >
+          <div className={styles.speakerAvatarRing}>
+            {avatarUrl ? (
+              <img src={avatarUrl} alt={user.name} className={styles.avatarImg} />
+            ) : (
+              <div className={styles.speakerAvatarFallback} style={{ background: colorFor(user.name) }}>
+                {user.name.charAt(0).toUpperCase()}
+              </div>
+            )}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={styles.speakerNameRow}
+          onClick={onSelectProfile}
+        >
+          <span className={styles.nameText}>{user.name}</span>
+          {isSelf && <span className={styles.selfChip}>我</span>}
+          <span className={styles.eqBars} aria-label="说话中">
+            <span />
+            <span />
+            <span />
+            <span />
+          </span>
+        </button>
+
+        {onVolumeChange && (
+          <div className={styles.volumePopover}>
+            {volumePct === 0 ? <VolumeOffIcon width={12} height={12} /> : <VolumeIcon width={12} height={12} />}
+            <input
+              type="range"
+              min={0}
+              max={200}
+              step={5}
+              value={volumePct}
+              onChange={(e) => onVolumeChange(Number(e.target.value))}
+              className={styles.volumeSlider}
+              aria-label={`${user.name} 音量`}
+            />
+            <span className={styles.volumePct}>{volumePct}%</span>
+          </div>
+        )}
+      </article>
+    );
+  }
+
   return (
     <article
-      className={`${styles.tile} ${isTalking ? styles.tileTalking : ""} ${muted ? styles.tileMuted : ""}`}
+      className={`${styles.listenerPill} ${muted || deafened ? styles.tileMuted : ""}`}
       data-testid={`voice-tile-${user.session}`}
       data-talking={isTalking ? "true" : "false"}
     >
-      {isTalking && (
-        <span className={styles.speakingBadge}>
-          <VolumeIcon width={12} height={12} />
-          说话中
-        </span>
-      )}
-
       <button
         type="button"
         className={styles.avatarBtn}
         onClick={onSelectProfile}
         aria-label={`查看 ${user.name} 资料`}
       >
-        <div className={styles.avatarRing}>
+        <div className={styles.pillAvatar}>
           {avatarUrl ? (
             <img src={avatarUrl} alt={user.name} className={styles.avatarImg} />
           ) : (
-            <div className={styles.avatarFallback} style={{ background: colorFor(user.name) }}>
+            <div className={styles.pillAvatarFallback} style={{ background: colorFor(user.name) }}>
               {user.name.charAt(0).toUpperCase()}
             </div>
           )}
         </div>
       </button>
 
+      <button
+        type="button"
+        className={styles.pillNameBtn}
+        onClick={onSelectProfile}
+      >
+        <span className={styles.nameText}>{user.name}</span>
+        {isSelf && <span className={styles.selfChip}>我</span>}
+      </button>
+
+      {(muted || deafened) && (
+        <span className={styles.statusIcons}>
+          {muted && (
+            <span className={styles.stateIconDanger} title="已静音">
+              <MicOffIcon width={12} height={12} />
+            </span>
+          )}
+          {deafened && (
+            <span className={styles.stateIconDanger} title="已拒听">
+              <HeadphonesOffIcon width={12} height={12} />
+            </span>
+          )}
+        </span>
+      )}
+
       {onVolumeChange && (
-        <div className={styles.volumeRow}>
-          {volumePct === 0 ? <VolumeOffIcon width={13} height={13} /> : <VolumeIcon width={13} height={13} />}
+        <div className={styles.volumePopover}>
+          {volumePct === 0 ? <VolumeOffIcon width={12} height={12} /> : <VolumeIcon width={12} height={12} />}
           <input
             type="range"
             min={0}
@@ -404,27 +625,6 @@ function ParticipantTile({
           <span className={styles.volumePct}>{volumePct}%</span>
         </div>
       )}
-
-      <div className={styles.nameTag}>
-        <span className={styles.namePill}>
-          <span>{user.name}</span>
-          {isSelf && <span className={styles.selfChip}>我</span>}
-        </span>
-        {(muted || deafened) && (
-          <span className={styles.statusIcons}>
-            {muted && (
-              <span className={styles.stateIconDanger} title="已静音">
-                <MicOffIcon width={13} height={13} />
-              </span>
-            )}
-            {deafened && (
-              <span className={styles.stateIconDanger} title="已拒听">
-                <HeadphonesOffIcon width={13} height={13} />
-              </span>
-            )}
-          </span>
-        )}
-      </div>
     </article>
   );
 }

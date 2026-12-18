@@ -1,16 +1,14 @@
-﻿import { useState, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { completeSetup } from "../preferencesStorage";
 import BrandLogo from "../components/elements/BrandLogo";
-import type { UserMode } from "../types";
 import styles from "./WelcomePage.module.css";
 
 export default function WelcomePage({ onComplete }: Readonly<{ onComplete?: () => void }>) {
   const { t } = useTranslation("server");
   const navigate = useNavigate();
-  const [mode, setMode] = useState<UserMode>("normal");
   const [username, setUsername] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -19,7 +17,7 @@ export default function WelcomePage({ onComplete }: Readonly<{ onComplete?: () =
       e.preventDefault();
       if (!username.trim()) return;
       setSaving(true);
-      await completeSetup(mode, username.trim());
+      await completeSetup("normal", username.trim());
       // Generate a default certificate for TLS client auth.
       try {
         await invoke("generate_certificate", { label: "default" });
@@ -29,7 +27,7 @@ export default function WelcomePage({ onComplete }: Readonly<{ onComplete?: () =
       onComplete?.();
       navigate("/", { replace: true });
     },
-    [mode, username, navigate, onComplete],
+    [username, navigate, onComplete],
   );
 
   return (
@@ -60,31 +58,6 @@ export default function WelcomePage({ onComplete }: Readonly<{ onComplete?: () =
               autoCapitalize="off"
               spellCheck={false}
             />
-          </div>
-
-          {/* Mode selection */}
-          <div className={styles.field}>
-            <span className={styles.label}>{t("interface")}</span>
-            <div className={styles.modeToggle} role="radiogroup">
-              <button
-                type="button"
-                className={`${styles.modeOption} ${mode === "normal" ? styles.modeActive : ""}`}
-                onClick={() => setMode("normal")}
-                aria-pressed={mode === "normal"}
-              >
-                <span className={styles.modeTitle}>{t("mode.simple")}</span>
-                <span className={styles.modeHint}>{t("mode.simpleHint")}</span>
-              </button>
-              <button
-                type="button"
-                className={`${styles.modeOption} ${mode === "expert" ? styles.modeActive : ""}`}
-                onClick={() => setMode("expert")}
-                aria-pressed={mode === "expert"}
-              >
-                <span className={styles.modeTitle}>{t("mode.advanced")}</span>
-                <span className={styles.modeHint}>{t("mode.advancedHint")}</span>
-              </button>
-            </div>
           </div>
 
           <button

@@ -84,18 +84,39 @@ body {
   background: var(--color-scrollbar-hover);
 }
 
-/* --- Input Reset ------------------------------------------------ */
+/* --- Input Reset & Accessibility -------------------------------- */
 
 input,
 textarea,
+select,
 button {
   font-family: inherit;
   font-size: inherit;
+  touch-action: manipulation;
 }
 
 a {
   color: var(--color-accent);
   text-decoration: none;
+  touch-action: manipulation;
+}
+
+/* Global keyboard focus ring (visible on keyboard nav, clean on pointer click) */
+:is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Global reduced-motion baseline */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* --- Spoiler tags ------------------------------------------------ */

@@ -2,12 +2,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: var(--titlebar-height, 36px);
-  padding: 0 6px 0 12px;
+  height: var(--titlebar-height, 38px);
+  padding: 0 6px 0 14px;
   background: var(--color-surface-titlebar);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--color-glass-border);
   position: relative;
-  z-index: 9999;
+  z-index: var(--z-titlebar, 9999);
   user-select: none;
   flex-shrink: 0;
 }
@@ -42,7 +44,7 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--color-text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .version {
@@ -70,7 +72,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
   border-radius: 0;
 }
 
@@ -85,12 +89,12 @@
 
 .closeBtn:hover {
   background: var(--color-danger);
-  color: #ffffff;
+  color: var(--color-text-on-accent);
 }
 
 .closeBtn:active {
-  background: #dc2626;
-  color: #ffffff;
+  background: var(--color-danger-muted);
+  color: var(--color-text-on-accent);
 }
 
 /* Windows-specific adjustments */

@@ -53,7 +53,7 @@ export default function TitleBar() {
     }
     try {
       const prefs = await getPreferences();
-      const action = prefs.closeAction ?? "tray";
+      const action = prefs.closeAction ?? "ask";
       if (action === "tray" || action === "quit") {
         await invoke("execute_close_action", { action });
         return;

@@ -203,7 +203,7 @@ export default function SettingsPage() {
   const [autoUpdateOnStartup, setAutoUpdateOnStartup] = useState(false);
   const [persistDms, setPersistDms] = useState(false);
   const [showDisconnectWarning, setShowDisconnectWarning] = useState(true);
-  const [closeAction, setCloseAction] = useState<CloseAction>("tray");
+  const [closeAction, setCloseAction] = useState<CloseAction>("ask");
   const [logLevel, setLogLevel] = useState<string>("info");
   const [logToFile, setLogToFile] = useState(false);
   const [terminalLogging, setTerminalLogging] = useState(false);
@@ -286,7 +286,7 @@ export default function SettingsPage() {
         setAutoUpdateOnStartup(prefs.autoUpdateOnStartup ?? false);
         setPersistDms(prefs.persistDms ?? false);
         setShowDisconnectWarning(prefs.showDisconnectWarning ?? true);
-        setCloseAction(prefs.closeAction ?? "tray");
+        setCloseAction(prefs.closeAction ?? "ask");
         setLogLevel(prefs.logLevel ?? (prefs.debugLogging ? "debug" : "info"));
         setLogToFile(prefs.logToFile ?? false);
         setTerminalLogging(prefs.terminalLogging ?? false);

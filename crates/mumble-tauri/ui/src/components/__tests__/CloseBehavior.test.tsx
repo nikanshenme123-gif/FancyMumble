@@ -169,15 +169,22 @@ describe("Close-to-tray behaviour", () => {
     expect(invokeMock).not.toHaveBeenCalled();
   });
 
-  it("defaults to minimizing to tray when closeAction is unset", async () => {
+  it("defaults to asking via confirmation modal when closeAction is unset", async () => {
     mockPrefs.closeAction = undefined;
+    const events: Event[] = [];
+    const listener = (e: Event) => events.push(e);
+    window.addEventListener(OPEN_CLOSE_CONFIRM_EVENT, listener);
+
     render(<TitleBar />);
     fireEvent.click(screen.getByLabelText("Close"));
 
     await waitFor(() => {
-      expect(invokeMock).toHaveBeenCalledWith("execute_close_action", { action: "tray" });
+      expect(events).toHaveLength(1);
     });
+    expect(invokeMock).not.toHaveBeenCalled();
     expect(windowCloseMock).not.toHaveBeenCalled();
+
+    window.removeEventListener(OPEN_CLOSE_CONFIRM_EVENT, listener);
   });
 
   it("uses native window minimize on main window without calling minimize_to_tray", async () => {

@@ -14,12 +14,14 @@
 
 .card {
   width: 100%;
-  max-width: 360px;
-  padding: 28px 24px;
+  max-width: 384px;
+  padding: 32px 28px;
   background: var(--color-bg-primary);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   border: 1px solid var(--color-glass-border);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-lg);
+  border-radius: 22px;
+  box-shadow: var(--shadow-lg), var(--surface-highlight);
 }
 
 /* --- Logo ------------------------------------------------------- */
@@ -36,7 +38,7 @@
 .title {
   font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 /* --- Form fields ------------------------------------------------ */
@@ -55,23 +57,27 @@
 
 .input {
   width: 100%;
-  padding: 12px 16px;
-  background: var(--color-glass);
+  padding: 10px 14px;
+  background: var(--color-bg-elevated);
   border: 1px solid var(--color-glass-border);
   border-radius: var(--radius-md);
   color: var(--color-text-primary);
-  font-size: 15px;
+  font-size: 14px;
   outline: none;
-  transition: border-color 0.2s, background 0.2s;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .input::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-text-placeholder);
 }
 
 .input:focus {
   border-color: var(--color-accent);
-  background: var(--color-glass-hover);
+  background: var(--color-bg-secondary);
+  box-shadow: 0 0 0 2px var(--color-accent-subtle);
 }
 
 .actionRow {
@@ -94,7 +100,7 @@
   padding: 4px 8px;
   border-radius: var(--radius-sm);
   white-space: nowrap;
-  transition: background 0.15s;
+  transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .backLink:hover {
@@ -113,7 +119,9 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s, transform 0.1s;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -131,52 +139,4 @@
 .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-/* --- Mode toggle ------------------------------------------------ */
-
-.modeToggle {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
-  background: rgba(0, 0, 0, 0.18);
-  border-radius: var(--radius-md);
-  padding: 3px;
-}
-
-.modeOption {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 10px 8px;
-  background: transparent;
-  border: none;
-  border-radius: calc(var(--radius-md) - 2px);
-  cursor: pointer;
-  transition: background 0.18s, box-shadow 0.18s;
-  color: var(--color-text-secondary);
-  line-height: 1;
-}
-
-.modeOption:hover:not(.modeActive) {
-  background: var(--color-glass-subtle);
-  color: var(--color-text-primary);
-}
-
-.modeActive {
-  background: var(--color-glass-active);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
-  color: var(--color-text-primary);
-}
-
-.modeTitle {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.modeHint {
-  font-size: 11px;
-  color: inherit;
-  opacity: 0.65;
 }

@@ -76,12 +76,6 @@ function buildPayload(cfg: OverlayConfig): VoiceOverlayPayload {
   const channel = s.channels.find((c) => c.id === s.currentChannel);
   const members = s.users
     .filter((u) => u.channel_id === s.currentChannel)
-    .sort((a, b) => {
-      if (a.session === s.ownSession) return -1;
-      if (b.session === s.ownSession) return 1;
-      return a.name.localeCompare(b.name);
-    })
-    .slice(0, 10)
     .map((u) => {
       const isSelf = u.session === s.ownSession;
       const muted = isSelf
@@ -98,7 +92,17 @@ function buildPayload(cfg: OverlayConfig): VoiceOverlayPayload {
         deafened,
         is_self: isSelf,
       };
-    });
+    })
+    .sort((a, b) => {
+      // Keep active speakers visible first so they are never clipped in compact/horizontal mode.
+      if (a.talking !== b.talking) return a.talking ? -1 : 1;
+      if (a.is_self !== b.is_self) return a.is_self ? -1 : 1;
+      const aQuiet = a.muted || a.deafened;
+      const bQuiet = b.muted || b.deafened;
+      if (aQuiet !== bQuiet) return aQuiet ? 1 : -1;
+      return a.name.localeCompare(b.name);
+    })
+    .slice(0, 24);
 
   return {
     channel_name: channel?.name ?? "",
@@ -320,12 +324,33 @@ export function useVoiceOverlaySync(): void {
   useEffect(() => {
     if (!isDesktopPlatform() || !cfg.enabled) return;
 
-    const pushUpdate = () => {
-      invoke("update_voice_overlay", { payload: buildPayload(cfgRef.current) }).catch(
-        () => {},
-      );
+    let lastPayloadJson = "";
+    let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastPushedAt = 0;
+
+    const flushUpdate = () => {
+      if (pendingTimer !== null) {
+        clearTimeout(pendingTimer);
+        pendingTimer = null;
+      }
+      const payload = buildPayload(cfgRef.current);
+      const serialized = JSON.stringify(payload);
+      if (serialized === lastPayloadJson) return;
+      lastPayloadJson = serialized;
+      lastPushedAt = Date.now();
+      invoke("update_voice_overlay", { payload }).catch(() => {});
     };
-    pushUpdate();
+
+    const scheduleUpdate = () => {
+      const elapsed = Date.now() - lastPushedAt;
+      if (elapsed >= 50) {
+        flushUpdate();
+      } else if (pendingTimer === null) {
+        pendingTimer = setTimeout(flushUpdate, 50 - elapsed);
+      }
+    };
+
+    flushUpdate();
 
     let lastStatus = useAppStore.getState().status;
     let lastUsers = useAppStore.getState().users;
@@ -335,7 +360,7 @@ export function useVoiceOverlaySync(): void {
     let lastOwnSession = useAppStore.getState().ownSession;
     let lastVoiceState = useAppStore.getState().voiceState;
 
-    return useAppStore.subscribe((state) => {
+    const unsubscribe = useAppStore.subscribe((state) => {
       if (
         state.status === lastStatus &&
         state.users === lastUsers &&
@@ -354,7 +379,12 @@ export function useVoiceOverlaySync(): void {
       lastTalking = state.talkingSessions;
       lastOwnSession = state.ownSession;
       lastVoiceState = state.voiceState;
-      pushUpdate();
+      scheduleUpdate();
     });
+
+    return () => {
+      if (pendingTimer !== null) clearTimeout(pendingTimer);
+      unsubscribe();
+    };
   }, [cfg.enabled, cfg.onlySpeaking, cfg.opacity, cfg.position, cfg.locked, cfg.layout, cfg.dockEdge]);
 }

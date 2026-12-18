@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Persistent storage for user preferences (app-wide settings)
  * using `@tauri-apps/plugin-store` (Tauri Store v2).
  */
@@ -46,7 +46,7 @@ const DEFAULTS: UserPreferences = {
   hideEmptyChannels: false,
   welcomeMessageDisplay: "once",
   showDisconnectWarning: true,
-  closeAction: "tray",
+  closeAction: "ask",
   voiceOverlayEnabled: false,
   voiceOverlayPosition: "left-center",
   voiceOverlayOnlySpeaking: false,

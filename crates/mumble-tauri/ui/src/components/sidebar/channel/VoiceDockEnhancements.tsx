@@ -95,23 +95,42 @@ export function VoicePingBadge({
   );
 }
 
-/** Shared hook for quick-toggling the desktop in-game voice overlay. */
+/** Shared hook for quick-toggling and configuring the desktop in-game voice overlay. */
 export function useVoiceOverlayToggle(): {
   enabled: boolean;
   toggle: () => void;
+  locked: boolean;
+  toggleLocked: () => void;
+  onlySpeaking: boolean;
+  toggleOnlySpeaking: () => void;
+  opacity: number;
+  setOpacity: (next: number) => void;
+  resetPosition: () => void;
 } {
   const [enabled, setEnabled] = useState(false);
+  const [locked, setLocked] = useState(true);
+  const [onlySpeaking, setOnlySpeaking] = useState(false);
+  const [opacity, setOpacityState] = useState(0.52);
 
   useEffect(() => {
     if (!isDesktopPlatform()) return;
     getPreferences()
-      .then((prefs) => setEnabled(prefs.voiceOverlayEnabled ?? false))
+      .then((prefs) => {
+        setEnabled(prefs.voiceOverlayEnabled ?? false);
+        setLocked(prefs.voiceOverlayLocked ?? true);
+        setOnlySpeaking(prefs.voiceOverlayOnlySpeaking ?? false);
+        setOpacityState(prefs.voiceOverlayOpacity ?? 0.52);
+      })
       .catch(() => {});
     const onPrefsChanged = (e: Event) => {
       const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
-      if (detail?.voiceOverlayEnabled !== undefined) {
-        setEnabled(detail.voiceOverlayEnabled);
+      if (!detail) return;
+      if (detail.voiceOverlayEnabled !== undefined) setEnabled(detail.voiceOverlayEnabled);
+      if (detail.voiceOverlayLocked !== undefined) setLocked(detail.voiceOverlayLocked);
+      if (detail.voiceOverlayOnlySpeaking !== undefined) {
+        setOnlySpeaking(detail.voiceOverlayOnlySpeaking);
       }
+      if (detail.voiceOverlayOpacity !== undefined) setOpacityState(detail.voiceOverlayOpacity);
     };
     window.addEventListener("preferences-changed", onPrefsChanged);
     return () => window.removeEventListener("preferences-changed", onPrefsChanged);
@@ -125,7 +144,49 @@ export function useVoiceOverlayToggle(): {
     });
   }, []);
 
-  return { enabled, toggle };
+  const toggleLocked = useCallback(() => {
+    setLocked((prev) => {
+      const next = !prev;
+      void updatePreferences({ voiceOverlayLocked: next });
+      return next;
+    });
+  }, []);
+
+  const toggleOnlySpeaking = useCallback(() => {
+    setOnlySpeaking((prev) => {
+      const next = !prev;
+      void updatePreferences({ voiceOverlayOnlySpeaking: next });
+      return next;
+    });
+  }, []);
+
+  const setOpacity = useCallback((next: number) => {
+    const clamped = Math.min(0.92, Math.max(0.24, next));
+    setOpacityState(clamped);
+    void updatePreferences({ voiceOverlayOpacity: clamped });
+  }, []);
+
+  const resetPosition = useCallback(() => {
+    void updatePreferences({
+      voiceOverlayPosition: "left-center",
+      voiceOverlayCustomX: null,
+      voiceOverlayCustomY: null,
+      voiceOverlayLayout: "vertical",
+      voiceOverlayDockEdge: "left",
+    });
+  }, []);
+
+  return {
+    enabled,
+    toggle,
+    locked,
+    toggleLocked,
+    onlySpeaking,
+    toggleOnlySpeaking,
+    opacity,
+    setOpacity,
+    resetPosition,
+  };
 }
 
 interface VoiceQuickAudioPopoverProps {

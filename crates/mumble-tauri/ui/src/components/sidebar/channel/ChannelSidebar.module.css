@@ -6,6 +6,8 @@
   flex-direction: column;
   align-self: stretch;
   background: var(--color-bg-primary);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   border-right: 1px solid var(--color-glass-border);
   flex-shrink: 0;
   min-height: 0;
@@ -18,8 +20,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 20px 16px 16px;
+  height: var(--header-height, 54px);
+  padding: 0 12px;
   border-bottom: 1px solid var(--color-glass-border);
+  flex-shrink: 0;
 }
 
 /* Collapse/burger button inside the sidebar header.
@@ -32,11 +36,13 @@
   height: 32px;
   flex-shrink: 0;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: color 0.15s, background 0.15s;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .collapseBtn:hover {
@@ -45,9 +51,9 @@
 }
 
 .headerTitle {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 /* --- Search bar (header) ---------------------------------------- */
@@ -57,25 +63,34 @@
   align-items: center;
   gap: 8px;
   flex: 1;
-  padding: 6px 12px;
-  border: 1px solid var(--color-glass-border);
-  border-radius: var(--radius-sm);
-  background: var(--color-glass);
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--color-glass-hover);
   color: var(--color-text-muted);
   font: inherit;
   font-size: 13px;
-  transition: border-color 0.2s, background 0.2s;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
   min-width: 0;
+}
+
+.searchBar:hover {
+  background: var(--color-glass-medium);
 }
 
 .searchBar:focus-within {
   border-color: var(--color-accent);
-  background: var(--color-glass-hover);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--focus-ring);
 }
 
 .searchBarIcon {
   flex-shrink: 0;
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .searchBarInput {
@@ -83,23 +98,27 @@
   background: none;
   border: none;
   outline: none;
-  color: inherit;
+  color: var(--color-text-primary);
   font: inherit;
   font-size: 13px;
   min-width: 0;
   padding: 0;
 }
 
+.searchBarInput:focus-visible {
+  outline: none;
+}
+
 .searchBarInput::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-text-placeholder);
 }
 
 .searchBarClose {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -107,7 +126,9 @@
   color: var(--color-text-muted);
   cursor: pointer;
   padding: 0;
-  transition: color 0.15s, background 0.15s;
+  transition:
+    color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
 }
 
 .searchBarClose:hover {
@@ -117,8 +138,14 @@
 
 .searchShortcut {
   margin-left: auto;
-  font-size: 11px;
-  opacity: 0.4;
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-glass-border);
+  background: var(--color-glass-subtle);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.4;
   flex-shrink: 0;
 }
 
@@ -135,14 +162,14 @@
   font-family: inherit;
   background: var(--color-danger);
   border: none;
-  border-radius: var(--radius-sm);
-  color: #fff;
+  border-radius: var(--radius-md);
+  color: var(--color-text-on-accent);
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: opacity var(--duration-fast) var(--ease-out);
 }
 
 .disconnectBtn:hover {
-  opacity: 0.85;
+  opacity: 0.88;
 }
 
 .serverInfoBtn {
@@ -150,13 +177,16 @@
   height: 36px;
   background: var(--color-glass);
   border: 1px solid var(--color-glass-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   color: var(--color-text-secondary);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
   flex-shrink: 0;
 }
 

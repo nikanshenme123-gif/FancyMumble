@@ -17,57 +17,62 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  max-width: 180px;
-  padding: 0 8px 0 10px;
-  border: 1px solid var(--color-glass-border);
-  border-radius: 6px;
-  background: var(--color-glass-subtle);
-  color: var(--color-text-secondary);
+  height: 26px;
+  max-width: 184px;
+  padding: 0 9px 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill, 999px);
+  background: transparent;
+  color: var(--color-text-muted);
   font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   user-select: none;
   flex-shrink: 0;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .tab:hover {
-  background: var(--color-glass-medium);
+  background: var(--color-glass-hover);
   color: var(--color-text-primary);
 }
 
 .tabActive {
-  background: var(--color-accent-soft, var(--color-glass-medium));
-  border-color: var(--color-accent);
+  background: var(--color-bg-elevated);
+  border-color: var(--color-glass-border);
+  box-shadow: var(--shadow-sm), var(--surface-highlight);
   color: var(--color-text-primary);
 }
 
 .statusDot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
 .statusConnected {
-  background: #22c55e;
+  background: var(--color-online);
 }
 
 .statusConnecting {
-  background: #eab308;
+  background: var(--color-warning);
   animation: pulse 1.2s ease-in-out infinite;
 }
 
 .statusDisconnected {
-  background: #ef4444;
+  background: var(--color-danger);
 }
 
 .statusNew {
-  background: var(--color-accent, #6366f1);
+  background: var(--color-accent);
 }
 
 .newTab {
-  border-style: dashed;
+  border: 1px dashed var(--color-glass-border);
 }
 
 @keyframes pulse {
@@ -86,14 +91,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
+  min-width: 17px;
+  height: 17px;
   padding: 0 5px;
-  border-radius: 9px;
-  background: #ef4444;
-  color: #fff;
-  font-size: 11px;
+  border-radius: 99px;
+  background: var(--color-danger);
+  color: var(--color-text-on-accent);
+  font-size: 10.5px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   flex-shrink: 0;
 }
@@ -105,47 +111,55 @@
   width: 16px;
   height: 16px;
   border: none;
-  border-radius: 3px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   cursor: pointer;
   font-size: 14px;
   line-height: 1;
   padding: 0;
   opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
 }
 
 .tab:hover .closeBtn,
-.tabActive .closeBtn {
+.tabActive .closeBtn,
+.closeBtn:focus-visible {
   opacity: 1;
 }
 
 .closeBtn:hover {
-  background: var(--color-danger-soft, rgba(239, 68, 68, 0.2));
-  color: #ef4444;
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
 }
 
 .addBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px dashed var(--color-glass-border);
-  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
   cursor: pointer;
   font-size: 16px;
   line-height: 1;
   flex-shrink: 0;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out);
 }
 
 .addBtn:hover {
-  background: var(--color-glass-medium);
+  background: var(--color-glass-hover);
   color: var(--color-text-primary);
-  border-style: solid;
+  border-color: var(--color-glass-border);
 }
 
 .tabDragging {

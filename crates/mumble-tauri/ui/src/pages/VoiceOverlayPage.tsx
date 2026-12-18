@@ -4,7 +4,14 @@
  * switching near screen edges, auto-show/hide when main client goes to background,
  * and drag-to-reposition when unlocked.
  */
-import { useCallback, useEffect, useMemo, useState, type MouseEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -36,6 +43,9 @@ export interface VoiceOverlayPayload {
   layout?: VoiceOverlayLayout;
   dock_edge?: VoiceOverlayDockEdge;
 }
+
+const MAX_VISIBLE_HORIZONTAL = 6;
+const MAX_VISIBLE_VERTICAL = 8;
 
 function getAlignClass(
   layout: VoiceOverlayLayout,
@@ -91,18 +101,38 @@ export default function VoiceOverlayPage() {
   }, []);
 
   const isHorizontal = payload?.layout === "horizontal";
+  const isUnlocked = payload?.locked === false;
 
-  const visibleMembers = useMemo(() => {
-    if (!payload) return [];
-    const base = payload.only_speaking
+  const { visibleMembers, overflowCount } = useMemo(() => {
+    if (!payload) return { visibleMembers: [] as VoiceOverlayMember[], overflowCount: 0 };
+    const filtered = payload.only_speaking
       ? payload.members.filter(
           (m) => m.talking || (m.is_self && (m.muted || m.deafened)),
         )
       : payload.members;
-    return isHorizontal ? base.slice(0, 6) : base;
+    const cap = isHorizontal ? MAX_VISIBLE_HORIZONTAL : MAX_VISIBLE_VERTICAL;
+    return {
+      visibleMembers: filtered.slice(0, cap),
+      overflowCount: Math.max(0, filtered.length - cap),
+    };
   }, [payload, isHorizontal]);
 
-  const isUnlocked = payload?.locked === false;
+  const handleLock = useCallback(() => {
+    invoke("set_voice_overlay_locked", { locked: true }).catch(() => {});
+  }, []);
+
+  // Allow pressing Escape while unlocked to quickly lock and restore click-through.
+  useEffect(() => {
+    if (!isUnlocked) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        handleLock();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isUnlocked, handleLock]);
 
   const handleMouseDown = useCallback(
     async (e: MouseEvent<HTMLDivElement>) => {
@@ -118,15 +148,6 @@ export default function VoiceOverlayPage() {
     [isUnlocked],
   );
 
-  const handleMouseUp = useCallback(() => {
-    if (!isUnlocked) return;
-    invoke("save_voice_overlay_position").catch(() => {});
-  }, [isUnlocked]);
-
-  const handleLock = useCallback(() => {
-    invoke("set_voice_overlay_locked", { locked: true }).catch(() => {});
-  }, []);
-
   if (!payload || (visibleMembers.length === 0 && !isUnlocked)) {
     return <div className={styles.root} />;
   }
@@ -134,30 +155,34 @@ export default function VoiceOverlayPage() {
   const layout: VoiceOverlayLayout = payload.layout ?? "vertical";
   const dockEdge: VoiceOverlayDockEdge = payload.dock_edge ?? "left";
   const alignClass = getAlignClass(layout, dockEdge, payload.position);
-  const opacity = Math.min(0.9, Math.max(0.2, payload.opacity ?? 0.45));
+  const opacity = Math.min(0.92, Math.max(0.24, payload.opacity ?? 0.52));
   const isRightAligned = !isHorizontal && dockEdge === "right";
+  const rootStyle = {
+    "--overlay-alpha": opacity.toFixed(2),
+    "--overlay-header-alpha": Math.max(0.24, opacity * 0.78).toFixed(2),
+  } as CSSProperties;
 
   return (
     <div
       className={`${styles.root} ${alignClass} ${isUnlocked ? styles.rootUnlocked : ""}`}
+      style={rootStyle}
       onMouseDown={(e) => void handleMouseDown(e)}
-      onMouseUp={handleMouseUp}
     >
       <div className={`${styles.stack} ${isHorizontal ? styles.stackHorizontal : ""}`}>
         {isUnlocked && (
           <div className={styles.dragBar}>
             <span className={styles.dragHint}>
               <GripVerticalIcon width={12} height={12} />
-              <span>{isHorizontal ? "横排模式 · 拖动改位置" : "拖动 · 移至上下变横排"}</span>
+              <span>{isHorizontal ? "横排模式 · 拖动移位" : "拖动 · 贴上下边变横排"}</span>
             </span>
             <button
               type="button"
               className={styles.lockBtn}
               onClick={handleLock}
-              title="锁定悬浮窗并恢复鼠标穿透"
+              title="锁定悬浮窗并恢复鼠标穿透 (Esc)"
             >
               <LockIcon width={11} height={11} />
-              <span>锁定穿透</span>
+              <span>锁定</span>
             </button>
           </div>
         )}
@@ -167,67 +192,73 @@ export default function VoiceOverlayPage() {
             className={`${styles.channelHeader} ${
               isRightAligned ? styles.channelHeaderRight : ""
             }`}
-            style={{ backgroundColor: `rgba(14, 19, 30, ${Math.max(0.2, opacity * 0.72)})` }}
           >
             <span className={styles.channelDot} />
             <span className={styles.channelName}>{payload.channel_name}</span>
+            {payload.members.length > 0 && (
+              <span className={styles.channelCount}>{payload.members.length}</span>
+            )}
           </div>
         )}
 
         <div className={isHorizontal ? styles.pillRow : styles.pillColumn}>
           {visibleMembers.length === 0 && isUnlocked ? (
-            <div
-              className={styles.pill}
-              style={{ backgroundColor: `rgba(14, 19, 30, ${opacity})` }}
-            >
+            <div className={styles.pill}>
               <span
                 className={`${styles.avatar} ${styles.avatarTalking}`}
                 style={{ backgroundColor: "#30d158" }}
               >
                 F
               </span>
-              <span className={styles.name}>开黑悬浮窗 · 拖动调整位置</span>
+              <span className={styles.name}>语音悬浮窗 · 拖动调整位置</span>
             </div>
           ) : (
-            visibleMembers.map((member) => {
-              const initial = (member.name.trim()[0] ?? "?").toUpperCase();
-              return (
-                <div
-                  key={member.session}
-                  className={`${styles.pill} ${isHorizontal ? styles.pillCompact : ""} ${
-                    member.talking ? styles.pillTalking : ""
-                  } ${member.muted || member.deafened ? styles.pillMuted : ""}`}
-                  style={{ backgroundColor: `rgba(14, 19, 30, ${opacity})` }}
-                >
-                  <span
-                    className={`${styles.avatar} ${member.talking ? styles.avatarTalking : ""}`}
-                    style={{ backgroundColor: colorFor(member.name) }}
+            <>
+              {visibleMembers.map((member) => {
+                const initial = (member.name.trim()[0] ?? "?").toUpperCase();
+                return (
+                  <div
+                    key={member.session}
+                    className={`${styles.pill} ${isHorizontal ? styles.pillCompact : ""} ${
+                      member.talking ? styles.pillTalking : ""
+                    } ${member.muted || member.deafened ? styles.pillMuted : ""}`}
                   >
-                    {initial}
-                  </span>
-                  <span className={styles.name}>{member.name}</span>
-                  {member.is_self && !isHorizontal && (
-                    <span className={styles.selfBadge}>你</span>
-                  )}
-                  {member.talking && (
-                    <span className={styles.eqBars} aria-hidden="true">
-                      <span />
-                      <span />
-                      <span />
+                    <span
+                      className={`${styles.avatar} ${member.talking ? styles.avatarTalking : ""}`}
+                      style={{ backgroundColor: colorFor(member.name) }}
+                    >
+                      {initial}
                     </span>
-                  )}
-                  {member.deafened ? (
-                    <span className={styles.stateIcon}>
-                      <HeadphonesOffIcon width={14} height={14} />
-                    </span>
-                  ) : member.muted ? (
-                    <span className={styles.stateIcon}>
-                      <MicOffIcon width={14} height={14} />
-                    </span>
-                  ) : null}
+                    <span className={styles.name}>{member.name}</span>
+                    {member.is_self && !isHorizontal && (
+                      <span className={styles.selfBadge}>你</span>
+                    )}
+                    {member.talking && (
+                      <span className={styles.eqBars} aria-hidden="true">
+                        <span />
+                        <span />
+                        <span />
+                        <span />
+                      </span>
+                    )}
+                    {member.deafened ? (
+                      <span className={styles.stateIcon} aria-label="已拒听">
+                        <HeadphonesOffIcon width={13} height={13} />
+                      </span>
+                    ) : member.muted ? (
+                      <span className={styles.stateIcon} aria-label="已静音">
+                        <MicOffIcon width={13} height={13} />
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              })}
+              {overflowCount > 0 && (
+                <div className={styles.overflowPill} aria-label={`还有 ${overflowCount} 位成员`}>
+                  +{overflowCount}
                 </div>
-              );
-            })
+              )}
+            </>
           )}
         </div>
       </div>
