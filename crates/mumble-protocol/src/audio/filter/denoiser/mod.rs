@@ -52,7 +52,7 @@ use self::spectral_subtraction::SpectralSubtractionBackend;
 /// `#[serde(rename_all = "snake_case")]` so the on-the-wire form is
 /// `"none"`, `"rnnoise"`, `"spectral_subtraction"`.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize,
+    Debug, Default, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum NoiseSuppressionAlgorithm {
@@ -61,6 +61,7 @@ pub enum NoiseSuppressionAlgorithm {
     /// `RNNoise` GRU-based denoiser via the `nnnoiseless` crate.
     /// Falls back to pass-through when the `rnnoise-denoiser` cargo
     /// feature is not enabled.
+    #[default]
     Rnnoise,
     /// Classical DSP denoiser based on Martin (2001) minimum-statistics
     /// PSD estimation with a Wiener-style gain rule.  Works without
@@ -80,11 +81,6 @@ pub enum NoiseSuppressionAlgorithm {
     DeepFilterNet,
 }
 
-impl Default for NoiseSuppressionAlgorithm {
-    fn default() -> Self {
-        Self::Rnnoise
-    }
-}
 
 impl NoiseSuppressionAlgorithm {
     /// All variants in display order (used by the UI dropdown).

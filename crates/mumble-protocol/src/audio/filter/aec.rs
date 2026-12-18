@@ -196,8 +196,8 @@ impl AudioFilter for AecFilter {
 
         let chunk_bytes = AEC_FRAME_SAMPLES * 4;
         for byte_chunk in frame.data.chunks_exact_mut(chunk_bytes) {
-            for (dst, src) in self.capture_buf.iter_mut().zip(byte_chunk.chunks_exact(4)) {
-                *dst = f32::from_le_bytes([src[0], src[1], src[2], src[3]]);
+            for (dst, src) in self.capture_buf.iter_mut().zip(byte_chunk.as_chunks::<4>().0) {
+                *dst = f32::from_le_bytes(*src);
             }
             self.ref_cons.read_aligned(&mut self.render_buf);
             if self
@@ -213,8 +213,8 @@ impl AudioFilter for AecFilter {
             let Ok(processed) = self.out_rx.recv() else {
                 break;
             };
-            for (dst, &sample) in byte_chunk.chunks_exact_mut(4).zip(processed.iter()) {
-                dst.copy_from_slice(&sample.to_le_bytes());
+            for (dst, &sample) in byte_chunk.as_chunks_mut::<4>().0.iter_mut().zip(processed.iter()) {
+                *dst = sample.to_le_bytes();
             }
         }
         Ok(())

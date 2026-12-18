@@ -1,4 +1,4 @@
-﻿//! Cpal-based audio capture and mixing playback implementations.
+//! Cpal-based audio capture and mixing playback implementations.
 //!
 //! Bridges the OS audio subsystem (via `cpal`) to the protocol
 //! library's [`AudioCapture`] trait and the [`MixingPlayback`] trait
@@ -1301,7 +1301,7 @@ mod tests {
             }
             assert_eq!(st.diag.underrun, 0, "rate={device_rate}: expected 0 underruns");
             // Stereo L/R parity check on last buffer.
-            for frame in out.chunks_exact(2) {
+            for frame in out.as_chunks::<2>().0 {
                 assert!((frame[0] - frame[1]).abs() < 1e-6);
             }
         }
