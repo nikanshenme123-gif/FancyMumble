@@ -21,7 +21,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { WindowCloseIcon } from "../icons";
 import BrandLogo from "../components/elements/BrandLogo";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
-import { formatBytes, formatSpeed, SpeedTracker } from "../utils/downloadSpeed";
+import { formatSpeed, SpeedTracker } from "../utils/downloadSpeed";
 import {
   isAutoInstall,
   isCheckingOnStartup,
@@ -377,12 +377,8 @@ export default function UpdaterWindow() {
             </div>
             <div className={styles.progressLabel}>
               <span>{progressText}</span>
-              {phase === Phase.Downloading && (
-                <span>
-                  {speedBps > 0 ? `${formatSpeed(speedBps)} · ` : ""}
-                  {formatBytes(downloaded)}
-                  {total != null ? ` / ${formatBytes(total)}` : ""}
-                </span>
+              {phase === Phase.Downloading && speedBps > 0 && (
+                <span>{formatSpeed(speedBps)}</span>
               )}
             </div>
           </div>

@@ -315,82 +315,41 @@ export default function VoiceStageView({
       <div className={styles.gridScroll}>
         {members.length === 0 ? (
           <div className={styles.emptyStage}>
-            <VolumeIcon width={32} height={32} />
+            <VolumeIcon width={24} height={24} />
             <p className={styles.emptyTitle}>当前语音频道暂无在线成员</p>
-            <p className={styles.emptySub}>
-              点击下方「加入语音」或从左侧切换到朋友所在的语音频道即可直接开黑。
-            </p>
           </div>
         ) : (
-          <div className={styles.spatialStage}>
-            {(() => {
-              const speakers = members.filter((m) => talkingSessions.has(m.session));
-              const listeners = members.filter((m) => !talkingSessions.has(m.session));
-
-              const renderMember = (user: UserEntry, variant: "speaker" | "listener") => {
-                const isSelf = user.session === ownSession;
-                const isTalking = talkingSessions.has(user.session);
-                const vol = lookupUserVolume(userVolumes, user, serverKey);
-                const volKey = getUserVolumeKey(user, serverKey);
-                const aliases = getUserVolumeCandidateKeys(user, serverKey);
-                return (
-                  <ParticipantTile
-                    key={user.session}
-                    user={user}
-                    variant={variant}
-                    isSelf={isSelf}
-                    isTalking={isTalking}
-                    volumePct={vol}
-                    onSelectProfile={() => selectUser(user.session)}
-                    onVolumeChange={
-                      !isSelf
-                        ? (nextVol) => {
-                            if (volKey) {
-                              setUserVolume(volKey, nextVol, aliases);
-                            }
-                            invoke("set_user_volume", { session: user.session, volume: nextVol / 100 }).catch(
-                              (err: unknown) => console.error("set_user_volume failed:", err),
-                            );
-                          }
-                        : undefined
-                    }
-                  />
-                );
-              };
-
+          <div className={styles.memberGrid} aria-label="频道成员">
+            {members.map((user) => {
+              const isSelf = user.session === ownSession;
+              const isTalking = talkingSessions.has(user.session);
+              const vol = lookupUserVolume(userVolumes, user, serverKey);
+              const volKey = getUserVolumeKey(user, serverKey);
+              const aliases = getUserVolumeCandidateKeys(user, serverKey);
               return (
-                <>
-                  <section className={styles.spotlightSection} aria-label="正在说话">
-                    <span className={styles.spotlightLabel}>
-                      {speakers.length > 0 ? `正在说话 · ${speakers.length}` : "当前安静"}
-                    </span>
-                    <div className={styles.spotlightRow}>
-                      {speakers.length > 0 ? (
-                        speakers.map((u) => renderMember(u, "speaker"))
-                      ) : (
-                        <div className={styles.quietPill}>暂无成员发言</div>
-                      )}
-                    </div>
-                  </section>
-
-                  {listeners.length > 0 && (
-                    <>
-                      <div className={styles.sectionDivider} aria-hidden="true">
-                        <span className={styles.sectionDividerLine} />
-                        <span className={styles.sectionDividerText}>
-                          频道内其他成员 · {listeners.length}
-                        </span>
-                        <span className={styles.sectionDividerLine} />
-                      </div>
-
-                      <section className={styles.listenerCloud} aria-label="频道内其他成员">
-                        {listeners.map((u) => renderMember(u, "listener"))}
-                      </section>
-                    </>
-                  )}
-                </>
+                <ParticipantTile
+                  key={user.session}
+                  user={user}
+                  variant={isTalking ? "speaker" : "listener"}
+                  isSelf={isSelf}
+                  isTalking={isTalking}
+                  volumePct={vol}
+                  onSelectProfile={() => selectUser(user.session)}
+                  onVolumeChange={
+                    !isSelf
+                      ? (nextVol) => {
+                          if (volKey) {
+                            setUserVolume(volKey, nextVol, aliases);
+                          }
+                          invoke("set_user_volume", { session: user.session, volume: nextVol / 100 }).catch(
+                            (err: unknown) => console.error("set_user_volume failed:", err),
+                          );
+                        }
+                      : undefined
+                  }
+                />
               );
-            })()}
+            })}
           </div>
         )}
       </div>

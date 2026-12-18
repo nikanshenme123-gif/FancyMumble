@@ -3,108 +3,106 @@
    ================================================================ */
 
 [data-theme="dark"] {
-  /* -- Background (Apple macOS/iOS true neutral dark surfaces) --- */
-  --color-bg-primary: rgba(28, 28, 30, 0.82);
-  --color-bg-secondary: #141416;
-  --color-bg-elevated: rgba(44, 44, 46, 0.78);
-  --color-surface: #2c2c2e;
-  --color-bg-deepest: #0b0b0d;
-  --color-bg-media: #000000;
-  --color-bg-app-gradient: radial-gradient(ellipse at 20% 0%, rgba(10, 132, 255, 0.08), transparent 50%),
-    radial-gradient(ellipse at 85% 100%, rgba(94, 92, 230, 0.06), transparent 50%),
-    #111113;
-  --color-bg-app-glow-accent: rgba(10, 132, 255, 0.07);
-  --color-bg-app-glow-purple: rgba(94, 92, 230, 0.05);
-  --surface-highlight: inset 0 0.5px 0 rgba(255, 255, 255, 0.14);
+  /* -- Background (Discord / OOPZ clean neutral dark) ------------ */
+  --color-bg-primary: #313338;
+  --color-bg-secondary: #2b2d31;
+  --color-bg-elevated: #232428;
+  --color-surface: #383a40;
+  --color-bg-deepest: #1e1f22;
+  --color-bg-media: #111214;
+  --color-bg-app-gradient: #1e1f22;
+  --color-bg-app-glow-accent: transparent;
+  --color-bg-app-glow-purple: transparent;
+  --surface-highlight: none;
 
-  /* -- Text (Apple iOS dark label hierarchy) --------------------- */
-  --color-text-primary: #f5f5f7;
-  --color-text-secondary: rgba(235, 235, 245, 0.68);
-  --color-text-muted: rgba(235, 235, 245, 0.48);
+  /* -- Text (Crisp high-contrast label hierarchy) ---------------- */
+  --color-text-primary: #f2f3f5;
+  --color-text-secondary: #b5bac1;
+  --color-text-muted: #80848e;
   --color-text-on-accent: #ffffff;
-  --color-text-button: #f5f5f7;
-  --color-text-placeholder: rgba(235, 235, 245, 0.36);
+  --color-text-button: #f2f3f5;
+  --color-text-placeholder: #6d727b;
 
-  /* -- Accent (Apple System Blue - Dark Mode) -------------------- */
-  --color-accent: #0a84ff;
-  --color-accent-hover: #409cff;
-  --color-accent-glow: rgba(10, 132, 255, 0.32);
-  --color-accent-soft: rgba(10, 132, 255, 0.12);
-  --color-accent-subtle: rgba(10, 132, 255, 0.18);
-  --color-accent-light: rgba(10, 132, 255, 0.22);
-  --color-accent-medium: rgba(10, 132, 255, 0.28);
-  --color-accent-strong: rgba(10, 132, 255, 0.36);
-  --color-accent-fill: rgba(10, 132, 255, 0.38);
-  --color-accent-border: rgba(10, 132, 255, 0.45);
-  --color-accent-selection: rgba(10, 132, 255, 0.32);
-  --color-accent-border-strong: rgba(10, 132, 255, 0.65);
-  --color-accent-gradient-end: rgba(10, 132, 255, 0.14);
-  --color-accent-bright: #5ac8fa;
+  /* -- Accent (Discord Blurple) ---------------------------------- */
+  --color-accent: #5865f2;
+  --color-accent-hover: #4752c4;
+  --color-accent-glow: rgba(88, 101, 242, 0.25);
+  --color-accent-soft: rgba(88, 101, 242, 0.14);
+  --color-accent-subtle: rgba(88, 101, 242, 0.18);
+  --color-accent-light: rgba(88, 101, 242, 0.22);
+  --color-accent-medium: rgba(88, 101, 242, 0.28);
+  --color-accent-strong: rgba(88, 101, 242, 0.36);
+  --color-accent-fill: rgba(88, 101, 242, 0.42);
+  --color-accent-border: rgba(88, 101, 242, 0.48);
+  --color-accent-selection: rgba(88, 101, 242, 0.32);
+  --color-accent-border-strong: rgba(88, 101, 242, 0.68);
+  --color-accent-gradient-end: rgba(88, 101, 242, 0.14);
+  --color-accent-bright: #949cf7;
 
-  /* -- Secondary accent (Apple System Indigo) -------------------- */
-  --color-purple: #5e5ce6;
+  /* -- Secondary accent ------------------------------------------ */
+  --color-purple: #5865f2;
 
-  /* -- Surfaces & Specular Hairline Borders ---------------------- */
-  --color-glass: rgba(44, 44, 46, 0.65);
+  /* -- Surfaces & Subtle Hairline Borders ------------------------ */
+  --color-glass: #2b2d31;
   --color-glass-subtle: rgba(255, 255, 255, 0.04);
-  --color-glass-hover: rgba(255, 255, 255, 0.08);
-  --color-glass-medium: rgba(255, 255, 255, 0.12);
-  --color-glass-active: rgba(10, 132, 255, 0.18);
-  --color-glass-strong: rgba(255, 255, 255, 0.16);
-  --color-glass-heavy: rgba(255, 255, 255, 0.22);
-  --color-glass-border: rgba(255, 255, 255, 0.09);
-  --color-glass-border-hover: rgba(255, 255, 255, 0.18);
+  --color-glass-hover: rgba(255, 255, 255, 0.06);
+  --color-glass-medium: rgba(255, 255, 255, 0.09);
+  --color-glass-active: rgba(88, 101, 242, 0.16);
+  --color-glass-strong: rgba(255, 255, 255, 0.12);
+  --color-glass-heavy: rgba(255, 255, 255, 0.18);
+  --color-glass-border: rgba(255, 255, 255, 0.07);
+  --color-glass-border-hover: rgba(255, 255, 255, 0.14);
 
-  /* -- Danger / Error (Apple System Red) ------------------------- */
-  --color-danger: #ff453a;
-  --color-danger-alt: #ff453a;
-  --color-danger-light: #ff8a80;
-  --color-danger-muted: #d70015;
-  --color-danger-soft: rgba(255, 69, 58, 0.06);
-  --color-danger-subtle: rgba(255, 69, 58, 0.1);
-  --color-danger-bg: rgba(255, 69, 58, 0.13);
-  --color-danger-medium: rgba(255, 69, 58, 0.16);
-  --color-danger-strong: rgba(255, 69, 58, 0.2);
-  --color-danger-border: rgba(255, 69, 58, 0.28);
-  --color-danger-border-strong: rgba(255, 69, 58, 0.42);
-  --color-danger-alt-light: rgba(255, 69, 58, 0.16);
-  --color-danger-alt-glow: rgba(255, 69, 58, 0.4);
-  --color-danger-alt-soft: rgba(255, 69, 58, 0.06);
-  --color-danger-alt-subtle: rgba(255, 69, 58, 0.1);
-  --color-danger-alt-border: rgba(255, 69, 58, 0.26);
-  --color-danger-alt-strong: rgba(255, 69, 58, 0.28);
-  --color-danger-alt-border-strong: rgba(255, 69, 58, 0.4);
+  /* -- Danger / Error -------------------------------------------- */
+  --color-danger: #da373c;
+  --color-danger-alt: #da373c;
+  --color-danger-light: #f27477;
+  --color-danger-muted: #a12829;
+  --color-danger-soft: rgba(218, 55, 60, 0.08);
+  --color-danger-subtle: rgba(218, 55, 60, 0.12);
+  --color-danger-bg: rgba(218, 55, 60, 0.15);
+  --color-danger-medium: rgba(218, 55, 60, 0.2);
+  --color-danger-strong: rgba(218, 55, 60, 0.25);
+  --color-danger-border: rgba(218, 55, 60, 0.32);
+  --color-danger-border-strong: rgba(218, 55, 60, 0.48);
+  --color-danger-alt-light: rgba(218, 55, 60, 0.16);
+  --color-danger-alt-glow: rgba(218, 55, 60, 0.32);
+  --color-danger-alt-soft: rgba(218, 55, 60, 0.08);
+  --color-danger-alt-subtle: rgba(218, 55, 60, 0.12);
+  --color-danger-alt-border: rgba(218, 55, 60, 0.28);
+  --color-danger-alt-strong: rgba(218, 55, 60, 0.3);
+  --color-danger-alt-border-strong: rgba(218, 55, 60, 0.45);
 
-  /* -- Success / Online / Speaking (Apple System Green) ---------- */
-  --color-online: #30d158;
-  --color-online-bright: #5de27e;
-  --color-online-subtle: rgba(48, 209, 88, 0.14);
-  --color-online-bg: rgba(48, 209, 88, 0.22);
-  --color-online-medium: rgba(48, 209, 88, 0.3);
-  --color-online-glow: rgba(48, 209, 88, 0.42);
-  --color-success-gradient-start: rgba(48, 209, 88, 0.18);
-  --color-success-gradient-end: rgba(48, 209, 88, 0.06);
+  /* -- Success / Online / Speaking (Discord Green) --------------- */
+  --color-online: #23a55a;
+  --color-online-bright: #45d17d;
+  --color-online-subtle: rgba(35, 165, 90, 0.14);
+  --color-online-bg: rgba(35, 165, 90, 0.22);
+  --color-online-medium: rgba(35, 165, 90, 0.3);
+  --color-online-glow: rgba(35, 165, 90, 0.32);
+  --color-success-gradient-start: rgba(35, 165, 90, 0.16);
+  --color-success-gradient-end: rgba(35, 165, 90, 0.06);
 
-  /* -- Warning / Unverified (Apple System Yellow/Orange) --------- */
-  --color-warning: #ffd60a;
-  --color-warning-bright: #ffe14d;
-  --color-warning-amber: #ff9f0a;
-  --color-warning-text: #ff9f0a;
-  --color-warning-soft: rgba(255, 214, 10, 0.06);
-  --color-warning-subtle: rgba(255, 214, 10, 0.1);
-  --color-warning-amber-subtle: rgba(255, 159, 10, 0.14);
-  --color-warning-amber-glow: rgba(255, 159, 10, 0.4);
-  --color-warning-bright-bg: rgba(255, 214, 10, 0.12);
-  --color-warning-bright-medium: rgba(255, 214, 10, 0.16);
-  --color-warning-bright-border: rgba(255, 214, 10, 0.28);
+  /* -- Warning / Unverified -------------------------------------- */
+  --color-warning: #f0b232;
+  --color-warning-bright: #f5c961;
+  --color-warning-amber: #f0b232;
+  --color-warning-text: #f0b232;
+  --color-warning-soft: rgba(240, 178, 50, 0.08);
+  --color-warning-subtle: rgba(240, 178, 50, 0.12);
+  --color-warning-amber-subtle: rgba(240, 178, 50, 0.14);
+  --color-warning-amber-glow: rgba(240, 178, 50, 0.32);
+  --color-warning-bright-bg: rgba(240, 178, 50, 0.12);
+  --color-warning-bright-medium: rgba(240, 178, 50, 0.16);
+  --color-warning-bright-border: rgba(240, 178, 50, 0.28);
 
   /* -- Link ------------------------------------------------------ */
-  --color-link: #409cff;
+  --color-link: #00a8fc;
 
   /* -- Picker palette (reactions / emoji picker) ----------------- */
-  --color-picker-accent: #0a84ff;
-  --color-picker-dark: #141416;
-  --color-picker-bg: rgba(34, 34, 36, 0.92);
+  --color-picker-accent: #5865f2;
+  --color-picker-dark: #1e1f22;
+  --color-picker-bg: #2b2d31;
   --color-picker-border: rgba(255, 255, 255, 0.1);
   --color-picker-hover: rgba(255, 255, 255, 0.08);
   --color-picker-muted: rgba(235, 235, 245, 0.5);

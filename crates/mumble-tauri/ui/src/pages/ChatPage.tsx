@@ -460,17 +460,39 @@ export default function ChatPage() {
         />
       </div>
 
-      {centerMode === "voice" &&
-      selectedDmUser === null &&
+      {selectedDmUser === null &&
       pendingScrollMessageId === null &&
-      !isWatchingInlineStream ? (
-        <VoiceStageView
-          onMenuToggle={useDrawer ? toggleSidebar : undefined}
-          onSwitchToChat={() => setCenterMode("chat")}
-          onAudioLabToggle={toggleAudioLab}
-          audioLabOpen={showAudioLab}
-          onChannelInfoToggle={toggleChannelInfo}
-        />
+      !isWatchingInlineStream &&
+      centerMode === "voice" ? (
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            minWidth: 0,
+            minHeight: 0,
+            overflow: "hidden",
+          }}
+        >
+          <div style={{ flexShrink: 0, maxHeight: "42%", display: "flex", minHeight: 148 }}>
+            <VoiceStageView
+              onMenuToggle={useDrawer ? toggleSidebar : undefined}
+              onSwitchToChat={() => setCenterMode("chat")}
+              onAudioLabToggle={toggleAudioLab}
+              audioLabOpen={showAudioLab}
+              onChannelInfoToggle={toggleChannelInfo}
+            />
+          </div>
+          <div style={{ flex: 1, display: "flex", minWidth: 0, minHeight: 0, overflow: "hidden" }}>
+            <ChatView
+              onMenuToggle={useDrawer ? toggleSidebar : undefined}
+              onChannelInfoToggle={toggleChannelInfo}
+              onChannelSearch={openChannelSearch}
+              scrollToMessageId={pendingScrollMessageId}
+              onScrollConsumed={() => setPendingScrollMessageId(null)}
+            />
+          </div>
+        </div>
       ) : (
         <ChatView
           onMenuToggle={useDrawer ? toggleSidebar : undefined}

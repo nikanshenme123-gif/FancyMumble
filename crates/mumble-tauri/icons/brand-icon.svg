@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="fmBgDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22252e" />
+      <stop offset="100%" stop-color="#111318" />
+    </linearGradient>
+    <linearGradient id="fmBlueCyl" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3f73e0" />
+      <stop offset="38%" stop-color="#2558c4" />
+      <stop offset="100%" stop-color="#183d8f" />
+    </linearGradient>
+    <linearGradient id="fmGreyGrip" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#c4cad4" />
+      <stop offset="45%" stop-color="#9ca3af" />
+      <stop offset="100%" stop-color="#6f7785" />
+    </linearGradient>
+  </defs>
+
+  <!-- Crisp dark matte squircle container -->
+  <rect x="16" y="16" width="480" height="480" rx="112" ry="112" fill="url(#fmBgDark)" />
+  <rect x="17" y="17" width="478" height="478" rx="111" ry="111" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="2" />
+
+  <!-- Top trapezoid carry handle -->
+  <path d="M206 94 L218 68 H294 L306 94" fill="none" stroke="#b5bac4" stroke-width="14" stroke-linejoin="round" />
+  <rect x="192" y="88" width="128" height="18" rx="8" fill="#8b929e" />
+
+  <!-- Upper blue shouldered canister -->
+  <rect x="164" y="102" width="184" height="196" rx="28" fill="url(#fmBlueCyl)" />
+  <rect x="186" y="106" width="22" height="188" rx="8" fill="#ffffff" fill-opacity="0.13" />
+
+  <!-- White shield emblem with blue lightning bolt -->
+  <g transform="translate(256, 200)">
+    <path d="M-50 -48 H50 V-6 C50 24 27 46 0 60 C-27 46 -50 24 -50 -6 Z" fill="#f8fafc" />
+    <path d="M-41 -39 H41 V-6 C41 19 22 37 0 49 C-22 37 -41 19 -41 -6 Z" fill="none" stroke="#1e4ba8" stroke-width="5" />
+    <path d="M8 -31 L-20 10 H-2 L-9 36 L20 -4 H2 Z" fill="#1e4ba8" />
+  </g>
+
+  <!-- Narrower perforated grey grip -->
+  <rect x="182" y="294" width="148" height="92" rx="6" fill="url(#fmGreyGrip)" />
+  <g fill="#5b6270">
+    <circle cx="208" cy="316" r="6" /><circle cx="232" cy="316" r="6" /><circle cx="256" cy="316" r="6" /><circle cx="280" cy="316" r="6" /><circle cx="304" cy="316" r="6" />
+    <circle cx="208" cy="340" r="6" /><circle cx="232" cy="340" r="6" /><circle cx="256" cy="340" r="6" /><circle cx="280" cy="340" r="6" /><circle cx="304" cy="340" r="6" />
+    <circle cx="208" cy="364" r="6" /><circle cx="232" cy="364" r="6" /><circle cx="256" cy="364" r="6" /><circle cx="280" cy="364" r="6" /><circle cx="304" cy="364" r="6" />
+  </g>
+
+  <!-- Flared grey collar + blue base -->
+  <path d="M174 384 H338 L348 410 H164 Z" fill="url(#fmGreyGrip)" />
+  <rect x="164" y="408" width="184" height="36" rx="14" fill="url(#fmBlueCyl)" />
+  <rect x="164" y="408" width="184" height="6" fill="#000000" fill-opacity="0.16" />
+</svg>
