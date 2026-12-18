@@ -14,6 +14,7 @@ import {
 } from "../../../friendsStorage";
 import { canDeleteMessages } from "../channel/ChannelEditorDialog";
 import ConfirmDialog from "../../elements/ConfirmDialog";
+import { Modal } from "../../elements/Modal";
 import Toast, { type ToastData } from "../../elements/Toast";
 import MobileBottomSheet from "../../elements/MobileBottomSheet";
 import { isMobile } from "../../../utils/platform";
@@ -148,6 +149,9 @@ export function UserContextMenu({ menu, onClose }: UserContextMenuProps) {
   }, [storedVolume]);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [deleteUserConfirm, setDeleteUserConfirm] = useState(false);
+  const [showKickConfirm, setShowKickConfirm] = useState(false);
+  const [kickReason, setKickReason] = useState("");
+  const [isKicking, setIsKicking] = useState(false);
   const [showMoveSheet, setShowMoveSheet] = useState(false);
   const [friendEntry, setFriendEntry] = useState<Friend | null>(null);
 
@@ -254,8 +258,14 @@ export function UserContextMenu({ menu, onClose }: UserContextMenuProps) {
               priority: !user.priority_speaker,
             });
             break;
+          case "move_to_root":
+            await invoke("move_user_to_channel", { session: user.session, channelId: 0 });
+            break;
           case "kick":
-            await invoke("kick_user", { session: user.session, reason: null });
+            await invoke("kick_user", {
+              session: user.session,
+              reason: kickReason.trim() || null,
+            });
             break;
           case "ban":
             await invoke("ban_user", { session: user.session, reason: null });
@@ -276,12 +286,14 @@ export function UserContextMenu({ menu, onClose }: UserContextMenuProps) {
             }
             break;
         }
+        onClose();
       } catch (err) {
         console.error(`Admin action "${action}" failed:`, err);
+        const message = err instanceof Error ? err.message : String(err);
+        setToast({ variant: "error", message: message || t("common:error", "Operation failed") });
       }
-      onClose();
     },
-    [user, onClose],
+    [user, kickReason, onClose, t],
   );
 
   const menuBody = (
@@ -422,8 +434,33 @@ export function UserContextMenu({ menu, onClose }: UserContextMenuProps) {
                 {t("userMenu.deleteMessages")}
               </button>
             )}
-            {canKick && (
-              <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`} onClick={() => handleAction("kick")}>
+            {!isSelf && user.channel_id !== 0 && (
+              <button
+                type="button"
+                className={styles.menuItem}
+                disabled={!canMoveUser}
+                title={!canMoveUser ? t("userMenu.noPermission", "No permission") : undefined}
+                style={!canMoveUser ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+                onClick={() => handleAction("move_to_root")}
+              >
+                <span className={styles.menuIcon}>
+                  <HashIcon width={14} height={14} />
+                </span>
+                {t("userMenu.moveToRoot", "Move out of channel")}
+              </button>
+            )}
+            {!isSelf && (
+              <button
+                type="button"
+                className={`${styles.menuItem} ${canKick ? styles.menuItemDanger : ""}`}
+                disabled={!canKick}
+                title={!canKick ? t("userMenu.noPermission", "No permission") : undefined}
+                style={!canKick ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
+                onClick={() => {
+                  setKickReason("");
+                  setShowKickConfirm(true);
+                }}
+              >
                 <span className={styles.menuIcon}>
                   <UserXIcon width={14} height={14} />
                 </span>
@@ -469,6 +506,81 @@ export function UserContextMenu({ menu, onClose }: UserContextMenuProps) {
             {menuBody}
           </div>
         </>
+      )}
+
+      {/* Kick confirmation dialog with optional reason */}
+      {showKickConfirm && (
+        <Modal onClose={() => !isKicking && setShowKickConfirm(false)} zIndex={9999}>
+          <div style={{ padding: "20px", minWidth: "320px", maxWidth: "420px" }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: "16px", color: "var(--color-danger, #ef4444)" }}>
+              {t("userMenu.kickConfirmTitle", { defaultValue: "Kick {{name}}", name: user.name })}
+            </h3>
+            <p style={{ margin: "0 0 12px", fontSize: "13px", opacity: 0.85 }}>
+              {t("userMenu.kickConfirmBody", {
+                defaultValue: "Remove {{name}} from the server? You can optionally provide a reason.",
+                name: user.name,
+              })}
+            </p>
+            <input
+              type="text"
+              value={kickReason}
+              onChange={(e) => setKickReason(e.target.value)}
+              placeholder={t("userMenu.kickReasonPlaceholder", "Reason (optional)")}
+              disabled={isKicking}
+              style={{
+                width: "100%",
+                boxSizing: "border-box",
+                padding: "8px 10px",
+                marginBottom: "16px",
+                borderRadius: "6px",
+                border: "1px solid var(--border-color, rgba(255,255,255,0.15))",
+                background: "var(--bg-input, rgba(0,0,0,0.2))",
+                color: "inherit",
+                fontSize: "13px",
+              }}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                type="button"
+                disabled={isKicking}
+                onClick={() => setShowKickConfirm(false)}
+                style={{
+                  padding: "6px 14px",
+                  borderRadius: "6px",
+                  border: "1px solid var(--border-color, rgba(255,255,255,0.15))",
+                  background: "transparent",
+                  color: "inherit",
+                  cursor: "pointer",
+                }}
+              >
+                {t("common:confirmDialog.cancelLabel", "Cancel")}
+              </button>
+              <button
+                type="button"
+                disabled={isKicking}
+                onClick={async () => {
+                  setIsKicking(true);
+                  try {
+                    await handleAction("kick");
+                  } finally {
+                    setIsKicking(false);
+                    setShowKickConfirm(false);
+                  }
+                }}
+                style={{
+                  padding: "6px 14px",
+                  borderRadius: "6px",
+                  border: "none",
+                  background: "var(--color-danger, #ef4444)",
+                  color: "#fff",
+                  cursor: "pointer",
+                }}
+              >
+                {t("userMenu.kick")}
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {/* Delete-by-user confirmation dialog */}
