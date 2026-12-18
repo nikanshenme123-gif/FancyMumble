@@ -1,9 +1,10 @@
 //! On-demand download, version check, and loading of the external
-//! `DeepFilterNet3` denoiser plugin (`fancy_deepfilter.dll`).
+//! `DeepFilterNet3` denoiser plugin (`fancy_deepfilter-<ver>.dll`).
 //!
-//! Storing the plugin inside the user's app config directory ensures routine
-//! UI/app updates never re-download the denoiser unless it is not yet
-//! installed or a newer plugin version is published.
+//! Storing the plugin inside the user's app config directory with a
+//! versioned filename avoids Windows DLL file-lock errors during plugin
+//! updates and ensures routine UI/app updates never re-download the denoiser
+//! unless it is missing or a newer plugin version is published.
 
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -28,6 +29,8 @@ const PROGRESS_EVENT: &str = "deepfilter://progress";
 struct InstalledMeta {
     version: String,
     sha256: String,
+    #[serde(default)]
+    filename: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -59,7 +62,27 @@ enum DownloadProgress {
     Finished,
 }
 
-fn plugin_filename() -> &'static str {
+fn versioned_filename(version: &str) -> String {
+    let safe_ver: String = version
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+        .collect();
+    let suffix = if safe_ver.is_empty() { "current" } else { &safe_ver };
+    #[cfg(target_os = "windows")]
+    {
+        format!("fancy_deepfilter-{suffix}.dll")
+    }
+    #[cfg(target_os = "macos")]
+    {
+        format!("libfancy_deepfilter-{suffix}.dylib")
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        format!("libfancy_deepfilter-{suffix}.so")
+    }
+}
+
+fn legacy_filename() -> &'static str {
     #[cfg(target_os = "windows")]
     {
         "fancy_deepfilter.dll"
@@ -84,6 +107,34 @@ fn plugin_dir(app: &AppHandle) -> Option<PathBuf> {
 fn read_installed_meta(dir: &Path) -> Option<InstalledMeta> {
     let raw = std::fs::read_to_string(dir.join("installed.json")).ok()?;
     serde_json::from_str(&raw).ok()
+}
+
+fn resolve_installed_dll(dir: &Path, meta: Option<&InstalledMeta>) -> Option<PathBuf> {
+    if let Some(m) = meta {
+        if !m.filename.is_empty() {
+            let p = dir.join(&m.filename);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+        let versioned = dir.join(versioned_filename(&m.version));
+        if versioned.is_file() {
+            return Some(versioned);
+        }
+    }
+    let legacy = dir.join(legacy_filename());
+    legacy.is_file().then_some(legacy)
+}
+
+fn cleanup_stale_plugins(dir: &Path, keep: &Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path == keep || path.file_name().is_some_and(|n| n == "installed.json") {
+            continue;
+        }
+        let _ = std::fs::remove_file(&path);
+    }
 }
 
 fn format_hex(bytes: &[u8]) -> String {
@@ -117,15 +168,17 @@ fn register_path(path: &Path) -> Result<(), String> {
     }
 }
 
-/// Attempt to load an already-installed `DeepFilterNet3` plugin at startup.
+/// Attempt to load an already-installed `DeepFilterNet3` plugin at startup
+/// and clean up any leftover DLLs from older plugin versions.
 pub(crate) fn try_load_installed_plugin(app: &AppHandle) {
     #[cfg(all(not(target_os = "android"), not(feature = "deepfilternet-denoiser")))]
     {
         let Some(dir) = plugin_dir(app) else { return };
-        let dll = dir.join(plugin_filename());
-        if !dll.is_file() {
+        let meta = read_installed_meta(&dir);
+        let Some(dll) = resolve_installed_dll(&dir, meta.as_ref()) else {
             return;
-        }
+        };
+        cleanup_stale_plugins(&dir, &dll);
         if let Err(err) = register_path(&dll) {
             tracing::warn!("Failed to preload installed DeepFilterNet3 plugin: {err}");
         } else {
@@ -153,6 +206,50 @@ async fn fetch_remote_manifest(client: &reqwest::Client) -> Result<RemoteManifes
     Err(last_err)
 }
 
+async fn download_single_url(
+    app: &AppHandle,
+    client: &reqwest::Client,
+    url: &str,
+    temp_path: &Path,
+    expected_size: Option<u64>,
+) -> Result<String, String> {
+    let resp = client
+        .get(url)
+        .timeout(Duration::from_secs(120))
+        .send()
+        .await
+        .map_err(|e| format!("{url}: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("{url} returned HTTP {}", resp.status()));
+    }
+
+    let total = resp.content_length().or(expected_size);
+    let _ = app.emit(PROGRESS_EVENT, DownloadProgress::Started { total });
+
+    let mut file = std::fs::File::create(temp_path)
+        .map_err(|e| format!("failed to create temp file: {e}"))?;
+    let mut hasher = Sha256::new();
+    let mut downloaded: u64 = 0;
+    let mut stream = resp.bytes_stream();
+
+    while let Some(chunk_res) = stream.next().await {
+        let bytes = chunk_res.map_err(|e| format!("stream error from {url}: {e}"))?;
+        file.write_all(&bytes)
+            .map_err(|e| format!("write failed: {e}"))?;
+        hasher.update(&bytes);
+        downloaded = downloaded.saturating_add(bytes.len() as u64);
+        let _ = app.emit(
+            PROGRESS_EVENT,
+            DownloadProgress::Chunk { downloaded, total },
+        );
+    }
+
+    let _ = file.flush();
+    let hex = format_hex(&hasher.finalize());
+    let _ = app.emit(PROGRESS_EVENT, DownloadProgress::Finished);
+    Ok(hex)
+}
+
 async fn download_to_temp(
     app: &AppHandle,
     client: &reqwest::Client,
@@ -162,59 +259,17 @@ async fn download_to_temp(
 ) -> Result<String, String> {
     let mut last_err = String::from("no download URL available");
     for url in urls {
-        let resp = match client.get(url).timeout(Duration::from_secs(120)).send().await {
-            Ok(r) if r.status().is_success() => r,
-            Ok(r) => {
-                last_err = format!("{url} returned HTTP {}", r.status());
-                continue;
-            }
-            Err(e) => {
-                last_err = format!("{url}: {e}");
-                continue;
-            }
-        };
-
-        let total = resp.content_length().or(expected_size);
-        let _ = app.emit(PROGRESS_EVENT, DownloadProgress::Started { total });
-
-        let mut file = std::fs::File::create(temp_path)
-            .map_err(|e| format!("failed to create temp file: {e}"))?;
-        let mut hasher = Sha256::new();
-        let mut downloaded: u64 = 0;
-        let mut stream = resp.bytes_stream();
-        let mut stream_ok = true;
-
-        while let Some(chunk_res) = stream.next().await {
-            match chunk_res {
-                Ok(bytes) => {
-                    if let Err(e) = file.write_all(&bytes) {
-                        last_err = format!("write failed: {e}");
-                        stream_ok = false;
-                        break;
-                    }
-                    hasher.update(&bytes);
-                    downloaded = downloaded.saturating_add(bytes.len() as u64);
-                    let _ = app.emit(
-                        PROGRESS_EVENT,
-                        DownloadProgress::Chunk { downloaded, total },
-                    );
-                }
-                Err(e) => {
-                    last_err = format!("stream error from {url}: {e}");
-                    stream_ok = false;
-                    break;
-                }
-            }
-        }
-
-        if stream_ok {
-            let _ = file.flush();
-            let hex = format_hex(&hasher.finalize());
-            let _ = app.emit(PROGRESS_EVENT, DownloadProgress::Finished);
-            return Ok(hex);
+        match download_single_url(app, client, url, temp_path, expected_size).await {
+            Ok(hex) => return Ok(hex),
+            Err(e) => last_err = e,
         }
     }
     Err(last_err)
+}
+
+async fn query_remote_info() -> Option<RemoteManifest> {
+    let client = reqwest::Client::builder().build().ok()?;
+    fetch_remote_manifest(&client).await.ok()
 }
 
 /// Inspect local installation status of `DeepFilterNet3` and optionally check
@@ -240,35 +295,32 @@ pub(crate) async fn deepfilter_plugin_status(
     #[cfg(all(not(target_os = "android"), not(feature = "deepfilternet-denoiser")))]
     {
         let dir = plugin_dir(&app);
-        let dll_exists = dir
-            .as_ref()
-            .is_some_and(|d| d.join(plugin_filename()).is_file());
         let meta = dir.as_deref().and_then(read_installed_meta);
+        let dll = dir
+            .as_deref()
+            .and_then(|d| resolve_installed_dll(d, meta.as_ref()));
+        let installed = dll.is_some();
         let installed_version = meta.as_ref().map(|m| m.version.clone());
 
-        if dll_exists && !is_loaded() {
-            if let Some(ref d) = dir {
-                let _ = register_path(&d.join(plugin_filename()));
+        if let Some(ref path) = dll {
+            if !is_loaded() {
+                let _ = register_path(path);
             }
         }
 
-        let mut remote_version = None;
-        let mut download_size = None;
-        let mut update_available = false;
-
-        if check_remote.unwrap_or(false) {
-            if let Ok(client) = reqwest::Client::builder().build() {
-                if let Ok(manifest) = fetch_remote_manifest(&client).await {
-                    download_size = manifest.size;
-                    update_available = dll_exists
-                        && installed_version.as_deref() != Some(manifest.version.as_str());
-                    remote_version = Some(manifest.version);
-                }
-            }
-        }
+        let remote = if check_remote.unwrap_or(false) {
+            query_remote_info().await
+        } else {
+            None
+        };
+        let download_size = remote.as_ref().and_then(|m| m.size);
+        let update_available = remote.as_ref().is_some_and(|m| {
+            installed && installed_version.as_deref() != Some(m.version.as_str())
+        });
+        let remote_version = remote.map(|m| m.version);
 
         DeepFilterPluginStatus {
-            installed: dll_exists,
+            installed,
             loaded: is_loaded(),
             installed_version,
             remote_version,
@@ -298,9 +350,11 @@ pub(crate) async fn deepfilter_plugin_install(
     urls.push(manifest.url.clone());
     urls.extend(manifest.fallback_urls.iter().cloned());
 
-    let temp_path = dir.join(format!("{}.part", plugin_filename()));
-    let actual_sha =
-        download_to_temp(&app, &client, &urls, &temp_path, manifest.size).await.map_err(|e| {
+    let filename = versioned_filename(&manifest.version);
+    let temp_path = dir.join(format!("{filename}.part"));
+    let actual_sha = download_to_temp(&app, &client, &urls, &temp_path, manifest.size)
+        .await
+        .map_err(|e| {
             let _ = std::fs::remove_file(&temp_path);
             format!("下载降噪插件失败: {e}")
         })?;
@@ -310,7 +364,7 @@ pub(crate) async fn deepfilter_plugin_install(
         return Err("降噪插件校验失败 (SHA-256 不匹配)，请重试".into());
     }
 
-    let final_path = dir.join(plugin_filename());
+    let final_path = dir.join(&filename);
     if final_path.exists() {
         let _ = std::fs::remove_file(&final_path);
     }
@@ -326,6 +380,7 @@ pub(crate) async fn deepfilter_plugin_install(
         } else {
             manifest.sha256
         },
+        filename,
     };
     if let Ok(json) = serde_json::to_string_pretty(&meta) {
         let _ = std::fs::write(dir.join("installed.json"), json);

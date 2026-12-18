@@ -461,6 +461,7 @@ export function AudioPanel({
   const [availableAlgorithms, setAvailableAlgorithms] = useState<
     NoiseSuppressionAlgorithm[]
   >(["none", "rnnoise", "deepfilternet", "omlsa_imcra", "spectral_subtraction"]);
+  const [dfMissing, setDfMissing] = useState(false);
   useEffect(() => {
     invoke<NoiseSuppressionAlgorithm[]>("get_available_denoiser_algorithms")
       .then((algos) => {
@@ -468,6 +469,15 @@ export function AudioPanel({
       })
       .catch(() => { /* keep the conservative default */ });
   }, []);
+  useEffect(() => {
+    if (settings.denoiser_algorithm !== "deepfilternet") {
+      setDfMissing(false);
+      return;
+    }
+    invoke<{ installed?: boolean }>("deepfilter_plugin_status", { checkRemote: false })
+      .then((s) => setDfMissing(s?.installed === false))
+      .catch(() => setDfMissing(false));
+  }, [settings.denoiser_algorithm]);
 
   const isVoiceGate = !settings.push_to_talk && settings.noise_suppression;
 
@@ -575,13 +585,35 @@ export function AudioPanel({
           onChange={(denoiser_algorithm) => {
             if (denoiser_algorithm === "deepfilternet") {
               void ensureDeepFilterInstalled().then((ok) => {
-                if (ok) onChange({ denoiser_algorithm });
+                if (ok) {
+                  setDfMissing(false);
+                  onChange({ denoiser_algorithm });
+                }
               });
               return;
             }
             onChange({ denoiser_algorithm });
           }}
         />
+        {dfMissing && (
+          <p className={styles.fieldHint}>
+            DeepFilterNet3 降噪插件尚未安装（当前已自动回退至 RNNoise）。{" "}
+            <button
+              type="button"
+              className={styles.secondaryBtn}
+              onClick={() => {
+                void ensureDeepFilterInstalled().then((ok) => {
+                  if (ok) {
+                    setDfMissing(false);
+                    onChange({ denoiser_algorithm: "deepfilternet" });
+                  }
+                });
+              }}
+            >
+              立即下载
+            </button>
+          </p>
+        )}
         {isExpert && (
           <DenoiserAdvancedControls
             algorithm={settings.denoiser_algorithm}
