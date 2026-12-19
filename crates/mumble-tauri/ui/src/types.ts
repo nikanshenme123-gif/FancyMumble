@@ -1,4 +1,4 @@
-﻿/** Lightweight value types mirroring the Rust backend structs. */
+/** Lightweight value types mirroring the Rust backend structs. */
 
 /** Persistent-chat protocol for a channel. */
 export type PchatProtocol = "none" | "fancy_v1_full_archive" | "signal_v1";
@@ -673,47 +673,9 @@ export interface UserPreferences {
   /** Desktop behaviour when clicking the main window's top-right X button.
    *  Defaults to "tray". */
   closeAction?: CloseAction;
-  /** Desktop in-game voice overlay enabled. */
-  voiceOverlayEnabled?: boolean;
-  /** Corner or left-center preset position for the in-game voice overlay. */
-  voiceOverlayPosition?: VoiceOverlayPosition;
-  /** Only show active speakers (plus self when muted) in the voice overlay. */
-  voiceOverlayOnlySpeaking?: boolean;
-  /** Background opacity (0.3 - 0.95) for the voice overlay member pills. */
-  voiceOverlayOpacity?: number;
-  /** When true (default), overlay clicks pass through to underlying games.
-   *  When false, the user can freely drag the overlay to reposition it. */
-  voiceOverlayLocked?: boolean;
-  /** Saved logical X coordinate from dragging (overrides preset when set). */
-  voiceOverlayCustomX?: number | null;
-  /** Saved logical Y coordinate from dragging (overrides preset when set). */
-  voiceOverlayCustomY?: number | null;
-  /** Visibility rule for the voice overlay: auto-show in background/tray or always show. */
-  voiceOverlayShowMode?: VoiceOverlayShowMode;
-  /** Current orientation computed from screen edge or preset. */
-  voiceOverlayLayout?: VoiceOverlayLayout;
-  /** Closest screen edge the overlay is snapped/aligned to. */
-  voiceOverlayDockEdge?: VoiceOverlayDockEdge;
   /** Hide heavy/unused upstream panels for a cleaner gaming voice chat UI. */
   gamingCleanMode?: boolean;
 }
-
-/** Visibility trigger mode for the desktop voice overlay. */
-export type VoiceOverlayShowMode = "auto" | "always";
-
-/** Orientation for the desktop voice overlay capsule stack. */
-export type VoiceOverlayLayout = "vertical" | "horizontal";
-
-/** Edge alignment side for the desktop voice overlay. */
-export type VoiceOverlayDockEdge = "left" | "right" | "top" | "bottom";
-
-/** Alignment preset for the desktop in-game voice overlay window. */
-export type VoiceOverlayPosition =
-  | "left-center"
-  | "top-left"
-  | "top-right"
-  | "bottom-left"
-  | "bottom-right";
 
 /** Behaviour when clicking the main window's top-right close button. */
 export type CloseAction = "ask" | "tray" | "quit";

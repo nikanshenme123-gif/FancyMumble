@@ -10,7 +10,7 @@
   border-radius: 6px;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.12);
-  border-left: 4px solid var(--embed-color, #5865f2);
+  border-left: 4px solid var(--embed-color, #3f73e0);
   max-width: 520px;
   cursor: default;
 }
@@ -168,7 +168,7 @@
   padding: 6px 16px;
   border: none;
   border-radius: 4px;
-  background: #5865f2;
+  background: #3f73e0;
   color: #fff;
   font-size: 0.8rem;
   font-weight: 500;

@@ -1108,7 +1108,7 @@ button.aclCardHeader:hover {
 }
 
 .toggleSwitch input:checked + .toggleSlider {
-  background: var(--color-accent, #5865f2);
+  background: var(--color-accent, #3f73e0);
 }
 
 .toggleSwitch input:checked + .toggleSlider::before {

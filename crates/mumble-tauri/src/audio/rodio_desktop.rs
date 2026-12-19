@@ -495,9 +495,9 @@ struct MumbleMixerSource {
     aec_ref: Option<mumble_protocol::audio::filter::aec::AecReferenceProducer>,
 }
 
-static AEC_REF_PRODUCER: std::sync::Mutex<
+static AEC_REF_PRODUCER: Mutex<
     Option<mumble_protocol::audio::filter::aec::AecReferenceProducer>,
-> = std::sync::Mutex::new(None);
+> = Mutex::new(None);
 
 /// Create a fresh lock-free AEC reference channel, installing the producer
 /// for [`MumbleMixerSource`] and returning the consumer for [`AecFilter`].
@@ -694,7 +694,11 @@ impl Iterator for MumbleMixerSource {
 
             self.diag.peak = self.diag.peak.max(sample.abs());
             self.last_sample = sample;
-            Some(super::soft_clip(sample * vol))
+            let out = super::soft_clip(sample * vol);
+            if let Some(aec_ref) = self.aec_ref.as_mut() {
+                aec_ref.push_samples(&[out]);
+            }
+            Some(out)
         } else {
             // Underrun strategy: cosine fade-out from the amplitude
             // we held at the moment underrun began (`fade_anchor`)

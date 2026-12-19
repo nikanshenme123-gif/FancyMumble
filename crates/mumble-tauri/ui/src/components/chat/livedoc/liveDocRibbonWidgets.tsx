@@ -20,7 +20,6 @@ import ribbon from "./LiveDocRibbon.module.css";
 export const FONT_FAMILIES: ReadonlyArray<{ readonly label: string; readonly value: string }> = [
   { label: "Default", value: "" },
   { label: "Inter", value: "Inter, system-ui, sans-serif" },
-  { label: "Roboto", value: "Roboto, system-ui, sans-serif" },
   { label: "Space Mono", value: "'Space Mono', ui-monospace, monospace" },
   { label: "Serif", value: "Georgia, 'Times New Roman', serif" },
   { label: "Sans Serif", value: "system-ui, 'Segoe UI', sans-serif" },

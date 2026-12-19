@@ -1,4 +1,4 @@
-﻿//! UI value types, event payloads, and configuration structs serialised
+//! UI value types, event payloads, and configuration structs serialised
 //! to the React frontend.
 
 use std::collections::{BTreeMap, HashMap};
@@ -1132,7 +1132,7 @@ impl Default for AudioSettings {
             bitrate_bps: 72_000,
             frame_size_ms: 20,
             noise_suppression: true,
-            echo_cancellation: false,
+            echo_cancellation: true,
             denoiser_algorithm: NoiseSuppressionAlgorithm::default(),
             denoiser_params: BTreeMap::new(),
             selected_output_device: None,

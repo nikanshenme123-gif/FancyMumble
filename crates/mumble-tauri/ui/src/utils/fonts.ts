@@ -2,7 +2,6 @@
 export const FONT_FAMILIES: readonly { id: string; label: string; css: string }[] = [
   { id: "system", label: "System Default", css: "inherit" },
   { id: "inter", label: "Inter", css: "'Inter', sans-serif" },
-  { id: "roboto", label: "Roboto", css: "'Roboto', sans-serif" },
   { id: "space-mono", label: "Space Mono", css: "'Space Mono', monospace" },
   { id: "monospace", label: "Monospace", css: "'Cascadia Mono', 'Fira Code', 'Consolas', monospace" },
   { id: "serif", label: "Serif", css: "'Georgia', 'Times New Roman', serif" },
@@ -11,7 +10,7 @@ export const FONT_FAMILIES: readonly { id: string; label: string; css: string }[
 ] as const;
 
 const SYSTEM_DEFAULT_STACK =
-  "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto, sans-serif";
+  "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', sans-serif";
 
 const fontCssById = new Map(FONT_FAMILIES.map((f) => [f.id, f.css]));
 

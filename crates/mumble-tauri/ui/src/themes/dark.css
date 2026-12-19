@@ -18,10 +18,10 @@
   /* -- Text (WCAG AA high-contrast label hierarchy) -------------- */
   --color-text-primary: #f1f4f9;
   --color-text-secondary: #a8b1c2;
-  --color-text-muted: #7a8499;
+  --color-text-muted: #8b95ab;
   --color-text-on-accent: #ffffff;
   --color-text-button: #f1f4f9;
-  --color-text-placeholder: #626c80;
+  --color-text-placeholder: #737f96;
 
   /* -- Accent (Apex Shield Battery Blue / 大电蓝) ----------------- */
   --color-accent: #3f73e0;

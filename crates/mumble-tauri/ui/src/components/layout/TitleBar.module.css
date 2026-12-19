@@ -5,8 +5,6 @@
   height: var(--titlebar-height, 38px);
   padding: 0 6px 0 14px;
   background: var(--color-surface-titlebar);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
   border-bottom: 1px solid var(--color-glass-border);
   position: relative;
   z-index: var(--z-titlebar, 9999);
@@ -65,17 +63,24 @@
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
-  padding: 4px 8px;
+  padding: 4px 9px;
   border-radius: 99px;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .updateBadge:hover {
   background: rgba(63, 115, 224, 0.28);
   border-color: rgba(77, 128, 232, 0.72);
+  color: #c6dcff;
+}
+
+.updateBadge:focus-visible,
+.controlBtn:focus-visible {
+  outline: 2px solid var(--color-accent, #3f73e0);
+  outline-offset: -2px;
 }
 
 .controls {
@@ -86,7 +91,7 @@
 
 .controlBtn {
   width: 44px;
-  height: var(--titlebar-height, 36px);
+  height: var(--titlebar-height, 38px);
   border: none;
   background: transparent;
   color: var(--color-text-secondary);

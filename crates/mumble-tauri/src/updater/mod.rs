@@ -40,55 +40,26 @@ pub(crate) fn register_plugins(builder: tauri::Builder<Wry>) -> tauri::Builder<W
 /// Maximum wait for the startup update splash check before reporting a timeout.
 const STARTUP_CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
-/// Install the shared [`UpdaterState`], immediately show the compact Discord-style
-/// splash window while checking, and spawn the background check task.
-pub(crate) fn init(app: &tauri::AppHandle) {
+/// Install the shared [`UpdaterState`], mark the already-visible main window
+/// as revealed, and spawn a silent background update check without opening a
+/// second `WebView2` splash window on launch.
+pub(crate) fn init(app: &tauri::AppHandle, prefs: Option<&serde_json::Value>) {
     let _ = app.manage(UpdaterState::default());
-    load_persisted_prefs(app);
-    let auto = app
-        .try_state::<UpdaterState>()
-        .map(|s| s.auto_install())
-        .unwrap_or(false);
-    if let Err(e) = window::open_updater_window(app, auto, true) {
-        tracing::warn!("Failed to open updater window: {e}");
-        show_main_window(app);
-        return;
-    }
+    hydrate_updater_prefs(app, prefs);
+    window::mark_main_window_revealed(app);
     spawn_startup_check(app.clone());
 }
 
-/// Read `preferences.json` (written by `@tauri-apps/plugin-store`) and
-/// hydrate the [`UpdaterState`] before the startup check runs. This
-/// avoids a race where the JS in the main webview hasn't yet pushed
-/// the user's preferences via the `updater_set_*` commands by the time
-/// `spawn_startup_check` decides whether to auto-install.
-fn load_persisted_prefs(app: &tauri::AppHandle) {
-    let Some(state) = app.try_state::<UpdaterState>() else {
+/// Apply persisted updater preferences already parsed by `lib.rs` so
+/// `preferences.json` is only read once at startup.
+fn hydrate_updater_prefs(app: &tauri::AppHandle, prefs: Option<&serde_json::Value>) {
+    let (Some(state), Some(prefs)) = (app.try_state::<UpdaterState>(), prefs) else {
         return;
     };
-    let candidate_dirs = [
-        app.path().app_data_dir().ok(),
-        app.path().app_config_dir().ok(),
-    ];
-    let Some(path) = candidate_dirs
-        .into_iter()
-        .flatten()
-        .map(|dir| dir.join("preferences.json"))
-        .find(|p| p.exists())
-    else {
-        tracing::debug!("Updater: no persisted preferences found in app data/config dir");
-        return;
-    };
-    let Ok(bytes) = std::fs::read(&path) else {
-        tracing::debug!("Updater: failed to read preferences at {}", path.display());
-        return;
-    };
-    let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
-        tracing::warn!("Updater: preferences.json is not valid JSON");
-        return;
-    };
-    let prefs = json.get("preferences").unwrap_or(&json);
-    if let Some(b) = prefs.get("autoUpdateOnStartup").and_then(serde_json::Value::as_bool) {
+    if let Some(b) = prefs
+        .get("autoUpdateOnStartup")
+        .and_then(serde_json::Value::as_bool)
+    {
         state.set_auto_install(b);
         tracing::info!("Updater: auto-install on startup = {b}");
     }
@@ -97,13 +68,40 @@ fn load_persisted_prefs(app: &tauri::AppHandle) {
     }
 }
 
-/// Run the background startup update check while the compact splash is shown.
-///
-/// * If an update is available and the splash is still open: expand the window
-///   to full updater card size and push the update metadata into the UI.
-/// * If no update is available: reveal the main window and close the splash.
-/// * If checking fails or times out: keep the splash open and push the error
-///   into the UI so the user can retry or explicitly skip.
+fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
+    let cleaned = raw
+        .trim()
+        .strip_prefix('v')
+        .or_else(|| raw.trim().strip_prefix('V'))
+        .unwrap_or(raw.trim());
+    let base = cleaned.split(['-', '+']).next()?;
+    let mut parts = base.split('.');
+    let major: u64 = parts.next()?.parse().ok()?;
+    let minor: u64 = parts.next()?.parse().ok()?;
+    let patch: u64 = parts.next().unwrap_or("0").parse().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((major, minor, patch))
+}
+
+fn is_force_update_required(current: &str, remote: &str) -> bool {
+    let (Some(cur), Some(rem)) = (parse_semver(current), parse_semver(remote)) else {
+        return false;
+    };
+    if rem.0 != cur.0 {
+        return rem.0 > cur.0;
+    }
+    if rem.1 != cur.1 {
+        return rem.1 > cur.1;
+    }
+    rem.2.saturating_sub(cur.2) >= 2
+}
+
+/// Run the background startup update check silently while the main window is
+/// already open. Always emits `updater://check-result` so the titlebar badge
+/// updates, and opens the updater window automatically when auto-install or
+/// forced update is required.
 pub(super) fn spawn_startup_check(app: tauri::AppHandle) {
     if let Some(state) = app.try_state::<UpdaterState>() {
         if !state.begin_check() {
@@ -113,36 +111,43 @@ pub(super) fn spawn_startup_check(app: tauri::AppHandle) {
     }
     drop(tauri::async_runtime::spawn(async move {
         let result = commands::run_check_with_timeout(&app, STARTUP_CHECK_TIMEOUT).await;
-        if let Some(state) = app.try_state::<UpdaterState>() {
-            state.finish_check();
-            if state.is_dismissed() {
-                return;
+        let (dismissed, auto_install) = match app.try_state::<UpdaterState>() {
+            Some(state) => {
+                state.finish_check();
+                (state.is_dismissed(), state.auto_install())
             }
-        }
-        if app.get_webview_window(UPDATER_WINDOW_LABEL).is_none() {
-            return;
-        }
-        match result {
-            Ok(true) => {
-                window::expand_updater_window(&app);
-                if let Some(info) = app
-                    .try_state::<UpdaterState>()
-                    .and_then(|s| s.snapshot())
-                {
-                    commands::emit_check_result(&app, &info);
-                }
-            }
+            None => (false, false),
+        };
+        let info = match result {
+            Ok(true) => app.try_state::<UpdaterState>().and_then(|s| s.snapshot()),
             Ok(false) => {
                 tracing::debug!("Updater: no update available");
-                show_main_window(&app);
-                window::close_updater_window(&app);
+                if app.get_webview_window(UPDATER_WINDOW_LABEL).is_some() {
+                    window::close_updater_window(&app);
+                }
+                None
             }
             Err(err) => {
                 tracing::info!("Updater: startup check failed: {}", err.message);
                 if let Some(state) = app.try_state::<UpdaterState>() {
                     state.set_check_error(Some(err.clone()));
                 }
-                commands::emit_check_error(&app, &err);
+                if app.get_webview_window(UPDATER_WINDOW_LABEL).is_some() {
+                    commands::emit_check_error(&app, &err);
+                }
+                None
+            }
+        };
+        let Some(info) = info else {
+            return;
+        };
+        commands::emit_check_result(&app, &info);
+        let forced = is_force_update_required(&info.current_version, &info.version);
+        if (!dismissed && auto_install) || forced {
+            if let Err(e) = window::open_updater_window(&app, auto_install, false) {
+                tracing::warn!("Failed to open updater window: {e}");
+            } else {
+                window::expand_updater_window(&app);
             }
         }
     }));

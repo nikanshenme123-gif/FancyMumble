@@ -53,6 +53,6 @@
   padding: 0 0.25rem;
   border-radius: 0.25rem;
   font-weight: 600;
-  background: color-mix(in srgb, var(--role-color, #5865f2) 22%, transparent);
-  color: color-mix(in srgb, var(--role-color, #5865f2) 95%, white 5%);
+  background: color-mix(in srgb, var(--role-color, #3f73e0) 22%, transparent);
+  color: color-mix(in srgb, var(--role-color, #3f73e0) 95%, white 5%);
 }

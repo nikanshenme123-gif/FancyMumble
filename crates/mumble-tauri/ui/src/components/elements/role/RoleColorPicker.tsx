@@ -1,4 +1,4 @@
-﻿import { useId, useRef, type ChangeEvent } from "react";
+import { useId, useRef, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./RoleColorPicker.module.css";
 
@@ -10,7 +10,7 @@ export interface RoleColorPickerProps {
 }
 
 const DEFAULT_PRESETS: readonly string[] = [
-  "#5865f2", // blurple
+  "#3f73e0", // blurple
   "#3ba55d", // green
   "#faa61a", // amber
   "#ed4245", // red
@@ -68,14 +68,14 @@ export function RoleColorPicker({ value, onChange, presets = DEFAULT_PRESETS, di
           ref={colorInputRef}
           id={inputId}
           type="color"
-          value={isValidColor(current) ? current : "#5865f2"}
+          value={isValidColor(current) ? current : "#3f73e0"}
           onChange={handleColorChange}
           style={{ display: "none" }}
         />
         <input
           type="text"
           className={styles.input}
-          placeholder="#5865f2"
+          placeholder="#3f73e0"
           value={current}
           onChange={handleHexChange}
           disabled={disabled}

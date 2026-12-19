@@ -23,9 +23,16 @@ pub(crate) fn is_main_window_revealed() -> bool {
     MAIN_WINDOW_REVEALED.load(Ordering::SeqCst)
 }
 
-/// Reveal the main app window, focusing it if necessary. The main
-/// window starts hidden in `tauri.conf.json` so the updater can decide
-/// whether the app should appear on launch.
+/// Mark the main window as revealed (used when it starts visible on launch)
+/// so `is_main_window_revealed()` immediately returns `true` for auto-connect.
+pub(crate) fn mark_main_window_revealed(app: &tauri::AppHandle) {
+    let first_reveal = !MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst);
+    if first_reveal {
+        let _ = app.emit("main-window-revealed", ());
+    }
+}
+
+/// Reveal the main app window, focusing it if necessary.
 pub(crate) fn show_main_window(app: &tauri::AppHandle) {
     let Some(win) = app.get_webview_window(MAIN_WINDOW_LABEL) else {
         tracing::warn!("show_main_window: main window not found");
@@ -35,15 +42,11 @@ pub(crate) fn show_main_window(app: &tauri::AppHandle) {
     if let Err(e) = win.show() {
         tracing::warn!("show_main_window: failed to show: {e}");
     }
-    let first_reveal = !MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst);
-    if first_reveal {
-        let _ = app.emit("main-window-revealed", ());
-    }
+    mark_main_window_revealed(app);
     if win.is_minimized().unwrap_or(false) {
         let _ = win.unminimize();
     }
     let _ = win.set_focus();
-    crate::commands::voice_overlay::emit_main_foreground(app, true);
 }
 
 /// Open the updater window, focusing an existing one if already present.

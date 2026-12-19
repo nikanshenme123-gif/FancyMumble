@@ -57,8 +57,8 @@
 }
 
 .toolBtnActive {
-  background: var(--color-accent, #5865f2);
-  border-color: var(--color-accent, #5865f2);
+  background: var(--color-accent, #3f73e0);
+  border-color: var(--color-accent, #3f73e0);
 }
 
 .colorSwatch {
@@ -81,6 +81,6 @@
 
 .widthSlider {
   width: 64px;
-  accent-color: var(--color-accent, #5865f2);
+  accent-color: var(--color-accent, #3f73e0);
   cursor: pointer;
 }

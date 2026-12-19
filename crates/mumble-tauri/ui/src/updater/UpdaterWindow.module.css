@@ -3,7 +3,7 @@
   inset: 0;
   display: flex;
   flex-direction: column;
-  background: var(--color-bg-primary, #18181b);
+  background: var(--color-bg-primary, #0c0e12);
   color: var(--color-text-primary, #f2f3f5);
   border: 1px solid var(--color-glass-border, rgba(255, 255, 255, 0.07));
   font-family: var(
@@ -41,7 +41,7 @@
   justify-content: space-between;
   height: var(--titlebar-height, 36px);
   padding: 0 0 0 12px;
-  background: var(--color-surface-titlebar, #121214);
+  background: var(--color-surface-titlebar, #111318);
   border-bottom: 1px solid var(--color-glass-border, rgba(255, 255, 255, 0.07));
   flex-shrink: 0;
   user-select: none;
@@ -194,7 +194,7 @@
   padding: 1px 6px;
   border-radius: var(--radius-sm, 4px);
   background: var(--color-accent-subtle, rgba(88, 101, 242, 0.12));
-  color: var(--color-accent-bright, var(--color-accent, #5865f2));
+  color: var(--color-accent-bright, var(--color-accent, #3f73e0));
   font-weight: 600;
 }
 
@@ -226,7 +226,7 @@
   font-size: 12.5px;
   line-height: 1.55;
   color: var(--color-text-secondary, #b5bac1);
-  background: var(--color-bg-secondary, #1e1f22);
+  background: var(--color-bg-secondary, #14171f);
   border: 1px solid var(--color-glass-border, rgba(255, 255, 255, 0.07));
   border-radius: var(--radius-md, 6px);
   user-select: text;
@@ -283,7 +283,7 @@
   margin: 8px 0;
   padding: 8px 10px;
   border-radius: var(--radius-sm, 4px);
-  background: var(--color-bg-deepest, #121214);
+  background: var(--color-bg-deepest, #111318);
   border: 1px solid var(--color-glass-border, rgba(255, 255, 255, 0.07));
   overflow-x: auto;
 }
@@ -337,7 +337,7 @@
   position: absolute;
   inset: 0;
   width: 0%;
-  background: var(--color-accent, #5865f2);
+  background: var(--color-accent, #3f73e0);
   border-radius: var(--radius-sm, 4px);
   transition: width 120ms ease-out;
 }
@@ -396,7 +396,7 @@
 }
 
 .skipLink[aria-pressed="true"] {
-  color: var(--color-accent, #5865f2);
+  color: var(--color-accent, #3f73e0);
 }
 
 .actions {
@@ -428,7 +428,7 @@
 }
 
 .btnPrimary {
-  background: var(--color-accent, #5865f2);
+  background: var(--color-accent, #3f73e0);
   color: var(--color-text-on-accent, #ffffff);
 }
 

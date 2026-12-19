@@ -395,7 +395,7 @@ function FloatingUserClone({
           width: 24,
           height: 24,
           borderRadius: "50%",
-          background: avatarUrl ? "transparent" : "#5865f2",
+          background: avatarUrl ? "transparent" : "#3f73e0",
           backgroundImage: avatarUrl ? `url(${avatarUrl})` : undefined,
           backgroundSize: "cover",
           backgroundPosition: "center",

@@ -35,7 +35,7 @@
 }
 
 .input:focus {
-  border-color: var(--accent-color, #5865f2);
+  border-color: var(--accent-color, #3f73e0);
 }
 
 .input:disabled {
@@ -66,7 +66,7 @@
   top: calc(100% + 0.25rem);
   left: 0;
   right: 0;
-  background: var(--surface-elevated, #2b2d31);
+  background: var(--surface-elevated, #1e222b);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 0.35rem;
   max-height: 14rem;
@@ -111,7 +111,7 @@
 }
 
 .option.selected {
-  color: var(--accent-color, #5865f2);
+  color: var(--accent-color, #3f73e0);
   font-weight: 600;
 }
 
@@ -142,8 +142,8 @@
 }
 
 .inputWrapperMulti:focus-within {
-  border-color: var(--accent-color, #5865f2);
-  box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.18);
+  border-color: var(--accent-color, #3f73e0);
+  box-shadow: 0 0 0 2px rgba(63, 115, 224, 0.22);
 }
 
 /* Strip every default look from the input so it blends into the
@@ -222,7 +222,7 @@
 }
 
 .option.selected .checkbox {
-  background: var(--accent-color, #5865f2);
-  border-color: var(--accent-color, #5865f2);
+  background: var(--accent-color, #3f73e0);
+  border-color: var(--accent-color, #3f73e0);
   color: #fff;
 }

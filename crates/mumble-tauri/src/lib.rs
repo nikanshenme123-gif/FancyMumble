@@ -203,7 +203,7 @@ fn should_trim_rust_working_set(app: &tauri::AppHandle) -> bool {
 fn schedule_delayed_memory_trim(app: tauri::AppHandle) {
     use std::sync::atomic::Ordering;
 
-    let _ = tauri::async_runtime::spawn(async move {
+    drop(tauri::async_runtime::spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(2)).await;
         if !LOW_MEMORY_MODE.load(Ordering::Relaxed) || !should_trim_rust_working_set(&app) {
             return;
@@ -214,7 +214,7 @@ fn schedule_delayed_memory_trim(app: tauri::AppHandle) {
         if still_backgrounded {
             trim_process_working_set();
         }
-    });
+    }));
 }
 
 /// Enter low-memory background mode when the main window is minimized or
@@ -265,7 +265,6 @@ pub(crate) fn hide_main_window_to_tray(app: &tauri::AppHandle) -> Result<(), Str
         if let Some(state) = app.try_state::<AppState>() {
             state.update_all_prefs(|p| p.app_focused = false);
         }
-        commands::voice_overlay::emit_main_foreground(app, false);
         enter_low_memory_mode(app);
     }
     Ok(())
@@ -362,6 +361,15 @@ pub(crate) fn set_main_webview_memory_target(app: &tauri::AppHandle, low: bool) 
 )]
 pub(crate) fn set_main_webview_memory_target(_app: &tauri::AppHandle, _low: bool) {}
 
+fn spawn_deepfilter_loader(app: &tauri::AppHandle) {
+    let plugin_handle = app.clone();
+    let _ = std::thread::Builder::new()
+        .name("deepfilter-loader".into())
+        .spawn(move || {
+            commands::deepfilter_plugin::try_load_installed_plugin(&plugin_handle);
+        });
+}
+
 /// Entry point for the Tauri application.
 ///
 /// Initialises the TLS crypto provider, sets up logging, registers all
@@ -400,8 +408,10 @@ pub fn run() {
     builder
         .manage(AppState::new())
         .setup(move |app| {
-            init_app_state(app);
-            commands::deepfilter_plugin::try_load_installed_plugin(app.handle());
+            let prefs = init_app_state(app);
+            // Load the optional DeepFilterNet3 plugin in the background so
+            // reading/mapping the 48 MB DLL never delays the first window frame.
+            spawn_deepfilter_loader(app.handle());
             platform::setup(app.handle().clone());
             setup_deep_link_handler(app.handle().clone());
             #[cfg(not(target_os = "android"))]
@@ -409,12 +419,7 @@ pub fn run() {
                 tracing::warn!("Failed to create system tray icon: {e}");
             }
             #[cfg(not(target_os = "android"))]
-            {
-                // `updater::init` opens the compact Discord-style splash immediately
-                // while checking for updates, then reveals the main window once done
-                // (or immediately if the user dismisses/skips the splash).
-                updater::init(app.handle());
-            }
+            updater::init(app.handle(), prefs.as_ref());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -422,28 +427,6 @@ pub fn run() {
                 if let Some(state) = window.try_state::<AppState>() {
                     state.update_all_prefs(|p| p.app_focused = *focused);
                 }
-                #[cfg(not(target_os = "android"))]
-                if window.label() == updater::MAIN_WINDOW_LABEL {
-                    let fg = *focused
-                        && window.is_visible().unwrap_or(false)
-                        && !window.is_minimized().unwrap_or(false);
-                    commands::voice_overlay::emit_main_foreground(window.app_handle(), fg);
-                }
-            }
-            #[cfg(not(target_os = "android"))]
-            if matches!(event, tauri::WindowEvent::Resized(_))
-                && window.label() == updater::MAIN_WINDOW_LABEL
-            {
-                let fg = window.is_visible().unwrap_or(false)
-                    && !window.is_minimized().unwrap_or(false)
-                    && window.is_focused().unwrap_or(false);
-                commands::voice_overlay::emit_main_foreground(window.app_handle(), fg);
-            }
-            #[cfg(not(target_os = "android"))]
-            if matches!(event, tauri::WindowEvent::Moved(_))
-                && window.label() == commands::voice_overlay::VOICE_OVERLAY_LABEL
-            {
-                commands::voice_overlay::handle_overlay_window_moved(window.app_handle());
             }
             #[cfg(not(target_os = "android"))]
             handle_window_memory_lifecycle(window, event);
@@ -559,25 +542,24 @@ fn set_env_if_unset(key: &str, value: &str) {
     }
 }
 
-fn init_app_state(app: &mut tauri::App) {
+fn init_app_state(app: &mut tauri::App) -> Option<serde_json::Value> {
     let state = app.state::<AppState>();
     state.set_app_handle(app.handle().clone());
     if let Err(e) = state.init_offload_store() {
         tracing::warn!("Failed to initialise offload store: {e}");
     }
-    hydrate_persisted_prefs(app.handle(), &state);
+    hydrate_persisted_prefs(app.handle(), &state)
 }
 
-/// Read `preferences.json` (written by `@tauri-apps/plugin-store`) and
+/// Read `preferences.json` (written by `@tauri-apps/plugin-store`) once and
 /// hydrate the backend `AppState` with the user's persisted audio
 /// settings, notification toggle, dual-path toggle and log level.
-///
-/// Without this step the backend stays on its built-in defaults until
-/// the frontend gets around to invoking the per-setting commands, which
-/// races against the user enabling voice and produces noticeably worse
-/// audio (wrong VAD threshold, wrong device, wrong denoiser, etc.) for
-/// the first call after launch.
-fn hydrate_persisted_prefs(app: &tauri::AppHandle, state: &AppState) {
+/// Returns the parsed `preferences` object so the updater can reuse it
+/// without scanning/reading `preferences.json` a second time.
+fn hydrate_persisted_prefs(
+    app: &tauri::AppHandle,
+    state: &AppState,
+) -> Option<serde_json::Value> {
     // Record the log directory now that the app handle exists, so the
     // developer log tooling (file logging, export, "view folder") has a
     // target even before the user touches a setting.
@@ -596,15 +578,15 @@ fn hydrate_persisted_prefs(app: &tauri::AppHandle, state: &AppState) {
         .find(|p| p.exists())
     else {
         tracing::debug!("hydrate_persisted_prefs: no preferences found in app data/config dir");
-        return;
+        return None;
     };
     let Ok(bytes) = std::fs::read(&path) else {
         tracing::debug!("hydrate_persisted_prefs: failed to read preferences at {}", path.display());
-        return;
+        return None;
     };
     let Ok(json) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
         tracing::warn!("hydrate_persisted_prefs: preferences.json is not valid JSON");
-        return;
+        return None;
     };
 
     if let Some(audio) = json.get("audioSettings") {
@@ -669,6 +651,7 @@ fn hydrate_persisted_prefs(app: &tauri::AppHandle, state: &AppState) {
             tracing::warn!("hydrate_persisted_prefs: enable file logging failed: {e}");
         }
     }
+    Some(prefs.clone())
 }
 
 /// Forward incoming `fancy://` URLs to the frontend as a
@@ -965,15 +948,6 @@ macro_rules! all_command_handlers {
             commands::draw_overlay::open_drawing_overlay,
             commands::draw_overlay::close_drawing_overlay,
             commands::draw_overlay::take_drawing_overlay_context,
-            commands::voice_overlay::open_voice_overlay,
-            commands::voice_overlay::close_voice_overlay,
-            commands::voice_overlay::update_voice_overlay,
-            commands::voice_overlay::set_voice_overlay_locked,
-            commands::voice_overlay::save_voice_overlay_position,
-            commands::voice_overlay::set_voice_overlay_visible,
-            commands::voice_overlay::is_main_window_foreground,
-            commands::voice_overlay::get_voice_overlay_state,
-            commands::voice_overlay::is_voice_overlay_open,
             commands::window::set_window_aspect_ratio,
             commands::window::execute_close_action,
             commands::window::is_main_window_revealed,

@@ -54,9 +54,9 @@
   --z-toast: 1200;
   --z-titlebar: 9999;
 
-  /* -- Typography (Apple SF Pro / PingFang SC priority) ----------- */
+  /* -- Typography ------------------------------------------------- */
   --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "PingFang SC", "Inter", "Segoe UI", Roboto, sans-serif;
+    "PingFang SC", "Microsoft YaHei UI", "Inter", "Segoe UI", sans-serif;
 
   /* -- Layout ---------------------------------------------------- */
   --sidebar-width: 276px;

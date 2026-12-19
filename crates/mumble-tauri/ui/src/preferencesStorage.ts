@@ -47,16 +47,6 @@ const DEFAULTS: UserPreferences = {
   welcomeMessageDisplay: "once",
   showDisconnectWarning: true,
   closeAction: "ask",
-  voiceOverlayEnabled: false,
-  voiceOverlayPosition: "left-center",
-  voiceOverlayOnlySpeaking: false,
-  voiceOverlayOpacity: 0.45,
-  voiceOverlayLocked: true,
-  voiceOverlayCustomX: null,
-  voiceOverlayCustomY: null,
-  voiceOverlayShowMode: "auto",
-  voiceOverlayLayout: "vertical",
-  voiceOverlayDockEdge: "left",
   gamingCleanMode: true,
 };
 

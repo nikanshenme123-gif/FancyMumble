@@ -129,9 +129,10 @@ export default function VoiceStageView({
             className={`${styles.transportPill} ${
               !isVoiceJoined ? "" : udpActive ? styles.transportUdp : styles.transportTcp
             }`}
+            title={!isVoiceJoined ? "尚未加入语音" : udpActive ? "UDP 低延迟直连" : "TCP 兼容转发模式"}
           >
             <span className={styles.transportDot} />
-            {!isVoiceJoined ? "语音待机" : udpActive ? "UDP 直连" : "TCP 隧道"}
+            {!isVoiceJoined ? "语音待机" : udpActive ? "连接良好" : "兼容模式"}
           </span>
           <VoicePingBadge onClick={onAudioLabToggle} />
         </div>
@@ -188,7 +189,7 @@ export default function VoiceStageView({
         {members.length === 0 ? (
           <div className={styles.emptyStage}>
             <VolumeIcon width={24} height={24} />
-            <p className={styles.emptyTitle}>当前语音频道暂无在线成员</p>
+            <p className={styles.emptyTitle}>暂无成员</p>
           </div>
         ) : (
           <div className={styles.memberGrid} aria-label="频道成员">

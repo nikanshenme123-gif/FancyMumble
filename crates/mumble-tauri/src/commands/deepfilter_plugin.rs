@@ -191,19 +191,36 @@ pub(crate) fn try_load_installed_plugin(app: &AppHandle) {
     }
 }
 
-async fn fetch_remote_manifest(client: &reqwest::Client) -> Result<RemoteManifest, String> {
-    let mut last_err = String::from("no manifest endpoint configured");
-    for &url in MANIFEST_ENDPOINTS {
-        match client.get(url).timeout(Duration::from_secs(8)).send().await {
-            Ok(resp) if resp.status().is_success() => match resp.json::<RemoteManifest>().await {
-                Ok(manifest) => return Ok(manifest),
-                Err(e) => last_err = format!("invalid manifest from {url}: {e}"),
-            },
-            Ok(resp) => last_err = format!("{url} returned HTTP {}", resp.status()),
-            Err(e) => last_err = format!("{url}: {e}"),
-        }
+async fn fetch_single_manifest(
+    client: &reqwest::Client,
+    url: &str,
+) -> Result<RemoteManifest, String> {
+    let resp = client
+        .get(url)
+        .timeout(Duration::from_secs(6))
+        .send()
+        .await
+        .map_err(|e| format!("{url}: {e}"))?;
+    if !resp.status().is_success() {
+        return Err(format!("{url} returned HTTP {}", resp.status()));
     }
-    Err(last_err)
+    resp.json::<RemoteManifest>()
+        .await
+        .map_err(|e| format!("invalid manifest from {url}: {e}"))
+}
+
+async fn fetch_remote_manifest(client: &reqwest::Client) -> Result<RemoteManifest, String> {
+    let futures: Vec<_> = MANIFEST_ENDPOINTS
+        .iter()
+        .map(|&url| Box::pin(fetch_single_manifest(client, url)))
+        .collect();
+    if futures.is_empty() {
+        return Err(String::from("no manifest endpoint configured"));
+    }
+    match futures_util::future::select_ok(futures).await {
+        Ok((manifest, _rest)) => Ok(manifest),
+        Err(last_err) => Err(last_err),
+    }
 }
 
 async fn download_single_url(

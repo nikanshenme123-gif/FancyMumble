@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background: var(--surface, #1e1f22);
+  background: var(--surface, #14171f);
   color: var(--color-text-primary, #fff);
   font-family: system-ui, sans-serif;
   font-size: 13px;

@@ -437,7 +437,7 @@ export function AudioPanel({
           <label className={styles.switch}>
             <input
               type="checkbox"
-              checked={settings.echo_cancellation ?? false}
+              checked={settings.echo_cancellation ?? true}
               onChange={(e) => onChange({ echo_cancellation: e.target.checked })}
             />
             <span className={styles.slider} />

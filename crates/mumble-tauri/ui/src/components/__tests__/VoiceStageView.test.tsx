@@ -99,7 +99,7 @@ describe("VoiceStageView", () => {
     const alexTile = screen.getByTestId("voice-tile-2");
     expect(selfTile.getAttribute("data-talking")).toBe("false");
     expect(alexTile.getAttribute("data-talking")).toBe("true");
-    expect(screen.getByText("UDP 直连")).toBeTruthy();
+    expect(screen.getByText("连接良好")).toBeTruthy();
   });
 
   it("triggers voice controls, audio lab, and chat switch actions", () => {

@@ -7,7 +7,7 @@ export interface ThemeOption {
 }
 
 export const THEMES: readonly ThemeOption[] = [
-  { id: "dark", label: "Dark", swatches: ["#111214", "#18191c", "#232428", "#5865f2"] },
+  { id: "dark", label: "Dark", swatches: ["#0c0e12", "#14171f", "#1e222b", "#3f73e0"] },
   { id: "light", label: "Light", swatches: ["#f5f5f9", "#eaeaf0", "#1a8cd8", "#6d28d9"] },
   { id: "apprentice", label: "Apprentice", swatches: ["#1c1c1c", "#303030", "#468CDC", "#E04848"] },
   { id: "mobel", label: "Mobel", swatches: ["#F2F2F2", "#293940", "#F2CB57", "#F21905"] },
