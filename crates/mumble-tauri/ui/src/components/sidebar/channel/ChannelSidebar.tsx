@@ -1,4 +1,4 @@
-import { ActivityIcon, AudioWaveformIcon, BellIcon, BellOffIcon, ChevronRightIcon, ChevronUpIcon, CloseIcon, DatabaseIcon, EditIcon, HeadphonesIcon, HeadphonesOffIcon, InfoIcon, KeyboardIcon, ListenBadgeIcon, LogoutIcon, MenuIcon, MicIcon, MicOffIcon, MicOffSmallIcon, OverlayIcon, PhoneIcon, PhoneOffIcon, PlusIcon, RecordIcon, SearchIcon, SettingsIcon, ShieldIcon, TrashIcon, UsersGroupIcon } from "../../../icons";
+import { ActivityIcon, AudioWaveformIcon, BellIcon, BellOffIcon, ChevronRightIcon, ChevronUpIcon, CloseIcon, DatabaseIcon, EditIcon, HeadphonesIcon, HeadphonesOffIcon, InfoIcon, KeyboardIcon, ListenBadgeIcon, LogoutIcon, MenuIcon, MicIcon, MicOffIcon, MicOffSmallIcon, PhoneIcon, PhoneOffIcon, PlusIcon, RecordIcon, SearchIcon, SettingsIcon, ShieldIcon, TrashIcon, UsersGroupIcon } from "../../../icons";
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -11,7 +11,6 @@ import { getPreferences, updatePreferences } from "../../../preferencesStorage";
 import {
   VoicePingBadge,
   VoiceQuickAudioPopover,
-  useVoiceOverlayToggle,
 } from "./VoiceDockEnhancements";
 import {
   AUDIO_SETTINGS_CHANGED_EVENT,
@@ -211,7 +210,6 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
   const [devMode, setDevMode] = useState(false);
   const [gamingCleanMode, setGamingCleanMode] = useState(true);
   const [showQuickAudio, setShowQuickAudio] = useState(false);
-  const { enabled: overlayEnabled, toggle: toggleOverlay } = useVoiceOverlayToggle();
   const [showRecordingModal, setShowRecordingModal] = useState(false);
   const [activationMode, setActivationMode] = useState<ActivationMode>("voice");
   const [voiceToast, setVoiceToast] = useState<ToastData | null>(null);
@@ -696,8 +694,6 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
         {showQuickAudio && (
           <VoiceQuickAudioPopover
             onClose={() => setShowQuickAudio(false)}
-            overlayEnabled={overlayEnabled}
-            onToggleOverlay={toggleOverlay}
           />
         )}
         <div className={styles.studioStatusBar}>
@@ -735,17 +731,6 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
           </div>
 
           <div className={styles.studioTopActions}>
-            {!isMobile && (
-              <button
-                type="button"
-                className={`${styles.dockIconBtn} ${overlayEnabled ? styles.dockIconBtnActive : ""}`}
-                onClick={toggleOverlay}
-                title={t("channelSidebar.voiceOverlay", { defaultValue: "游戏内语音悬浮窗（开启/关闭）" })}
-                aria-label={t("channelSidebar.voiceOverlay", { defaultValue: "游戏内语音悬浮窗" })}
-              >
-                <OverlayIcon width={15} height={15} />
-              </button>
-            )}
             {onAudioLabToggle && (
               <button
                 type="button"

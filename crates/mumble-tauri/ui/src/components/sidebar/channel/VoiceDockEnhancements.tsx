@@ -3,23 +3,17 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useAppStore } from "../../../store";
 import { ensureDeepFilterInstalled } from "../../elements/DeepFilterDownloadDialog";
-import {
-  getPreferences,
-  saveAudioSettings,
-  updatePreferences,
-} from "../../../preferencesStorage";
+import { saveAudioSettings } from "../../../preferencesStorage";
 import {
   AUDIO_SETTINGS_CHANGED_EVENT,
   notifyAudioSettingsChanged,
 } from "../../../utils/audioActivation";
-import { isDesktopPlatform } from "../../../utils/platform";
 import type {
   AudioDevice,
   AudioSettings,
   NoiseSuppressionAlgorithm,
-  UserPreferences,
 } from "../../../types";
-import { CloseIcon, MicIcon, OverlayIcon, PlayIcon } from "../../../icons";
+import { CloseIcon, MicIcon, PlayIcon } from "../../../icons";
 import styles from "./VoiceDockEnhancements.module.css";
 
 type ReplayPhase =
@@ -96,133 +90,20 @@ export function VoicePingBadge({
   );
 }
 
-/** Shared hook for quick-toggling and configuring the desktop in-game voice overlay. */
-export function useVoiceOverlayToggle(): {
-  enabled: boolean;
-  toggle: () => void;
-  locked: boolean;
-  toggleLocked: () => void;
-  onlySpeaking: boolean;
-  toggleOnlySpeaking: () => void;
-  opacity: number;
-  setOpacity: (next: number) => void;
-  resetPosition: () => void;
-} {
-  const [enabled, setEnabled] = useState(false);
-  const [locked, setLocked] = useState(true);
-  const [onlySpeaking, setOnlySpeaking] = useState(false);
-  const [opacity, setOpacityState] = useState(0.52);
-
-  useEffect(() => {
-    if (!isDesktopPlatform()) return;
-    getPreferences()
-      .then((prefs) => {
-        setEnabled(prefs.voiceOverlayEnabled ?? false);
-        setLocked(prefs.voiceOverlayLocked ?? true);
-        setOnlySpeaking(prefs.voiceOverlayOnlySpeaking ?? false);
-        setOpacityState(prefs.voiceOverlayOpacity ?? 0.52);
-      })
-      .catch(() => {});
-    const onPrefsChanged = (e: Event) => {
-      const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
-      if (!detail) return;
-      if (detail.voiceOverlayEnabled !== undefined) setEnabled(detail.voiceOverlayEnabled);
-      if (detail.voiceOverlayLocked !== undefined) setLocked(detail.voiceOverlayLocked);
-      if (detail.voiceOverlayOnlySpeaking !== undefined) {
-        setOnlySpeaking(detail.voiceOverlayOnlySpeaking);
-      }
-      if (detail.voiceOverlayOpacity !== undefined) setOpacityState(detail.voiceOverlayOpacity);
-    };
-    window.addEventListener("preferences-changed", onPrefsChanged);
-    return () => window.removeEventListener("preferences-changed", onPrefsChanged);
-  }, []);
-
-  const toggle = useCallback(() => {
-    setEnabled((prev) => {
-      const next = !prev;
-      void updatePreferences({ voiceOverlayEnabled: next });
-      return next;
-    });
-  }, []);
-
-  const toggleLocked = useCallback(() => {
-    setLocked((prev) => {
-      const next = !prev;
-      void updatePreferences({ voiceOverlayLocked: next });
-      return next;
-    });
-  }, []);
-
-  const toggleOnlySpeaking = useCallback(() => {
-    setOnlySpeaking((prev) => {
-      const next = !prev;
-      void updatePreferences({ voiceOverlayOnlySpeaking: next });
-      return next;
-    });
-  }, []);
-
-  const setOpacity = useCallback((next: number) => {
-    const clamped = Math.min(0.92, Math.max(0.24, next));
-    setOpacityState(clamped);
-    void updatePreferences({ voiceOverlayOpacity: clamped });
-  }, []);
-
-  const resetPosition = useCallback(() => {
-    void updatePreferences({
-      voiceOverlayPosition: "left-center",
-      voiceOverlayCustomX: null,
-      voiceOverlayCustomY: null,
-      voiceOverlayLayout: "vertical",
-      voiceOverlayDockEdge: "left",
-    });
-  }, []);
-
-  return {
-    enabled,
-    toggle,
-    locked,
-    toggleLocked,
-    onlySpeaking,
-    toggleOnlySpeaking,
-    opacity,
-    setOpacity,
-    resetPosition,
-  };
-}
-
 interface VoiceQuickAudioPopoverProps {
   readonly onClose: () => void;
-  readonly overlayEnabled: boolean;
-  readonly onToggleOverlay: () => void;
 }
 
 /** Quick upward popover above the bottom voice dock for mic/speaker/denoiser/mic-loopback. */
 export function VoiceQuickAudioPopover({
   onClose,
-  overlayEnabled,
-  onToggleOverlay,
 }: VoiceQuickAudioPopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const [inputDevices, setInputDevices] = useState<AudioDevice[]>([]);
   const [outputDevices, setOutputDevices] = useState<AudioDevice[]>([]);
   const [settings, setSettings] = useState<AudioSettings | null>(null);
-  const [overlayLocked, setOverlayLocked] = useState(true);
   const [replay, setReplay] = useState<ReplayPhase>({ phase: "idle" });
   const replayPhaseRef = useRef<ReplayPhase["phase"]>("idle");
-
-  useEffect(() => {
-    getPreferences()
-      .then((prefs) => setOverlayLocked(prefs.voiceOverlayLocked ?? true))
-      .catch(() => {});
-    const onPrefs = (e: Event) => {
-      const detail = (e as CustomEvent<Partial<UserPreferences>>).detail;
-      if (detail?.voiceOverlayLocked !== undefined) {
-        setOverlayLocked(detail.voiceOverlayLocked);
-      }
-    };
-    window.addEventListener("preferences-changed", onPrefs);
-    return () => window.removeEventListener("preferences-changed", onPrefs);
-  }, []);
 
   useEffect(() => {
     invoke<AudioDevice[]>("get_audio_devices")
@@ -424,54 +305,6 @@ export function VoiceQuickAudioPopover({
             </>
           )}
         </button>
-
-        {isDesktopPlatform() && (
-          <>
-            <button
-              type="button"
-              className={`${styles.overlayQuickBtn} ${
-                overlayEnabled ? styles.overlayQuickActive : ""
-              }`}
-              onClick={onToggleOverlay}
-              title="开启/关闭游戏内说话悬浮窗"
-            >
-              <OverlayIcon width={13} height={13} />
-              <span>{overlayEnabled ? "悬浮窗已开" : "开黑悬浮窗"}</span>
-            </button>
-            {overlayEnabled && (
-              <div className={styles.overlaySubRow}>
-                <button
-                  type="button"
-                  className={`${styles.subBtn} ${
-                    !overlayLocked ? styles.subBtnWarn : ""
-                  }`}
-                  onClick={() => {
-                    const next = !overlayLocked;
-                    setOverlayLocked(next);
-                    void updatePreferences({ voiceOverlayLocked: next });
-                  }}
-                >
-                  {overlayLocked ? "拖动位置" : "锁定穿透"}
-                </button>
-                <button
-                  type="button"
-                  className={styles.subBtn}
-                  onClick={() =>
-                    void updatePreferences({
-                      voiceOverlayPosition: "left-center",
-                      voiceOverlayCustomX: null,
-                      voiceOverlayCustomY: null,
-                      voiceOverlayLayout: "vertical",
-                      voiceOverlayDockEdge: "left",
-                    })
-                  }
-                >
-                  重置位置
-                </button>
-              </div>
-            )}
-          </>
-        )}
       </div>
     </div>
   );

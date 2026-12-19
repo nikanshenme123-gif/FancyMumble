@@ -474,7 +474,7 @@ export default function ChatPage() {
             overflow: "hidden",
           }}
         >
-          <div style={{ flexShrink: 0, maxHeight: "42%", display: "flex", minHeight: 148 }}>
+          <div style={{ flex: "0 0 auto", maxHeight: "55%", display: "flex", minHeight: 0 }}>
             <VoiceStageView
               onMenuToggle={useDrawer ? toggleSidebar : undefined}
               onSwitchToChat={() => setCenterMode("chat")}
@@ -483,7 +483,7 @@ export default function ChatPage() {
               onChannelInfoToggle={toggleChannelInfo}
             />
           </div>
-          <div style={{ flex: 1, display: "flex", minWidth: 0, minHeight: 0, overflow: "hidden" }}>
+          <div style={{ flex: "1 1 0", display: "flex", minWidth: 0, minHeight: 160, overflow: "hidden" }}>
             <ChatView
               onMenuToggle={useDrawer ? toggleSidebar : undefined}
               onChannelInfoToggle={toggleChannelInfo}

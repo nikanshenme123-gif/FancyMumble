@@ -618,6 +618,12 @@ pub(crate) fn updater_dismiss(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Re-open (or focus) the updater window from the main window's update badge.
+#[tauri::command]
+pub(crate) fn updater_open(app: tauri::AppHandle) -> Result<(), String> {
+    window::open_updater_window(&app, false, false).map_err(|e| e.to_string())
+}
+
 /// Persist the user's auto-install preference into the in-process
 /// updater state. Called by the main webview during startup.
 #[tauri::command]

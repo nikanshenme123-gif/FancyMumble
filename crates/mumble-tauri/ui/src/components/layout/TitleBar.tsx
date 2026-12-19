@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { MaximizeIcon, MinimizeIcon, WindowCloseIcon } from "../../icons";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { isDesktopPlatform } from "../../utils/platform";
@@ -14,6 +15,7 @@ import styles from "./TitleBar.module.css";
 export default function TitleBar() {
   const { t } = useTranslation("common");
   const [appVersion, setAppVersion] = useState<string>(pkg.version);
+  const [pendingUpdate, setPendingUpdate] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
@@ -25,8 +27,24 @@ export default function TitleBar() {
         if (!cancelled && v) setAppVersion(v);
       })
       .catch(() => {});
+
+    const refreshPending = () => {
+      invoke<{ version?: string } | null>("updater_pending")
+        .then((u) => {
+          if (!cancelled) setPendingUpdate(u?.version ?? null);
+        })
+        .catch(() => {});
+    };
+    refreshPending();
+    const unlistenReveal = listen("main-window-revealed", refreshPending);
+    const unlistenResult = listen<{ version?: string }>("updater://check-result", (ev) => {
+      if (!cancelled && ev.payload?.version) setPendingUpdate(ev.payload.version);
+    });
+
     return () => {
       cancelled = true;
+      void unlistenReveal.then((fn) => fn());
+      void unlistenResult.then((fn) => fn());
     };
   }, []);
 
@@ -74,6 +92,19 @@ export default function TitleBar() {
         <span className={styles.version} data-tauri-drag-region>
           v{appVersion}
         </span>
+        {pendingUpdate && (
+          <button
+            type="button"
+            className={styles.updateBadge}
+            onClick={() => {
+              void invoke("updater_open").catch(() => {});
+            }}
+            title={`发现新版本 v${pendingUpdate}，点击更新`}
+            data-testid="titlebar-update-badge"
+          >
+            有新版本 v{pendingUpdate}
+          </button>
+        )}
       </div>
 
       <div className={styles.tabsSection} data-tauri-drag-region>

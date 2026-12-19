@@ -3,55 +3,55 @@
    ================================================================ */
 
 [data-theme="dark"] {
-  /* -- Background (Discord / OOPZ clean neutral dark) ------------ */
-  --color-bg-primary: #313338;
-  --color-bg-secondary: #2b2d31;
-  --color-bg-elevated: #232428;
-  --color-surface: #383a40;
-  --color-bg-deepest: #1e1f22;
-  --color-bg-media: #111214;
-  --color-bg-app-gradient: #1e1f22;
+  /* -- Background (大电蓝 + 深炭黑 layered charcoal surfaces) ------ */
+  --color-bg-primary: #181b22;
+  --color-bg-secondary: #111318;
+  --color-bg-elevated: #1e222b;
+  --color-surface: #252a35;
+  --color-bg-deepest: #0c0e12;
+  --color-bg-media: #0a0c10;
+  --color-bg-app-gradient: #0c0e12;
   --color-bg-app-glow-accent: transparent;
   --color-bg-app-glow-purple: transparent;
   --surface-highlight: none;
 
-  /* -- Text (Crisp high-contrast label hierarchy) ---------------- */
-  --color-text-primary: #f2f3f5;
-  --color-text-secondary: #b5bac1;
-  --color-text-muted: #80848e;
+  /* -- Text (WCAG AA high-contrast label hierarchy) -------------- */
+  --color-text-primary: #f1f4f9;
+  --color-text-secondary: #a8b1c2;
+  --color-text-muted: #7a8499;
   --color-text-on-accent: #ffffff;
-  --color-text-button: #f2f3f5;
-  --color-text-placeholder: #6d727b;
+  --color-text-button: #f1f4f9;
+  --color-text-placeholder: #626c80;
 
-  /* -- Accent (Discord Blurple) ---------------------------------- */
-  --color-accent: #5865f2;
-  --color-accent-hover: #4752c4;
-  --color-accent-glow: rgba(88, 101, 242, 0.25);
-  --color-accent-soft: rgba(88, 101, 242, 0.14);
-  --color-accent-subtle: rgba(88, 101, 242, 0.18);
-  --color-accent-light: rgba(88, 101, 242, 0.22);
-  --color-accent-medium: rgba(88, 101, 242, 0.28);
-  --color-accent-strong: rgba(88, 101, 242, 0.36);
-  --color-accent-fill: rgba(88, 101, 242, 0.42);
-  --color-accent-border: rgba(88, 101, 242, 0.48);
-  --color-accent-selection: rgba(88, 101, 242, 0.32);
-  --color-accent-border-strong: rgba(88, 101, 242, 0.68);
-  --color-accent-gradient-end: rgba(88, 101, 242, 0.14);
-  --color-accent-bright: #949cf7;
+  /* -- Accent (Apex Shield Battery Blue / 大电蓝) ----------------- */
+  --color-accent: #3f73e0;
+  --color-accent-hover: #4d80e8;
+  --color-accent-glow: rgba(63, 115, 224, 0.25);
+  --color-accent-soft: rgba(63, 115, 224, 0.14);
+  --color-accent-subtle: rgba(63, 115, 224, 0.18);
+  --color-accent-light: rgba(63, 115, 224, 0.22);
+  --color-accent-medium: rgba(63, 115, 224, 0.28);
+  --color-accent-strong: rgba(63, 115, 224, 0.36);
+  --color-accent-fill: rgba(63, 115, 224, 0.42);
+  --color-accent-border: rgba(63, 115, 224, 0.48);
+  --color-accent-selection: rgba(63, 115, 224, 0.32);
+  --color-accent-border-strong: rgba(77, 128, 232, 0.72);
+  --color-accent-gradient-end: rgba(63, 115, 224, 0.14);
+  --color-accent-bright: #8ab4ff;
 
   /* -- Secondary accent ------------------------------------------ */
-  --color-purple: #5865f2;
+  --color-purple: #3f73e0;
 
   /* -- Surfaces & Subtle Hairline Borders ------------------------ */
-  --color-glass: #2b2d31;
+  --color-glass: #14171f;
   --color-glass-subtle: rgba(255, 255, 255, 0.04);
   --color-glass-hover: rgba(255, 255, 255, 0.06);
   --color-glass-medium: rgba(255, 255, 255, 0.09);
-  --color-glass-active: rgba(88, 101, 242, 0.16);
+  --color-glass-active: rgba(63, 115, 224, 0.16);
   --color-glass-strong: rgba(255, 255, 255, 0.12);
   --color-glass-heavy: rgba(255, 255, 255, 0.18);
   --color-glass-border: rgba(255, 255, 255, 0.07);
-  --color-glass-border-hover: rgba(255, 255, 255, 0.14);
+  --color-glass-border-hover: rgba(255, 255, 255, 0.13);
 
   /* -- Danger / Error -------------------------------------------- */
   --color-danger: #da373c;
@@ -73,7 +73,7 @@
   --color-danger-alt-strong: rgba(218, 55, 60, 0.3);
   --color-danger-alt-border-strong: rgba(218, 55, 60, 0.45);
 
-  /* -- Success / Online / Speaking (Discord Green) --------------- */
+  /* -- Success / Online ------------------------------------------ */
   --color-online: #23a55a;
   --color-online-bright: #45d17d;
   --color-online-subtle: rgba(35, 165, 90, 0.14);
@@ -97,12 +97,12 @@
   --color-warning-bright-border: rgba(240, 178, 50, 0.28);
 
   /* -- Link ------------------------------------------------------ */
-  --color-link: #00a8fc;
+  --color-link: #8ab4ff;
 
   /* -- Picker palette (reactions / emoji picker) ----------------- */
-  --color-picker-accent: #5865f2;
-  --color-picker-dark: #1e1f22;
-  --color-picker-bg: #2b2d31;
+  --color-picker-accent: #3f73e0;
+  --color-picker-dark: #111318;
+  --color-picker-bg: #181b22;
   --color-picker-border: rgba(255, 255, 255, 0.1);
   --color-picker-hover: rgba(255, 255, 255, 0.08);
   --color-picker-muted: rgba(235, 235, 245, 0.5);

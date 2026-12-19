@@ -22,6 +22,7 @@ import { WindowCloseIcon } from "../icons";
 import BrandLogo from "../components/elements/BrandLogo";
 import { sanitizeHtml } from "../utils/sanitizeHtml";
 import { formatSpeed, SpeedTracker } from "../utils/downloadSpeed";
+import { isForceUpdateRequired } from "./versionCheck";
 import {
   isAutoInstall,
   isCheckingOnStartup,
@@ -183,14 +184,20 @@ export default function UpdaterWindow() {
     }
   }, [autoInstall, info, phase, onInstall]);
 
+  const forced = useMemo(
+    () => (info ? isForceUpdateRequired(info.current_version, info.version) : false),
+    [info],
+  );
+
   const onLater = useCallback(() => {
+    if (forced) return;
     const skipPromise = skipVersion && info
       ? updaterApi.setSkippedVersion(info.version)
       : Promise.resolve();
     void skipPromise.finally(() => {
       updaterApi.dismiss().catch(() => updaterApi.closeWindow());
     });
-  }, [skipVersion, info]);
+  }, [forced, skipVersion, info]);
 
   const notesHtml = useMemo(() => {
     if (!info?.body) return "";
@@ -244,9 +251,10 @@ export default function UpdaterWindow() {
     }
     if (phase !== Phase.Idle) return t("updater.subtitle.restarting");
     if (!info) return t("updater.subtitle.checking");
+    if (forced) return "当前版本与最新版差距过大，请先更新后继续使用。";
     if (autoInstall) return t("updater.subtitle.autoInstall");
     return t("updater.subtitle.ready");
-  }, [phase, checkTimedOut, info, autoInstall, t]);
+  }, [phase, checkTimedOut, info, forced, autoInstall, t]);
 
   const progressText = useMemo((): string => {
     if (phase === Phase.Installing) return t("updater.progress.installing");
@@ -263,8 +271,8 @@ export default function UpdaterWindow() {
       className={extraClass ? `${styles.closeBtn} ${extraClass}` : styles.closeBtn}
       onClick={onLater}
       aria-label={t("updater.closeAriaLabel")}
-      disabled={busy}
-      title={busy ? t("updater.busyTitle") : t("updater.closeAriaLabel")}
+      disabled={busy || forced}
+      title={forced ? "当前版本必须更新" : busy ? t("updater.busyTitle") : t("updater.closeAriaLabel")}
     >
       <WindowCloseIcon width={12} height={12} aria-hidden="true" />
     </button>
@@ -388,7 +396,7 @@ export default function UpdaterWindow() {
       {(!autoInstall || phase === Phase.Error) && (
         <div className={styles.dialogFooter}>
           <div className={styles.footerLeft}>
-            {info && phase === Phase.Idle && (
+            {!forced && info && phase === Phase.Idle && (
               <button
                 type="button"
                 className={styles.skipLink}
@@ -402,14 +410,16 @@ export default function UpdaterWindow() {
             )}
           </div>
           <div className={styles.actions}>
-            <button
-              type="button"
-              className={`${styles.btn} ${styles.btnSecondary}`}
-              onClick={onLater}
-              disabled={busy}
-            >
-              {phase === Phase.Error ? t("updater.closeBtn") : t("updater.laterBtn")}
-            </button>
+            {!forced && (
+              <button
+                type="button"
+                className={`${styles.btn} ${styles.btnSecondary}`}
+                onClick={onLater}
+                disabled={busy}
+              >
+                {phase === Phase.Error ? t("updater.closeBtn") : t("updater.laterBtn")}
+              </button>
+            )}
             <button
               type="button"
               className={`${styles.btn} ${styles.btnPrimary}`}

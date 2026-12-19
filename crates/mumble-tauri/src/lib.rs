@@ -990,6 +990,8 @@ macro_rules! all_command_handlers {
             #[cfg(not(target_os = "android"))]
             updater::commands::updater_dismiss,
             #[cfg(not(target_os = "android"))]
+            updater::commands::updater_open,
+            #[cfg(not(target_os = "android"))]
             updater::commands::updater_set_auto_install,
             #[cfg(not(target_os = "android"))]
             updater::commands::updater_set_skipped_version,
