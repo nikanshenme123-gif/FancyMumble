@@ -20,11 +20,9 @@
   padding: 32px 28px;
   transition: max-width var(--duration-slow) var(--ease-out);
   background: var(--color-bg-primary);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
   border: 1px solid var(--color-glass-border);
   border-radius: 22px;
-  box-shadow: var(--shadow-lg), var(--surface-highlight);
+  box-shadow: var(--shadow-lg);
 }
 
 .settingsLinkBtn {
@@ -48,6 +46,11 @@
   background: var(--color-glass-hover);
   border-color: var(--color-glass-border);
   color: var(--color-text-primary);
+}
+
+.settingsLinkBtn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 .cardWide {

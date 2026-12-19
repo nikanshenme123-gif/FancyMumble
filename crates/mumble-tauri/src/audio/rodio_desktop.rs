@@ -447,7 +447,7 @@ fn capture_supervisor(
 /// Number of mono samples to mix per refill (20 ms at 48 kHz).
 const MIX_CHUNK_SIZE: usize = 960;
 /// Minimum buffered samples before playback begins (~100 ms).
-const PRE_BUFFER_SAMPLES: usize = 4800;
+const PRE_BUFFER_SAMPLES: usize = 2400;
 /// Refill back-off (in mono samples) when a refill returns no data.
 /// 5 ms keeps the speaker buffer mutex contention bounded (max
 /// ~200 lock attempts/s per source) while letting a transient jitter

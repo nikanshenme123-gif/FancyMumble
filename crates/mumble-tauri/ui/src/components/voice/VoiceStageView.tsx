@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -331,6 +331,10 @@ function ParticipantTile({
   onVolumeChange,
 }: ParticipantTileProps) {
   const avatarUrl = useUserAvatar(user.session, user.texture_size);
+  const lastVolumeRef = useRef<number>(volumePct > 0 ? volumePct : 100);
+  if (volumePct > 0) {
+    lastVolumeRef.current = volumePct;
+  }
   const muted = user.self_mute || user.mute || user.suppress;
   const deafened = user.self_deaf || user.deaf;
 
@@ -341,6 +345,16 @@ function ParticipantTile({
       : muted
         ? "已静音"
         : "已连接";
+
+  const handleToggleUserMute = () => {
+    if (!onVolumeChange) return;
+    if (volumePct > 0) {
+      lastVolumeRef.current = volumePct;
+      onVolumeChange(0);
+    } else {
+      onVolumeChange(lastVolumeRef.current > 0 ? lastVolumeRef.current : 100);
+    }
+  };
 
   return (
     <article
@@ -412,7 +426,15 @@ function ParticipantTile({
 
       {onVolumeChange && (
         <div className={styles.volumePopover}>
-          {volumePct === 0 ? <VolumeOffIcon width={12} height={12} /> : <VolumeIcon width={12} height={12} />}
+          <button
+            type="button"
+            className={styles.volumeMuteBtn}
+            onClick={handleToggleUserMute}
+            title={volumePct === 0 ? "恢复音量" : "静音此人"}
+            aria-label={volumePct === 0 ? `恢复 ${user.name} 音量` : `静音 ${user.name}`}
+          >
+            {volumePct === 0 ? <VolumeOffIcon width={12} height={12} /> : <VolumeIcon width={12} height={12} />}
+          </button>
           <input
             type="range"
             min={0}

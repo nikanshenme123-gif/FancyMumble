@@ -73,18 +73,20 @@ pub(super) async fn run_check_with_timeout(
             let skipped = app
                 .try_state::<UpdaterState>()
                 .and_then(|s| s.skipped_version());
-            if skipped.as_deref() == Some(update.version.as_str()) {
-                tracing::info!(
-                    "Updater: version {} is on the user's skip list, ignoring",
-                    update.version
-                );
-                if let Some(state) = app.try_state::<UpdaterState>() {
-                    state.set_check_error(None);
-                }
-                return Ok(false);
-            }
+            let forced = super::is_force_update_required(
+                &update.current_version,
+                &update.version,
+            );
+            let is_skipped = skipped.as_deref() == Some(update.version.as_str());
             if let Some(state) = app.try_state::<UpdaterState>() {
                 state.store(update);
+                if let Some(info) = state.snapshot() {
+                    emit_check_result(app, &info);
+                }
+            }
+            if is_skipped && !forced {
+                tracing::info!("Updater: skipped version kept for titlebar badge only");
+                return Ok(false);
             }
             Ok(true)
         }

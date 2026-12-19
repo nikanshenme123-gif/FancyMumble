@@ -885,6 +885,7 @@ macro_rules! all_command_handlers {
             commands::system::set_disable_dual_path,
             commands::system::update_badge_count,
             commands::system::set_tray_locale,
+            commands::system::set_tray_voice_status,
             commands::system::get_system_clock_format,
             commands::offload::offload_message,
             commands::offload::load_offloaded_message,

@@ -113,7 +113,10 @@ export type VoiceCueId =
   | "cue-unmute"
   | "cue-deafen"
   | "cue-undeafen"
-  | "cue-pop";
+  | "cue-pop"
+  | "cue-disconnect"
+  | "cue-reconnect"
+  | "cue-muted-alert";
 
 const CUE_RECIPES: Record<VoiceCueId, readonly ToneNote[]> = {
   // Warm rising fifth (C5 -> G5)
@@ -153,6 +156,20 @@ const CUE_RECIPES: Record<VoiceCueId, readonly ToneNote[]> = {
     { freq: 587.33, startSec: 0, durationSec: 0.04, gain: 0.22, harmonic: 0.06 },
     { freq: 880.0, startSec: 0.025, durationSec: 0.065, gain: 0.24, harmonic: 0.08 },
   ],
+  // Low falling double-tone for connection drop (F4 -> C4)
+  "cue-disconnect": [
+    { freq: 349.23, startSec: 0, durationSec: 0.09, gain: 0.26, harmonic: 0.08 },
+    { freq: 261.63, startSec: 0.085, durationSec: 0.16, gain: 0.28, harmonic: 0.06 },
+  ],
+  // Crisp short rising chime for reconnect recovery (E5 -> A5)
+  "cue-reconnect": [
+    { freq: 659.25, startSec: 0, durationSec: 0.07, gain: 0.24, harmonic: 0.1 },
+    { freq: 880.0, startSec: 0.06, durationSec: 0.13, gain: 0.28, harmonic: 0.12 },
+  ],
+  // Soft single blip reminding user they are talking while muted (A4)
+  "cue-muted-alert": [
+    { freq: 440.0, startSec: 0, durationSec: 0.065, gain: 0.2, harmonic: 0.06 },
+  ],
 };
 
 const cache: Partial<Record<VoiceCueId, string>> = {};
@@ -173,4 +190,7 @@ export const VOICE_CUE_URLS: Record<VoiceCueId, string> = {
   "cue-deafen": getVoiceCueUrl("cue-deafen"),
   "cue-undeafen": getVoiceCueUrl("cue-undeafen"),
   "cue-pop": getVoiceCueUrl("cue-pop"),
+  "cue-disconnect": getVoiceCueUrl("cue-disconnect"),
+  "cue-reconnect": getVoiceCueUrl("cue-reconnect"),
+  "cue-muted-alert": getVoiceCueUrl("cue-muted-alert"),
 };

@@ -85,7 +85,7 @@ fn parse_semver(raw: &str) -> Option<(u64, u64, u64)> {
     Some((major, minor, patch))
 }
 
-fn is_force_update_required(current: &str, remote: &str) -> bool {
+pub(super) fn is_force_update_required(current: &str, remote: &str) -> bool {
     let (Some(cur), Some(rem)) = (parse_semver(current), parse_semver(remote)) else {
         return false;
     };
@@ -141,7 +141,6 @@ pub(super) fn spawn_startup_check(app: tauri::AppHandle) {
         let Some(info) = info else {
             return;
         };
-        commands::emit_check_result(&app, &info);
         let forced = is_force_update_required(&info.current_version, &info.version);
         if (!dismissed && auto_install) || forced {
             if let Err(e) = window::open_updater_window(&app, auto_install, false) {

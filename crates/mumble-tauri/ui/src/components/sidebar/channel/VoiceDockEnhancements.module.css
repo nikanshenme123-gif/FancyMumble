@@ -208,8 +208,7 @@
   padding-top: 2px;
 }
 
-.loopbackBtn,
-.overlayQuickBtn {
+.loopbackBtn {
   appearance: none;
   width: 100%;
   height: 28px;
@@ -229,8 +228,7 @@
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.loopbackBtn:hover,
-.overlayQuickBtn:hover {
+.loopbackBtn:hover {
   background: var(--color-surface-hover);
   border-color: var(--color-glass-border-hover);
 }
@@ -239,42 +237,4 @@
   color: var(--color-online-bright);
   background: var(--color-online-subtle);
   border-color: var(--color-online-bg);
-}
-
-.overlayQuickActive {
-  color: var(--color-accent-bright);
-  background: var(--color-accent-subtle);
-  border-color: var(--color-accent-border);
-}
-
-.overlaySubRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.subBtn {
-  appearance: none;
-  height: 25px;
-  padding: 0 6px;
-  border-radius: 6px;
-  border: 1px solid var(--color-glass-border);
-  background: var(--color-bg-deepest);
-  color: var(--color-text-secondary);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.14s, color 0.14s, border-color 0.14s;
-}
-
-.subBtn:hover {
-  color: var(--color-text-primary);
-  background: var(--color-glass-hover);
-}
-
-.subBtnWarn {
-  color: var(--color-warning-amber);
-  border-color: var(--color-warning-amber-subtle);
-  background: var(--color-warning-amber-subtle);
 }

@@ -186,3 +186,24 @@ pub(crate) fn set_tray_locale(
 #[cfg(target_os = "android")]
 #[tauri::command]
 pub(crate) fn set_tray_locale(_app: tauri::AppHandle, _labels: serde_json::Value) {}
+
+#[cfg(not(target_os = "android"))]
+#[tauri::command]
+pub(crate) fn set_tray_voice_status(
+    app: tauri::AppHandle,
+    muted: bool,
+    deafened: bool,
+    reconnecting: bool,
+) {
+    platform::desktop::tray::update_tray_voice_status(&app, muted, deafened, reconnecting);
+}
+
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub(crate) fn set_tray_voice_status(
+    _app: tauri::AppHandle,
+    _muted: bool,
+    _deafened: bool,
+    _reconnecting: bool,
+) {
+}

@@ -40,6 +40,9 @@ static SHOW_ITEM: OnceLock<MenuItem<tauri::Wry>> = OnceLock::new();
 static QUIT_ITEM: OnceLock<MenuItem<tauri::Wry>> = OnceLock::new();
 
 static IS_TALKING: AtomicBool = AtomicBool::new(false);
+static IS_MUTED: AtomicBool = AtomicBool::new(false);
+static IS_DEAFENED: AtomicBool = AtomicBool::new(false);
+static IS_RECONNECTING: AtomicBool = AtomicBool::new(false);
 static UNREAD_COUNT: AtomicU32 = AtomicU32::new(0);
 static TRAY_TITLES: OnceLock<Mutex<(String, String)>> = OnceLock::new();
 
@@ -219,12 +222,27 @@ pub(crate) fn update_tray_unread(app: &AppHandle, count: u32) {
     }
 }
 
+/// Update the tray tooltip with current voice mute/deafen/reconnect state.
+pub(crate) fn update_tray_voice_status(
+    app: &AppHandle,
+    muted: bool,
+    deafened: bool,
+    reconnecting: bool,
+) {
+    let changed = IS_MUTED.swap(muted, Ordering::Relaxed) != muted
+        || IS_DEAFENED.swap(deafened, Ordering::Relaxed) != deafened
+        || IS_RECONNECTING.swap(reconnecting, Ordering::Relaxed) != reconnecting;
+    if changed {
+        refresh_tray_tooltip(app);
+    }
+}
+
 fn refresh_tray_tooltip(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
     let count = UNREAD_COUNT.load(Ordering::Relaxed);
-    let tooltip = if let Ok(guard) = tray_titles().lock() {
+    let mut tooltip = if let Ok(guard) = tray_titles().lock() {
         if count > 0 {
             guard.1.replace("{{count}}", &count.to_string())
         } else {
@@ -235,6 +253,20 @@ fn refresh_tray_tooltip(app: &AppHandle) {
     } else {
         "Fancy Mumble".to_string()
     };
+
+    let status_suffix = if IS_RECONNECTING.load(Ordering::Relaxed) {
+        Some("正在重连…")
+    } else if IS_DEAFENED.load(Ordering::Relaxed) {
+        Some("已拒听")
+    } else if IS_MUTED.load(Ordering::Relaxed) {
+        Some("已静音")
+    } else {
+        None
+    };
+    if let Some(suffix) = status_suffix {
+        tooltip.push_str(" · ");
+        tooltip.push_str(suffix);
+    }
     let _ = tray.set_tooltip(Some(tooltip));
 }
 

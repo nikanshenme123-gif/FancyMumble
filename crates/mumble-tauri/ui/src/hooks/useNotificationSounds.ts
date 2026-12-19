@@ -1,8 +1,27 @@
 import { useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { isPermissionGranted, sendNotification } from "@tauri-apps/plugin-notification";
 import type { NotificationSoundSettings, NotificationEvent, VoiceState, UserEntry } from "../types";
 import { SOUND_OPTIONS, DEFAULT_NOTIFICATION_SOUNDS } from "../pages/settings/NotificationsPanel";
+import { getVoiceCueUrl, type VoiceCueId } from "../utils/voiceCues";
+import { isDesktopPlatform } from "../utils/platform";
 import { useAppStore } from "../store";
+
+function playCue(id: VoiceCueId, masterEnabled: boolean, volume = 0.38) {
+  if (!masterEnabled) return;
+  playSound(getVoiceCueUrl(id), volume);
+}
+
+function notifyIfBackground(title: string, body: string) {
+  if (!isDesktopPlatform() || document.hasFocus()) return;
+  if (useAppStore.getState().streamerMode) return;
+  void isPermissionGranted()
+    .then((ok) => {
+      if (ok) sendNotification({ title, body });
+    })
+    .catch(() => {});
+}
 
 function findSoundUrl(id: string): string {
   return SOUND_OPTIONS.find((s) => s.id === id)?.url ?? "";
@@ -221,6 +240,51 @@ export function useNotificationSounds(
         prevVoiceStateRef.current = vs;
       }
     });
+    return unsub;
+  }, []);
+
+  // Tray tooltip voice status sync + background disconnect/reconnect cues & native notification
+  useEffect(() => {
+    let lastStatus = useAppStore.getState().status;
+    let lastReconnecting =
+      useAppStore.getState().reconnectScheduled || lastStatus === "connecting";
+    let lastMuted = useAppStore.getState().voiceState === "muted";
+    let lastDeafened = useAppStore.getState().voiceState === "inactive";
+    let hasConnectedOnce = lastStatus === "connected";
+
+    const syncTray = (muted: boolean, deafened: boolean, reconnecting: boolean) => {
+      if (!isDesktopPlatform()) return;
+      void invoke("set_tray_voice_status", { muted, deafened, reconnecting }).catch(() => {});
+    };
+    syncTray(lastMuted, lastDeafened, lastReconnecting);
+
+    const unsub = useAppStore.subscribe((state) => {
+      const muted = state.voiceState === "muted";
+      const deafened = state.voiceState === "inactive";
+      const reconnecting = state.reconnectScheduled || state.status === "connecting";
+      if (muted !== lastMuted || deafened !== lastDeafened || reconnecting !== lastReconnecting) {
+        lastMuted = muted;
+        lastDeafened = deafened;
+        lastReconnecting = reconnecting;
+        syncTray(muted, deafened, reconnecting);
+      }
+
+      if (state.status !== lastStatus) {
+        const prevStatus = lastStatus;
+        lastStatus = state.status;
+        if (state.status === "connected") {
+          if (hasConnectedOnce && prevStatus !== "connected") {
+            playCue("cue-reconnect", settingsRef.current.masterEnabled, 0.36);
+            notifyIfBackground("Fancy Mumble", "语音连接已恢复");
+          }
+          hasConnectedOnce = true;
+        } else if (hasConnectedOnce && prevStatus === "connected") {
+          playCue("cue-disconnect", settingsRef.current.masterEnabled, 0.4);
+          notifyIfBackground("Fancy Mumble", "语音连接已断开，正在尝试重连…");
+        }
+      }
+    });
+
     return unsub;
   }, []);
 }
