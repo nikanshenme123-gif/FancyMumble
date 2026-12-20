@@ -45,7 +45,7 @@
 }
 
 .sectionTitle {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   margin-bottom: 6px;
   color: var(--color-text-primary);
@@ -100,12 +100,11 @@
 
 .fieldLabel {
   font-size: 13px;
-  font-weight: 500;
   color: var(--color-text-secondary);
 }
 
 .fieldHint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-muted);
   line-height: 1.5;
   margin-bottom: 8px;
