@@ -268,7 +268,8 @@ We welcome contributions! Whether you're fixing bugs, adding features, improving
 
 ## License
 
-This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+- Upstream Fancy Mumble code is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+- Original contributions in this repository are additionally licensed under the **MIT + NO CLAUDE License (MITNC-1.0)** (`LicenseRef-MITNC-1.0`) - see the [LICENSE-MITNC](LICENSE-MITNC) file for details.
 
 ---
 
