@@ -3,17 +3,17 @@
 .wrapper {
   position: relative;
   flex: 1;
-  min-height: 40px;
+  min-height: var(--md-input-min-height, 40px);
   max-height: 200px;
-  border-radius: var(--radius-lg);
-  background: var(--color-glass);
-  border: 1px solid var(--color-glass-border);
+  border-radius: var(--md-input-radius, var(--radius-lg));
+  background: var(--md-input-bg, var(--color-glass));
+  border: var(--md-input-border, 1px solid var(--color-glass-border));
   transition: border-color 0.2s, height 0.1s ease;
   overflow: hidden;
 }
 
 .wrapper.focused {
-  border-color: var(--color-accent-glow);
+  border-color: var(--md-input-focus-border, var(--color-accent-glow));
 }
 
 /* Shared positioning for both the textarea and the overlay. */
@@ -21,7 +21,7 @@
 .textarea {
   position: absolute;
   inset: 0;
-  padding: 10px 14px;
+  padding: var(--md-input-padding, 10px 14px);
   font-family: inherit;
   font-size: 14px;
   line-height: 1.45;

@@ -3,156 +3,155 @@
    ================================================================ */
 
 [data-theme="light"] {
-  /* -- Background (Apple macOS/iOS luminous porcelain surfaces) -- */
-  --color-bg-primary: rgba(245, 245, 247, 0.82);
-  --color-bg-secondary: #ffffff;
-  --color-bg-elevated: rgba(255, 255, 255, 0.9);
-  --color-surface: #efeff4;
-  --color-bg-deepest: #e5e5ea;
-  --color-bg-media: #f2f2f7;
-  --color-bg-app-gradient: radial-gradient(ellipse at 20% 0%, rgba(0, 122, 255, 0.06), transparent 48%),
-    #f5f5f7;
-  --color-bg-app-glow-accent: rgba(0, 122, 255, 0.05);
+  /* -- Background (4-step porcelain elevation: recessed chrome -> sidebar -> workspace -> card) -- */
+  --color-bg-deepest: #e7ebf2;
+  --color-bg-primary: #eff2f6;
+  --color-bg-secondary: #f6f8fb;
+  --color-bg-elevated: #ffffff;
+  --color-surface: #eef2f8;
+  --color-bg-media: #edf0f5;
+  --color-bg-app-gradient: #f6f8fb;
+  --color-bg-app-glow-accent: transparent;
   --color-bg-app-glow-purple: transparent;
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.045), 0 0.5px 1px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.075);
-  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.1);
-  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.05), 0 0.5px 1px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.12);
+  --surface-highlight: 0 1px 2px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
 
-  /* -- Text (Apple iOS light label hierarchy, WCAG AA) ----------- */
-  --color-text-primary: #1d1d1f;
-  --color-text-secondary: #515156;
-  --color-text-muted: #6e6e73;
+  /* -- Text (WCAG AA high-contrast label hierarchy) -------------- */
+  --color-text-primary: #141923;
+  --color-text-secondary: #434c5c;
+  --color-text-muted: #566072;
   --color-text-on-accent: #ffffff;
-  --color-text-button: #1d1d1f;
-  --color-text-placeholder: #8e8e93;
+  --color-text-button: #141923;
+  --color-text-placeholder: #687385;
 
   /* -- Accent (Accessible Blue - Light Mode) --------------------- */
-  --color-accent: #006be0;
-  --color-accent-hover: #005ac2;
-  --color-accent-glow: rgba(0, 107, 224, 0.26);
-  --color-accent-soft: rgba(0, 107, 224, 0.08);
-  --color-accent-subtle: rgba(0, 107, 224, 0.13);
-  --color-accent-light: rgba(0, 107, 224, 0.16);
-  --color-accent-medium: rgba(0, 107, 224, 0.22);
-  --color-accent-strong: rgba(0, 107, 224, 0.28);
-  --color-accent-fill: rgba(0, 107, 224, 0.3);
-  --color-accent-border: rgba(0, 107, 224, 0.34);
-  --color-accent-selection: rgba(0, 107, 224, 0.18);
-  --color-accent-border-strong: rgba(0, 107, 224, 0.5);
-  --color-accent-gradient-end: rgba(0, 90, 194, 0.08);
-  --color-accent-bright: #005bc4;
+  --color-accent: #0062cc;
+  --color-accent-hover: #0053b0;
+  --color-accent-glow: rgba(0, 98, 204, 0.24);
+  --color-accent-soft: rgba(0, 98, 204, 0.08);
+  --color-accent-subtle: rgba(0, 98, 204, 0.13);
+  --color-accent-light: rgba(0, 98, 204, 0.16);
+  --color-accent-medium: rgba(0, 98, 204, 0.22);
+  --color-accent-strong: rgba(0, 98, 204, 0.28);
+  --color-accent-fill: rgba(0, 98, 204, 0.3);
+  --color-accent-border: rgba(0, 98, 204, 0.34);
+  --color-accent-selection: rgba(0, 98, 204, 0.18);
+  --color-accent-border-strong: rgba(0, 98, 204, 0.52);
+  --color-accent-gradient-end: rgba(0, 83, 176, 0.08);
+  --color-accent-bright: #0050ad;
 
   /* -- Secondary accent (Apple System Indigo) -------------------- */
-  --color-purple: #5856d6;
+  --color-purple: #4f46e5;
 
   /* -- Surfaces & Subtle Hairlines ------------------------------- */
-  --color-glass: rgba(255, 255, 255, 0.72);
-  --color-glass-subtle: rgba(0, 0, 0, 0.03);
-  --color-glass-hover: rgba(0, 0, 0, 0.05);
-  --color-glass-medium: rgba(0, 0, 0, 0.08);
-  --color-glass-active: rgba(0, 122, 255, 0.11);
-  --color-glass-strong: rgba(0, 0, 0, 0.11);
-  --color-glass-heavy: rgba(0, 0, 0, 0.15);
-  --color-glass-border: rgba(0, 0, 0, 0.075);
-  --color-glass-border-hover: rgba(0, 0, 0, 0.15);
+  --color-glass: #eef1f6;
+  --color-glass-subtle: rgba(15, 23, 42, 0.03);
+  --color-glass-hover: rgba(15, 23, 42, 0.055);
+  --color-glass-medium: rgba(15, 23, 42, 0.085);
+  --color-glass-active: rgba(0, 98, 204, 0.11);
+  --color-glass-strong: rgba(15, 23, 42, 0.12);
+  --color-glass-heavy: rgba(15, 23, 42, 0.17);
+  --color-glass-border: rgba(15, 23, 42, 0.09);
+  --color-glass-border-hover: rgba(15, 23, 42, 0.16);
 
   /* -- Danger / Error (Accessible Red) --------------------------- */
   --color-danger: #d92d20;
   --color-danger-alt: #d92d20;
-  --color-danger-light: #b91c1c;
+  --color-danger-light: #b42318;
   --color-danger-muted: #c81e1e;
-  --color-danger-soft: rgba(255, 59, 48, 0.05);
-  --color-danger-subtle: rgba(255, 59, 48, 0.08);
-  --color-danger-bg: rgba(255, 59, 48, 0.09);
-  --color-danger-medium: rgba(255, 59, 48, 0.12);
-  --color-danger-strong: rgba(255, 59, 48, 0.16);
-  --color-danger-border: rgba(255, 59, 48, 0.24);
-  --color-danger-border-strong: rgba(255, 59, 48, 0.34);
-  --color-danger-alt-light: rgba(255, 59, 48, 0.12);
-  --color-danger-alt-glow: rgba(255, 59, 48, 0.25);
-  --color-danger-alt-soft: rgba(255, 59, 48, 0.05);
-  --color-danger-alt-subtle: rgba(255, 59, 48, 0.08);
-  --color-danger-alt-border: rgba(255, 59, 48, 0.22);
-  --color-danger-alt-strong: rgba(255, 59, 48, 0.24);
-  --color-danger-alt-border-strong: rgba(255, 59, 48, 0.32);
+  --color-danger-soft: rgba(217, 45, 32, 0.06);
+  --color-danger-subtle: rgba(217, 45, 32, 0.09);
+  --color-danger-bg: rgba(217, 45, 32, 0.1);
+  --color-danger-medium: rgba(217, 45, 32, 0.14);
+  --color-danger-strong: rgba(217, 45, 32, 0.18);
+  --color-danger-border: rgba(217, 45, 32, 0.26);
+  --color-danger-border-strong: rgba(217, 45, 32, 0.36);
+  --color-danger-alt-light: rgba(217, 45, 32, 0.12);
+  --color-danger-alt-glow: rgba(217, 45, 32, 0.25);
+  --color-danger-alt-soft: rgba(217, 45, 32, 0.05);
+  --color-danger-alt-subtle: rgba(217, 45, 32, 0.08);
+  --color-danger-alt-border: rgba(217, 45, 32, 0.22);
+  --color-danger-alt-strong: rgba(217, 45, 32, 0.24);
+  --color-danger-alt-border-strong: rgba(217, 45, 32, 0.32);
 
   /* -- Success / Online (Accessible Green) ----------------------- */
-  --color-online: #34c759;
-  --color-online-btn: #18803c;
-  --color-online-btn-hover: #146c32;
-  --color-online-bright: #187a34;
-  --color-online-subtle: rgba(52, 199, 89, 0.11);
-  --color-online-bg: rgba(52, 199, 89, 0.16);
-  --color-online-medium: rgba(52, 199, 89, 0.22);
-  --color-online-glow: rgba(52, 199, 89, 0.32);
-  --color-success-gradient-start: rgba(52, 199, 89, 0.12);
-  --color-success-gradient-end: rgba(52, 199, 89, 0.04);
+  --color-online: #1e9e4a;
+  --color-online-btn: #167938;
+  --color-online-btn-hover: #136830;
+  --color-online-bright: #136b32;
+  --color-online-subtle: rgba(30, 158, 74, 0.11);
+  --color-online-bg: rgba(30, 158, 74, 0.16);
+  --color-online-medium: rgba(30, 158, 74, 0.22);
+  --color-online-glow: rgba(30, 158, 74, 0.32);
+  --color-success-gradient-start: rgba(30, 158, 74, 0.12);
+  --color-success-gradient-end: rgba(30, 158, 74, 0.04);
 
-  /* -- Warning / Unverified (Apple System Orange) ---------------- */
-  --color-warning: #ff9500;
-  --color-warning-bright: #e08200;
-  --color-warning-amber: #c96e00;
-  --color-warning-text: #9a5200;
-  --color-warning-soft: rgba(255, 149, 0, 0.06);
-  --color-warning-subtle: rgba(255, 149, 0, 0.1);
-  --color-warning-amber-subtle: rgba(255, 149, 0, 0.1);
-  --color-warning-amber-glow: rgba(255, 149, 0, 0.28);
-  --color-warning-bright-bg: rgba(255, 149, 0, 0.1);
-  --color-warning-bright-medium: rgba(255, 149, 0, 0.14);
-  --color-warning-bright-border: rgba(255, 149, 0, 0.24);
+  /* -- Warning / Unverified (Accessible Amber) ------------------- */
+  --color-warning: #d97706;
+  --color-warning-bright: #b45309;
+  --color-warning-amber: #a85500;
+  --color-warning-text: #8a4300;
+  --color-warning-soft: rgba(217, 119, 6, 0.07);
+  --color-warning-subtle: rgba(217, 119, 6, 0.1);
+  --color-warning-amber-subtle: rgba(217, 119, 6, 0.11);
+  --color-warning-amber-glow: rgba(217, 119, 6, 0.28);
+  --color-warning-bright-bg: rgba(217, 119, 6, 0.1);
+  --color-warning-bright-medium: rgba(217, 119, 6, 0.14);
+  --color-warning-bright-border: rgba(217, 119, 6, 0.26);
 
   /* -- Link ------------------------------------------------------ */
-  --color-link: #0066d6;
+  --color-link: #0058bd;
 
   /* -- Picker palette (reactions / emoji picker) ----------------- */
-  --color-picker-accent: #007aff;
-  --color-picker-dark: #f2f2f7;
-  --color-picker-bg: rgba(255, 255, 255, 0.94);
-  --color-picker-border: rgba(0, 0, 0, 0.08);
-  --color-picker-hover: #f2f2f7;
-  --color-picker-muted: #6e6e73;
-  --color-picker-text: #1d1d1f;
-  --color-picker-active: #e5e5ea;
+  --color-picker-accent: #0062cc;
+  --color-picker-dark: #eff2f6;
+  --color-picker-bg: #ffffff;
+  --color-picker-border: rgba(15, 23, 42, 0.1);
+  --color-picker-hover: #eff2f6;
+  --color-picker-muted: #566072;
+  --color-picker-text: #141923;
+  --color-picker-active: #e2e7f0;
 
   /* -- Overlays / Shadows ---------------------------------------- */
-  --color-overlay-light: rgba(0, 0, 0, 0.06);
-  --color-overlay-medium: rgba(0, 0, 0, 0.12);
-  --color-overlay-heavy: rgba(0, 0, 0, 0.24);
-  --color-overlay-strong: rgba(0, 0, 0, 0.18);
-  --color-overlay-dark: rgba(0, 0, 0, 0.42);
-  --color-overlay-darkest: rgba(0, 0, 0, 0.58);
+  --color-overlay-light: rgba(15, 23, 42, 0.06);
+  --color-overlay-medium: rgba(15, 23, 42, 0.12);
+  --color-overlay-heavy: rgba(15, 23, 42, 0.24);
+  --color-overlay-strong: rgba(15, 23, 42, 0.18);
+  --color-overlay-dark: rgba(15, 23, 42, 0.42);
+  --color-overlay-darkest: rgba(15, 23, 42, 0.58);
 
   /* -- Surfaces (bars, panels, toasts) --------------------------- */
-  --color-surface-titlebar: rgba(245, 245, 247, 0.86);
-  --color-surface-action-bar: rgba(255, 255, 255, 0.88);
-  --color-surface-toast: rgba(255, 255, 255, 0.94);
-  --color-surface-streaming: #f2f2f7;
+  --color-surface-titlebar: #edf0f5;
+  --color-surface-action-bar: rgba(255, 255, 255, 0.94);
+  --color-surface-toast: rgba(255, 255, 255, 0.96);
+  --color-surface-streaming: #eff2f6;
 
   /* -- Badge / specialty colors ---------------------------------- */
-  --color-badge-fancy: #af52de;
-  --color-badge-signal: #007aff;
-  --color-badge-server: #28a745;
+  --color-badge-fancy: #9333ea;
+  --color-badge-signal: #0062cc;
+  --color-badge-server: #167938;
 
   /* -- Search result type icons ---------------------------------- */
-  --color-search-user: #28a745;
-  --color-search-user-bg: rgba(52, 199, 89, 0.12);
-  --color-search-group: #af52de;
-  --color-search-group-bg: rgba(175, 82, 222, 0.12);
-  --color-search-message: #ff9500;
-  --color-search-message-bg: rgba(255, 149, 0, 0.12);
+  --color-search-user: #167938;
+  --color-search-user-bg: rgba(30, 158, 74, 0.12);
+  --color-search-group: #9333ea;
+  --color-search-group-bg: rgba(147, 51, 234, 0.12);
+  --color-search-message: #b45309;
+  --color-search-message-bg: rgba(217, 119, 6, 0.12);
 
-  /* -- Own bubble (unified accessible blue) ---------------------- */
-  --color-own-bubble-start: #006be0;
-  --color-own-bubble-end: #005ac2;
+  /* -- Own bubble (unified accessible royal cobalt) -------------- */
+  --color-own-bubble-start: #2160d6;
+  --color-own-bubble-end: #1749b5;
   --color-own-bubble-text: #ffffff;
-  --color-own-bubble-time: rgba(255, 255, 255, 0.78);
+  --color-own-bubble-time: rgba(255, 255, 255, 0.9);
 
   /* -- Quote ----------------------------------------------------- */
-  --color-quote-gradient-start: rgba(0, 122, 255, 0.14);
-  --color-quote-gradient-end: rgba(0, 122, 255, 0.06);
+  --color-quote-gradient-start: rgba(0, 98, 204, 0.14);
+  --color-quote-gradient-end: rgba(0, 98, 204, 0.06);
 
   /* -- Scrollbar ------------------------------------------------- */
-  --color-scrollbar: rgba(0, 0, 0, 0.14);
-  --color-scrollbar-hover: rgba(0, 0, 0, 0.26);
+  --color-scrollbar: rgba(15, 23, 42, 0.16);
+  --color-scrollbar-hover: rgba(15, 23, 42, 0.3);
 }

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * MarkdownInput - a chat input with live markdown preview.
  *
  * Shows formatting decorations (bold, italic, underline, strikethrough,
@@ -518,6 +518,7 @@ interface MarkdownInputProps {
   onSubmit: () => void;
   onPaste?: (e: ClipboardEvent) => void;
   placeholder?: string;
+  ariaLabel?: string;
   disabled?: boolean;
   /** Notified whenever the textarea selection changes. */
   onSelectionChange?: (start: number, end: number) => void;
@@ -543,6 +544,7 @@ export default function MarkdownInput({
   onSubmit,
   onPaste,
   placeholder,
+  ariaLabel,
   disabled,
   onSelectionChange,
   onKeyDownCapture,
@@ -670,10 +672,16 @@ export default function MarkdownInput({
         return;
       }
 
-      // Submit on Enter (without Shift).
-      if (e.key === "Enter" && !e.shiftKey) {
+      // Submit on plain Enter (without Shift/modifiers), keeping CJK IME
+      // composition confirmation separate from message submission.
+      if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (composing || e.nativeEvent.isComposing || e.keyCode === 229) {
+          return;
+        }
         e.preventDefault();
-        onSubmit();
+        if (!e.repeat) {
+          onSubmit();
+        }
         return;
       }
 
@@ -701,7 +709,7 @@ export default function MarkdownInput({
         }
       }
     },
-    [onSubmit, wrapSelection, onKeyDownCapture],
+    [composing, onSubmit, wrapSelection, onKeyDownCapture],
   );
 
   const [hljs, setHljs] = useState<HljsApi | null>(() => loadedHljs());
@@ -737,6 +745,7 @@ export default function MarkdownInput({
       <textarea
         ref={textareaRef}
         className={styles.textarea}
+        aria-label={ariaLabel ?? placeholder ?? "Message"}
         value={value}
         onChange={(e) => {
           onChange(e.target.value);

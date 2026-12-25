@@ -1,4 +1,4 @@
-import { memo, useState, useCallback, useRef, useMemo, useEffect } from "react";
+import { memo, useState, useCallback, useRef, useMemo, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { marked } from "marked";
@@ -80,7 +80,7 @@ export function MessageAvatar({
   user,
   onAvatarClick,
 }: Readonly<MessageAvatarProps>) {
-
+  const { t } = useTranslation("chat");
   const [showCard, setShowCard] = useState(false);
   const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null);
   const avatarRef = useRef<HTMLButtonElement>(null);
@@ -130,9 +130,9 @@ export function MessageAvatar({
   }, [senderSession, onAvatarClick]);
 
   const inner = avatarUrl ? (
-    <img src={avatarUrl} alt={senderName} className={styles.messageAvatarImg} />
+    <img src={avatarUrl} alt="" className={styles.messageAvatarImg} />
   ) : (
-    <div className={styles.messageAvatar} style={{ background: colorFor(senderName) }}>
+    <div className={styles.messageAvatar} style={{ background: colorFor(senderName) }} aria-hidden="true">
       {senderName.charAt(0).toUpperCase()}
     </div>
   );
@@ -147,7 +147,7 @@ export function MessageAvatar({
         onClick={handleClick}
         onMouseEnter={handleEnter}
         onMouseLeave={handleLeave}
-        aria-label={`View ${senderName}'s profile`}
+        aria-label={t("message.viewProfile", { name: senderName })}
       >
         {inner}
         {decorationPreview && (
@@ -442,8 +442,8 @@ export default memo(function MessageItem({
       >
         {!pureMedia && isFirstInGroup && (
           <span
-            className={styles.senderName}
-            style={{ color: msg.is_own ? "rgba(255,255,255,0.85)" : colorFor(msg.sender_name) }}
+            className={`${styles.senderName} ${msg.is_own ? styles.senderNameOwn : ""}`}
+            style={msg.is_own ? undefined : ({ "--sender-color": colorFor(msg.sender_name) } as CSSProperties)}
           >
             {msg.sender_name}
             {msg.is_legacy && <span className={styles.legacyBadge}>{t("message.legacyBadge")}</span>}

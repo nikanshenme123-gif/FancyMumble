@@ -7,7 +7,7 @@ import { getPreferences, updatePreferences } from "../../preferencesStorage";
 import type { ServerId, SessionMeta } from "../../types";
 import ConfirmDialog from "../elements/ConfirmDialog";
 import AddServerPopover from "./AddServerPopover";
-import { UsersGroupIcon } from "../../icons";
+import { CloseIcon, UsersGroupIcon } from "../../icons";
 import styles from "./ServerTabsBar.module.css";
 
 // Pre-store location of the tab order. Read once on first run to migrate
@@ -446,95 +446,97 @@ export default function ServerTabsBar() {
 
   return (
     <>
-      <div className={styles.bar} role="tablist" aria-label={t("tabsBar.connectedServersAriaLabel")} data-tauri-drag-region>
+      <div className={styles.bar} data-tauri-drag-region>
         {renderFriendsTab()}
-        {orderedSessions.map((meta) => {
-          const isActive = !newTabActive && meta.id === activeServerId;
-          const unreadTotal = isActive ? 0 : (sessionUnreadTotals[meta.id] ?? 0);
-          const isDragging = draggingId === meta.id;
-          const dropClass =
-            dropTarget?.id === meta.id && draggingId && draggingId !== meta.id
-              ? (dropTarget.before ? styles.tabDropBefore : styles.tabDropAfter)
-              : "";
-          const style: React.CSSProperties = isDragging
-            ? { visibility: "hidden" }
-            : {};
-          return (
-            <div
-              key={meta.id}
-              ref={setTabRef(meta.id)}
-              role="tab"
-              tabIndex={0}
-              aria-selected={isActive}
-              data-tauri-drag-region="false"
-              className={`${styles.tab} ${isActive ? styles.tabActive : ""} ${dropClass}`.trim()}
-              style={style}
-              onPointerDown={(e) => handlePointerDown(e, meta.id)}
-              onPointerMove={handlePointerMove}
-              onPointerUp={(e) => handlePointerUp(e, meta.id)}
-              onPointerCancel={handlePointerCancel}
-              onMouseDown={(e) => {
-                // Prevent Tauri's drag-region from claiming the mouse
-                // before our pointer handlers can run.
-                e.stopPropagation();
-              }}
-              onAuxClick={(e) => {
-                // Middle-click closes the tab (with the same confirm
-                // dialog as the X button).
-                if (e.button === 1) {
-                  e.preventDefault();
+        <div className={styles.tabGroup} role="tablist" aria-label={t("tabsBar.connectedServersAriaLabel")}>
+          {orderedSessions.map((meta) => {
+            const isActive = !newTabActive && meta.id === activeServerId;
+            const unreadTotal = isActive ? 0 : (sessionUnreadTotals[meta.id] ?? 0);
+            const isDragging = draggingId === meta.id;
+            const dropClass =
+              dropTarget?.id === meta.id && draggingId && draggingId !== meta.id
+                ? (dropTarget.before ? styles.tabDropBefore : styles.tabDropAfter)
+                : "";
+            const style: React.CSSProperties = isDragging
+              ? { visibility: "hidden" }
+              : {};
+            return (
+              <div
+                key={meta.id}
+                ref={setTabRef(meta.id)}
+                role="tab"
+                tabIndex={0}
+                aria-selected={isActive}
+                data-tauri-drag-region="false"
+                className={`${styles.tab} ${isActive ? styles.tabActive : ""} ${dropClass}`.trim()}
+                style={style}
+                onPointerDown={(e) => handlePointerDown(e, meta.id)}
+                onPointerMove={handlePointerMove}
+                onPointerUp={(e) => handlePointerUp(e, meta.id)}
+                onPointerCancel={handlePointerCancel}
+                onMouseDown={(e) => {
+                  // Prevent Tauri's drag-region from claiming the mouse
+                  // before our pointer handlers can run.
                   e.stopPropagation();
-                  requestDisconnect(meta);
-                }
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  handleSwitch(meta.id);
-                }
-              }}
-              title={`${meta.username}@${meta.host}:${meta.port}`}
+                }}
+                onAuxClick={(e) => {
+                  // Middle-click closes the tab (with the same confirm
+                  // dialog as the X button).
+                  if (e.button === 1) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    requestDisconnect(meta);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    handleSwitch(meta.id);
+                  }
+                }}
+                title={`${meta.username}@${meta.host}:${meta.port}`}
+              >
+                <span className={`${styles.statusDot} ${statusClass(meta.status)}`} aria-hidden="true" />
+                <span className={styles.label}>{tabLabel(meta)}</span>
+                {unreadTotal > 0 && (
+                  <span className={styles.unreadBadge} aria-label={t("tabsBar.unreadCount", { count: unreadTotal })}>
+                    {unreadTotal > 99 ? "99+" : unreadTotal}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className={styles.closeBtn}
+                  onClick={(e) => handleCloseClick(e, meta)}
+                  aria-label={t("tabsBar.disconnectFrom", { label: tabLabel(meta) })}
+                  title={t("tabsBar.disconnectTitle")}
+                >
+                  <CloseIcon width={11} height={11} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+          {newTabActive && (
+            <div
+              role="tab"
+              aria-selected
+              tabIndex={0}
+              className={`${styles.tab} ${styles.tabActive} ${styles.newTab}`}
+              title={t("tabsBar.newConnection")}
             >
-              <span className={`${styles.statusDot} ${statusClass(meta.status)}`} />
-              <span className={styles.label}>{tabLabel(meta)}</span>
-              {unreadTotal > 0 && (
-                <span className={styles.unreadBadge} aria-label={t("tabsBar.unreadCount", { count: unreadTotal })}>
-                  {unreadTotal > 99 ? "99+" : unreadTotal}
-                </span>
-              )}
+              <span className={`${styles.statusDot} ${styles.statusNew}`} aria-hidden="true" />
+              <span className={styles.label}>{t("tabsBar.newConnection")}</span>
               <button
                 type="button"
                 className={styles.closeBtn}
-                onClick={(e) => handleCloseClick(e, meta)}
-                aria-label={t("tabsBar.disconnectFrom", { label: tabLabel(meta) })}
-                title={t("tabsBar.disconnectTitle")}
+                onClick={handleDismissNewTab}
+                aria-label={t("tabsBar.dismissNewTab")}
+                title={t("tabsBar.dismissTitle")}
               >
-                x
+                <CloseIcon width={11} height={11} aria-hidden="true" />
               </button>
             </div>
-          );
-        })}
-        {newTabActive && (
-          <div
-            role="tab"
-            aria-selected
-            tabIndex={0}
-            className={`${styles.tab} ${styles.tabActive} ${styles.newTab}`}
-            title={t("tabsBar.newConnection")}
-          >
-            <span className={`${styles.statusDot} ${styles.statusNew}`} />
-            <span className={styles.label}>{t("tabsBar.newConnection")}</span>
-            <button
-              type="button"
-              className={styles.closeBtn}
-              onClick={handleDismissNewTab}
-              aria-label={t("tabsBar.dismissNewTab")}
-              title={t("tabsBar.dismissTitle")}
-            >
-              x
-            </button>
-          </div>
-        )}
+          )}
+        </div>
         {renderAddButton()}
       </div>
 

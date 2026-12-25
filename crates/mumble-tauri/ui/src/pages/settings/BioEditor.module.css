@@ -41,8 +41,8 @@
 }
 
 .bioToolBtnActive {
-  background: rgba(42, 171, 238, 0.18);
-  color: var(--color-accent);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-bright);
 }
 
 .bioEditorContent {

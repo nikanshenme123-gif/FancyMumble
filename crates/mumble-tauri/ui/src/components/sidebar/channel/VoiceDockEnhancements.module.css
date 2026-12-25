@@ -90,14 +90,17 @@
   right: 0;
   bottom: calc(100% + 8px);
   z-index: 40;
-  padding: 10px 11px;
-  border-radius: 10px;
-  background: var(--color-bg-secondary);
-  border: 1px solid var(--color-glass-border);
-  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(0, 0, 0, 0.22);
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-glass-border-hover);
+  box-shadow:
+    var(--surface-highlight),
+    var(--shadow-lg),
+    0 12px 32px -8px var(--color-overlay-heavy);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 
 .popoverHeader {
@@ -107,15 +110,16 @@
 }
 
 .popoverTitle {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--color-text-primary);
 }
 
 .closeBtn {
   appearance: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border-radius: 6px;
   border: none;
@@ -125,6 +129,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .closeBtn:hover {
@@ -139,16 +144,16 @@
 }
 
 .fieldLabel {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--color-text-muted);
 }
 
 .select {
   width: 100%;
-  height: 28px;
-  padding: 0 7px;
-  border-radius: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 8px;
   border: 1px solid var(--color-glass-border);
   background: var(--color-bg-deepest);
   color: var(--color-text-primary);
@@ -156,6 +161,11 @@
   font-size: 11.5px;
   outline: none;
   text-overflow: ellipsis;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.select:hover {
+  border-color: var(--color-glass-border-hover);
 }
 
 .select:focus {
@@ -171,22 +181,26 @@
 .segGroup {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  gap: 2px;
+  padding: 2.5px;
+  border-radius: 9px;
+  background: var(--color-bg-deepest);
+  border: 1px solid var(--color-glass-border);
 }
 
 .segBtn {
   appearance: none;
-  height: 26px;
+  height: 25px;
   padding: 0 4px;
-  border-radius: 6px;
-  border: 1px solid var(--color-glass-border);
-  background: var(--color-bg-deepest);
-  color: var(--color-text-secondary);
+  border-radius: 6.5px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
   font: inherit;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.14s, color 0.14s, border-color 0.14s;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 
 .segBtn:hover {
@@ -196,8 +210,11 @@
 
 .segBtnActive {
   color: var(--color-accent-bright);
-  background: var(--color-accent-subtle);
+  background: var(--color-bg-elevated);
   border-color: var(--color-accent-border);
+  box-shadow:
+    var(--surface-highlight),
+    0 1px 4px var(--color-overlay-light);
 }
 
 .actionRow {
@@ -210,12 +227,13 @@
 .loopbackBtn {
   appearance: none;
   width: 100%;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
   border: 1px solid var(--color-glass-border);
   background: var(--color-surface);
   color: var(--color-text-primary);
+  box-shadow: var(--surface-highlight);
   font: inherit;
   font-size: 11.5px;
   font-weight: 600;
@@ -224,11 +242,11 @@
   justify-content: center;
   gap: 6px;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .loopbackBtn:hover {
-  background: var(--color-surface-hover);
+  background: var(--color-glass-medium);
   border-color: var(--color-glass-border-hover);
 }
 

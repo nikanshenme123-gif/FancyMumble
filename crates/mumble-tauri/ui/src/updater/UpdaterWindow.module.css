@@ -193,7 +193,7 @@
 .versionNext {
   padding: 1px 6px;
   border-radius: var(--radius-sm, 4px);
-  background: var(--color-accent-subtle, rgba(88, 101, 242, 0.12));
+  background: var(--color-accent-subtle, rgba(63, 115, 224, 0.16));
   color: var(--color-accent-bright, var(--color-accent, #3f73e0));
   font-weight: 600;
 }

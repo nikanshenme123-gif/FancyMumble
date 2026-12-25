@@ -6,9 +6,12 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background: var(--color-bg-secondary);
+  background:
+    radial-gradient(ellipse 68% 120% at 50% -24%, var(--color-accent-soft), transparent 72%),
+    var(--color-bg-secondary);
   position: relative;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 /* --- Unified Single-Row Header & Voice Toolbar -------------------- */
@@ -19,8 +22,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  background: var(--color-bg-secondary);
+  gap: 10px;
+  background: transparent;
   flex-shrink: 0;
 }
 
@@ -28,7 +31,15 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1;
   min-width: 0;
+  overflow: hidden;
+}
+
+.headerPingWrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .menuBtn {
@@ -68,6 +79,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .headerMetaSep {
@@ -116,6 +128,30 @@
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+}
+
+/* Recessed pill cluster grouping primary voice call controls */
+.callControlCluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--color-bg-deepest);
+  border: 1px solid var(--color-glass-border);
+  flex-shrink: 0;
+}
+
+.callControlCluster .toolIconBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+.callControlCluster .callActionBtn {
+  height: 28px;
+  border-radius: 7px;
+  margin-left: 1px;
 }
 
 /* Borderless ghost icon buttons — reveal subtle surface only on hover */
@@ -186,10 +222,15 @@
   color: var(--color-text-primary);
 }
 
+.ghostBtnText,
+.callActionText {
+  white-space: nowrap;
+}
+
 .callActionBtn {
   appearance: none;
   height: 30px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 8px;
   border: 1px solid transparent;
   font: inherit;
@@ -287,52 +328,71 @@
 .memberGrid {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 10px;
   align-content: start;
 }
 
 .memberCard {
   position: relative;
   min-height: 0;
-  max-width: 248px;
+  max-width: 300px;
   width: 100%;
-  padding: 16px 14px 10px;
-  border-radius: 12px;
-  background: var(--color-bg-elevated);
+  padding: 15px 12px 10px;
+  border-radius: 14px;
+  background:
+    radial-gradient(
+      circle 68px at 50% 30%,
+      color-mix(in srgb, var(--tile-tint, var(--color-accent)) 13%, transparent),
+      transparent 74%
+    ),
+    var(--color-bg-elevated);
   border: 1px solid var(--color-glass-border);
-  box-shadow: var(--surface-highlight);
+  box-shadow:
+    var(--surface-highlight),
+    0 2px 10px -4px var(--color-overlay-light);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 7px;
   transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.16s ease,
     background-color 0.16s ease,
-    box-shadow 0.16s ease;
+    box-shadow 0.18s ease;
 }
 
 .memberCard:hover {
-  background: var(--color-surface);
+  transform: translateY(-1px);
+  background:
+    radial-gradient(
+      circle 74px at 50% 30%,
+      color-mix(in srgb, var(--tile-tint, var(--color-accent)) 18%, transparent),
+      transparent 76%
+    ),
+    var(--color-surface);
   border-color: var(--color-glass-border-hover);
+  box-shadow:
+    var(--surface-highlight),
+    0 8px 20px -8px var(--color-overlay-medium);
 }
 
-/* Ambient top-down studio light wash when actively speaking */
+/* Unified emerald voice-live ambient spotlight when actively speaking */
 .memberCardTalking {
-  border-color: rgba(88, 138, 240, 0.48);
+  border-color: color-mix(in srgb, var(--color-online) 56%, var(--color-glass-border));
   background:
-    radial-gradient(ellipse 85% 60% at 50% 0%, rgba(63, 115, 224, 0.2), transparent 72%),
+    radial-gradient(ellipse 92% 68% at 50% 0%, var(--color-online-subtle), transparent 74%),
     var(--color-bg-elevated);
   box-shadow:
-    0 8px 24px -10px rgba(55, 105, 214, 0.35),
-    inset 0 1px 0 rgba(138, 180, 255, 0.22);
+    0 10px 26px -10px var(--color-online-glow),
+    var(--surface-highlight);
 }
 
 .memberCardTalking:hover {
-  border-color: rgba(110, 156, 248, 0.62);
+  border-color: color-mix(in srgb, var(--color-online) 76%, var(--color-glass-border));
   background:
-    radial-gradient(ellipse 85% 60% at 50% 0%, rgba(63, 115, 224, 0.25), transparent 72%),
+    radial-gradient(ellipse 92% 68% at 50% 0%, var(--color-online-bg), transparent 74%),
     var(--color-surface);
 }
 
@@ -358,8 +418,8 @@
 
 .cardAvatarWrap {
   position: relative;
-  width: 58px;
-  height: 58px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   padding: 3px;
   border: 2px solid transparent;
@@ -367,11 +427,28 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 0.16s ease, filter 0.16s ease, opacity 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.18s ease;
 }
 
 .cardAvatarTalking {
-  border-color: var(--color-accent-bright);
+  border-color: var(--color-online-bright);
+  box-shadow: 0 0 0 3px var(--color-online-subtle);
+  animation: speakingHalo 1.9s ease-in-out infinite;
+}
+
+@keyframes speakingHalo {
+  0%, 100% {
+    box-shadow: 0 0 0 3px var(--color-online-subtle);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--color-online-subtle);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardAvatarTalking {
+    animation: none;
+  }
 }
 
 .cardAvatarFallback {
@@ -381,10 +458,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 600;
   color: #ffffff;
   letter-spacing: -0.02em;
+  background-image: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0) 52%,
+    rgba(0, 0, 0, 0.2) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    0 4px 12px rgba(0, 0, 0, 0.22);
+  transition: filter 0.16s ease, opacity 0.16s ease;
 }
 
 .avatarImg {
@@ -392,6 +479,29 @@
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+  transition: filter 0.16s ease, opacity 0.16s ease;
+}
+
+/* Status cutout pill anchored to bottom-right edge of the avatar */
+.avatarStateBadge {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-danger);
+  color: #ffffff;
+  border: 2.5px solid var(--color-bg-elevated);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+.memberCard:hover .avatarStateBadge {
+  border-color: var(--color-surface);
 }
 
 .cardMeta {
@@ -424,9 +534,13 @@
 }
 
 .selfTag {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-accent-bright);
+  background: var(--color-accent-soft);
+  padding: 0 5px;
+  border-radius: 4px;
+  line-height: 1.5;
   flex-shrink: 0;
 }
 
@@ -443,33 +557,14 @@
 }
 
 .cardStatusTalking {
-  color: var(--color-accent-bright);
+  color: var(--color-online-bright);
 }
 
-.cardStateBadge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.stateIconDanger {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-danger-subtle);
-  color: var(--color-danger-light);
-}
-
-/* Soften only the avatar on muted cards so the username stays crisp */
-.tileMuted .cardAvatarWrap {
-  filter: saturate(0.32);
-  opacity: 0.68;
+/* Soften only the avatar graphics on muted cards so username & badge stay crisp */
+.tileMuted .cardAvatarFallback,
+.tileMuted .avatarImg {
+  filter: saturate(0.38);
+  opacity: 0.74;
 }
 
 .eqBars {
@@ -482,7 +577,7 @@
 .eqBars span {
   width: 2px;
   border-radius: 999px;
-  background: var(--color-accent-bright);
+  background: var(--color-online-bright);
   animation: stageEqPulse 0.62s ease-in-out infinite alternate;
 }
 
@@ -517,20 +612,64 @@
   }
 }
 
+/* Balanced footer baseline for self card matching .volumeBar height */
+.selfCardFooter {
+  width: 100%;
+  margin-top: auto;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: var(--color-glass-subtle);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.selfStatusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-online);
+  flex-shrink: 0;
+}
+
+.selfCardFooterLive {
+  color: var(--color-online-bright);
+  background: var(--color-online-subtle);
+}
+
+.selfCardFooterLive .selfStatusDot {
+  box-shadow: 0 0 6px var(--color-online-glow);
+}
+
+.selfCardFooterMuted {
+  color: var(--color-danger-light);
+  background: var(--color-danger-soft);
+}
+
+.selfCardFooterMuted .selfStatusDot {
+  background: var(--color-danger);
+}
+
 /* --- Seamless In-Card Volume Fader -------------------------------- */
 
 .volumeBar {
   width: 100%;
   margin-top: auto;
+  height: 28px;
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 2px;
-  border-radius: 7px;
-  background: transparent;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--color-glass-subtle);
   border: 1px solid transparent;
-  opacity: 0.68;
-  transition: opacity 0.15s ease, background-color 0.15s ease;
+  opacity: 0.9;
+  transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .memberCard:hover .volumeBar,
@@ -539,9 +678,14 @@
   opacity: 1;
 }
 
+.memberCard:hover .volumeBar:not(.volumeBarMuted) {
+  background: var(--color-glass-hover);
+}
+
 .volumeBarMuted {
-  padding: 2px 4px;
+  padding: 0 6px;
   background: var(--color-danger-soft);
+  border-color: var(--color-danger-subtle);
 }
 
 .volumeMuteBtn {
@@ -581,60 +725,70 @@
   appearance: none;
   flex: 1;
   min-width: 0;
-  height: 3px;
+  height: 20px;
   border-radius: 999px;
-  background: linear-gradient(
+  background-color: transparent;
+  background-image: linear-gradient(
     to right,
     var(--color-accent) 0%,
     var(--color-accent) var(--vol-fill),
     var(--color-glass-strong) var(--vol-fill),
     var(--color-glass-strong) 100%
   );
+  background-size: 100% 3px;
+  background-position: center;
+  background-repeat: no-repeat;
   cursor: pointer;
 }
 
 .volumeSlider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--color-text-primary);
-  border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-  transition: transform 0.12s ease, background-color 0.12s ease;
+  background: #ffffff;
+  border: 1.5px solid var(--color-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s ease, border-color 0.12s ease;
 }
 
 .memberCard:hover .volumeSlider::-webkit-slider-thumb,
 .volumeSlider:focus-visible::-webkit-slider-thumb {
   transform: scale(1.15);
-  background: var(--color-accent-bright);
+  border-color: var(--color-accent-bright);
 }
 
 .volumeSlider::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--color-text-primary);
-  border: none;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  background: #ffffff;
+  border: 1.5px solid var(--color-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .volumeSliderMuted {
-  background: var(--color-glass-strong);
+  background-image: linear-gradient(
+    to right,
+    var(--color-glass-strong) 0%,
+    var(--color-glass-strong) 100%
+  );
 }
 
 .volumeSliderMuted::-webkit-slider-thumb {
   background: var(--color-danger-light);
+  border-color: var(--color-danger);
 }
 
 .volumeSliderMuted::-moz-range-thumb {
   background: var(--color-danger-light);
+  border-color: var(--color-danger);
 }
 
 .volumeSlider:focus-visible {
   outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .volumePct {
@@ -678,6 +832,77 @@
   }
 }
 
+/* Progressive compaction when right drawer opens or viewport narrows */
+@container (max-width: 720px) {
+  .header {
+    padding: 0 12px;
+  }
+
+  .gridScroll {
+    padding: 4px 12px 12px;
+  }
+
+  .ghostTextBtn {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .ghostBtnText {
+    display: none;
+  }
+}
+
+@container (max-width: 600px) {
+  .transportStatus,
+  .headerMetaSep,
+  .countText {
+    display: none;
+  }
+}
+
+@container (max-width: 480px) {
+  .headerPingWrap,
+  .channelIcon,
+  .toolDivider {
+    display: none;
+  }
+
+  .header {
+    gap: 6px;
+  }
+
+  .headerActions {
+    gap: 2px;
+  }
+
+  .callControlCluster {
+    padding: 1.5px;
+    gap: 1px;
+  }
+
+  .callActionBtn {
+    padding: 0 8px;
+    margin-left: 0;
+  }
+
+  .memberGrid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+@container (max-width: 380px) {
+  .callActionText {
+    display: none;
+  }
+
+  .callActionBtn {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 768px) {
   .header {
     padding: 0 12px;
@@ -689,11 +914,5 @@
 
   .memberGrid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  }
-
-  .transportStatus,
-  .headerMetaSep,
-  .countText {
-    display: none;
   }
 }

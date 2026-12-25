@@ -66,6 +66,8 @@ export function VoicePingBadge({
           ? styles.pingWarn
           : styles.pingPoor;
 
+  const pingDisplay = rounded !== null ? `${rounded}ms` : "--ms";
+
   return (
     <button
       type="button"
@@ -76,7 +78,7 @@ export function VoicePingBadge({
           ? `当前网络延迟 ${rounded} ms（点击打开语音诊断）`
           : "已连接（等待测速心跳…点击打开语音诊断）"
       }
-      aria-label={rounded !== null ? `网络延迟 ${rounded} 毫秒` : "网络延迟状态"}
+      aria-label={`网络延迟 ${pingDisplay}`}
     >
       <span className={styles.bars} aria-hidden="true">
         <span className={styles.bar1} />
@@ -84,7 +86,7 @@ export function VoicePingBadge({
         <span className={styles.bar3} />
       </span>
       <span className={styles.pingText}>
-        {rounded !== null ? `${rounded}ms` : "--ms"}
+        {pingDisplay}
       </span>
     </button>
   );
@@ -258,6 +260,7 @@ export function VoiceQuickAudioPopover({
                 key={opt.id}
                 type="button"
                 className={`${styles.segBtn} ${active ? styles.segBtnActive : ""}`}
+                aria-pressed={active}
                 disabled={!settings}
                 onClick={() => {
                   const apply = () =>

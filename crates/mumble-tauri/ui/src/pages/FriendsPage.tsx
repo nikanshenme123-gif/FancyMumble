@@ -203,11 +203,12 @@ export default function FriendsPage() {
           <aside className={sidebarStyles.sidebar}>
             <div className={sidebarStyles.header}>
               <div className={sidebarStyles.searchBar}>
-                <SearchIcon className={sidebarStyles.searchBarIcon} width={14} height={14} />
+                <SearchIcon className={sidebarStyles.searchBarIcon} width={14} height={14} aria-hidden="true" />
                 <input
                   className={sidebarStyles.searchBarInput}
                   type="text"
                   placeholder={tSidebar("channelSidebar.searchPlaceholder")}
+                  aria-label={tSidebar("channelSidebar.searchPlaceholder")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Escape") setSearchQuery(""); }}

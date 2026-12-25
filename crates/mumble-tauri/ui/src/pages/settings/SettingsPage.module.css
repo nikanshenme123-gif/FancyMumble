@@ -600,7 +600,7 @@
 
 .optionCardSelected {
   border-color: var(--color-accent);
-  background: rgba(99, 102, 241, 0.08);
+  background: var(--color-accent-soft);
   color: var(--color-text-primary);
 }
 
@@ -662,8 +662,8 @@
   font-size: 14px;
   font-weight: 600;
   font-family: inherit;
-  color: white;
-  background: var(--color-accent, #6366f1);
+  color: var(--color-text-on-accent);
+  background: var(--color-accent);
   border: none;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -671,8 +671,8 @@
 }
 
 .applyBtn:hover:not(:disabled) {
-  opacity: 0.9;
-  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.3);
+  background: var(--color-accent-hover);
+  box-shadow: 0 4px 16px var(--color-accent-glow);
 }
 
 .applyBtn:disabled {

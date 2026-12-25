@@ -72,14 +72,14 @@
 }
 
 .saveBtn {
-  color: var(--color-accent);
+  color: var(--color-accent-bright);
   border-color: var(--color-accent-glow);
   background: var(--color-accent-subtle);
 }
 
 .saveBtn:hover {
   background: var(--color-accent-medium);
-  border-color: rgba(42, 171, 238, 0.4);
+  border-color: var(--color-accent-border);
 }
 
 /* --- Search ----------------------------------------------------- */

@@ -103,7 +103,7 @@ export default function VoiceStageView({
   };
 
   return (
-    <main className={styles.stage} aria-label="语音频道舞台">
+    <section className={styles.stage} aria-label="语音频道舞台">
       <header className={styles.header}>
         <div className={styles.headerLeft}>
           {onMenuToggle && (
@@ -113,10 +113,10 @@ export default function VoiceStageView({
               onClick={onMenuToggle}
               aria-label="打开频道列表"
             >
-              <MenuIcon width={18} height={18} />
+              <MenuIcon width={18} height={18} aria-hidden="true" />
             </button>
           )}
-          <span className={styles.channelIcon}>
+          <span className={styles.channelIcon} aria-hidden="true">
             <VolumeIcon width={16} height={16} />
           </span>
           <h1 className={styles.channelName}>{viewedChannel?.name ?? "语音大厅"}</h1>
@@ -128,66 +128,74 @@ export default function VoiceStageView({
             }`}
             title={!isVoiceJoined ? "尚未加入语音" : udpActive ? "UDP 低延迟直连" : "TCP 兼容转发模式"}
           >
-            <span className={styles.transportDot} />
+            <span className={styles.transportDot} aria-hidden="true" />
             <span>{!isVoiceJoined ? "语音待机" : udpActive ? "连接良好" : "兼容模式"}</span>
           </span>
-          <VoicePingBadge onClick={onAudioLabToggle} />
+          <span className={styles.headerPingWrap}>
+            <VoicePingBadge onClick={onAudioLabToggle} />
+          </span>
         </div>
 
         <div className={styles.headerActions} role="toolbar" aria-label="语音通话控制">
-          <button
-            type="button"
-            data-testid="voice-stage-mic"
-            className={`${styles.toolIconBtn} ${isMicMuted ? styles.toolIconDanger : ""}`}
-            onClick={() => {
-              if (!isVoiceJoined) {
-                void handleJoinVoice();
-              } else {
-                void toggleMute();
-              }
-            }}
-            title={isMicMuted ? "开麦" : "闭麦"}
-            aria-label={isMicMuted ? "开麦" : "闭麦"}
-          >
-            {isMicMuted ? <MicOffIcon width={16} height={16} /> : <MicIcon width={16} height={16} />}
-          </button>
+          <div className={styles.callControlCluster}>
+            <button
+              type="button"
+              data-testid="voice-stage-mic"
+              className={`${styles.toolIconBtn} ${isMicMuted ? styles.toolIconDanger : ""}`}
+              onClick={() => {
+                if (!isVoiceJoined) {
+                  void handleJoinVoice();
+                } else {
+                  void toggleMute();
+                }
+              }}
+              title={isMicMuted ? "开麦" : "闭麦"}
+              aria-label={isMicMuted ? "开麦" : "闭麦"}
+              aria-pressed={isMicMuted}
+            >
+              {isMicMuted ? <MicOffIcon width={16} height={16} aria-hidden="true" /> : <MicIcon width={16} height={16} aria-hidden="true" />}
+            </button>
 
-          <button
-            type="button"
-            data-testid="voice-stage-deafen"
-            className={`${styles.toolIconBtn} ${isDeafened ? styles.toolIconDanger : ""}`}
-            onClick={() => void toggleDeafen()}
-            title={isDeafened ? "开听" : "闭听"}
-            aria-label={isDeafened ? "开听" : "闭听"}
-          >
-            {isDeafened ? (
-              <HeadphonesOffIcon width={16} height={16} />
+            <button
+              type="button"
+              data-testid="voice-stage-deafen"
+              className={`${styles.toolIconBtn} ${isDeafened ? styles.toolIconDanger : ""}`}
+              onClick={() => void toggleDeafen()}
+              title={isDeafened ? "开听" : "闭听"}
+              aria-label={isDeafened ? "开听" : "闭听"}
+              aria-pressed={isDeafened}
+            >
+              {isDeafened ? (
+                <HeadphonesOffIcon width={16} height={16} aria-hidden="true" />
+              ) : (
+                <HeadphonesIcon width={16} height={16} aria-hidden="true" />
+              )}
+            </button>
+
+            {isVoiceJoined ? (
+              <button
+                type="button"
+                data-testid="voice-stage-call"
+                className={`${styles.callActionBtn} ${styles.callLeave}`}
+                onClick={() => void disableVoice()}
+                aria-label="退出语音"
+              >
+                <PhoneOffIcon width={14} height={14} aria-hidden="true" />
+                <span className={styles.callActionText}>退出语音</span>
+              </button>
             ) : (
-              <HeadphonesIcon width={16} height={16} />
+              <button
+                type="button"
+                data-testid="voice-stage-call"
+                className={`${styles.callActionBtn} ${styles.callJoin}`}
+                onClick={() => void handleJoinVoice()}
+                aria-label="加入语音"
+              >
+                <PhoneIcon width={14} height={14} aria-hidden="true" />
+                <span className={styles.callActionText}>加入语音</span>
+              </button>
             )}
-          </button>
-
-          {isVoiceJoined ? (
-            <button
-              type="button"
-              data-testid="voice-stage-call"
-              className={`${styles.callActionBtn} ${styles.callLeave}`}
-              onClick={() => void disableVoice()}
-            >
-              <PhoneOffIcon width={14} height={14} />
-              <span>退出语音</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              data-testid="voice-stage-call"
-              className={`${styles.callActionBtn} ${styles.callJoin}`}
-              onClick={() => void handleJoinVoice()}
-            >
-              <PhoneIcon width={14} height={14} />
-              <span>加入语音</span>
-            </button>
-          )}
+          </div>
 
           <span className={styles.toolDivider} aria-hidden="true" />
 
@@ -198,8 +206,9 @@ export default function VoiceStageView({
             onClick={onAudioLabToggle}
             title="语音诊断"
             aria-label="语音诊断"
+            aria-pressed={audioLabOpen}
           >
-            <ActivityIcon width={15} height={15} />
+            <ActivityIcon width={15} height={15} aria-hidden="true" />
           </button>
 
           {onChannelInfoToggle && (
@@ -210,7 +219,7 @@ export default function VoiceStageView({
               title="频道详情"
               aria-label="频道详情"
             >
-              <InfoIcon width={15} height={15} />
+              <InfoIcon width={15} height={15} aria-hidden="true" />
             </button>
           )}
 
@@ -220,9 +229,10 @@ export default function VoiceStageView({
             className={styles.ghostTextBtn}
             onClick={onSwitchToChat}
             title="收起语音区，全屏看聊天"
+            aria-label="全屏聊天"
           >
-            <MessageIcon width={14} height={14} />
-            <span>全屏聊天</span>
+            <MessageIcon width={14} height={14} aria-hidden="true" />
+            <span className={styles.ghostBtnText}>全屏聊天</span>
           </button>
         </div>
       </header>
@@ -292,7 +302,7 @@ export default function VoiceStageView({
           </div>
         )}
       </div>
-    </main>
+    </section>
   );
 }
 
@@ -340,11 +350,21 @@ function ParticipantTile({
     }
   };
 
+  const avatarTint = colorFor(user.name);
+  const selfFooterLabel = deafened
+    ? "已闭听"
+    : muted
+      ? "已闭麦"
+      : isTalking
+        ? "语音发送中"
+        : "麦克风就绪";
+
   return (
     <article
       className={`${styles.memberCard} ${isTalking ? styles.memberCardTalking : ""} ${
         muted || deafened ? styles.tileMuted : ""
       }`}
+      style={{ "--tile-tint": avatarTint } as CSSProperties}
       data-testid={`voice-tile-${user.session}`}
       data-talking={isTalking ? "true" : "false"}
     >
@@ -352,15 +372,28 @@ function ParticipantTile({
         type="button"
         className={styles.memberCardMain}
         onClick={onSelectProfile}
-        aria-label={`查看 ${user.name} 资料`}
+        title={`查看 ${user.name} 资料`}
       >
         <div className={`${styles.cardAvatarWrap} ${isTalking ? styles.cardAvatarTalking : ""}`}>
           {avatarUrl ? (
-            <img src={avatarUrl} alt={user.name} className={styles.avatarImg} />
+            <img src={avatarUrl} alt="" className={styles.avatarImg} />
           ) : (
-            <div className={styles.cardAvatarFallback} style={{ background: colorFor(user.name) }}>
+            <div
+              className={styles.cardAvatarFallback}
+              style={{ backgroundColor: avatarTint }}
+              aria-hidden="true"
+            >
               {user.name.charAt(0).toUpperCase()}
             </div>
+          )}
+          {(muted || deafened) && (
+            <span className={styles.avatarStateBadge} aria-hidden="true">
+              {deafened ? (
+                <HeadphonesOffIcon width={11} height={11} />
+              ) : (
+                <MicOffIcon width={11} height={11} />
+              )}
+            </span>
           )}
         </div>
 
@@ -372,7 +405,7 @@ function ParticipantTile({
           <div className={`${styles.cardStatusLine} ${isTalking ? styles.cardStatusTalking : ""}`}>
             {statusLabel ? <span>{statusLabel}</span> : null}
             {isTalking && (
-              <span className={styles.eqBars} aria-label="说话中">
+              <span className={styles.eqBars} aria-hidden="true">
                 <span />
                 <span />
                 <span />
@@ -383,22 +416,7 @@ function ParticipantTile({
         </div>
       </button>
 
-      {(muted || deafened) && (
-        <span className={styles.cardStateBadge}>
-          {muted && (
-            <span className={styles.stateIconDanger} title="已闭麦">
-              <MicOffIcon width={12} height={12} />
-            </span>
-          )}
-          {deafened && (
-            <span className={styles.stateIconDanger} title="已闭听">
-              <HeadphonesOffIcon width={12} height={12} />
-            </span>
-          )}
-        </span>
-      )}
-
-      {onVolumeChange && (
+      {onVolumeChange ? (
         <div className={`${styles.volumeBar} ${volumePct === 0 ? styles.volumeBarMuted : ""}`}>
           <button
             type="button"
@@ -406,8 +424,9 @@ function ParticipantTile({
             onClick={handleToggleUserMute}
             title={volumePct === 0 ? "恢复声音" : "屏蔽此人声音"}
             aria-label={volumePct === 0 ? `恢复 ${user.name} 音量` : `静音 ${user.name}`}
+            aria-pressed={volumePct === 0}
           >
-            {volumePct === 0 ? <VolumeOffIcon width={14} height={14} /> : <VolumeIcon width={14} height={14} />}
+            {volumePct === 0 ? <VolumeOffIcon width={14} height={14} aria-hidden="true" /> : <VolumeIcon width={14} height={14} aria-hidden="true" />}
           </button>
           <input
             type="range"
@@ -421,6 +440,15 @@ function ParticipantTile({
             aria-label={`${user.name} 音量`}
           />
           <span className={styles.volumePct}>{volumePct}%</span>
+        </div>
+      ) : (
+        <div
+          className={`${styles.selfCardFooter} ${
+            deafened || muted ? styles.selfCardFooterMuted : isTalking ? styles.selfCardFooterLive : ""
+          }`}
+        >
+          <span className={styles.selfStatusDot} aria-hidden="true" />
+          <span>{selfFooterLabel}</span>
         </div>
       )}
     </article>

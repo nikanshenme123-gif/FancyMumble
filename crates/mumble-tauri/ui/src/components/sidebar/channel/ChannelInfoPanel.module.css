@@ -16,25 +16,26 @@
 
 .closeBtn {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 12px;
+  right: 12px;
   z-index: 10;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: none;
+  border: 1px solid var(--color-glass-border);
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--color-bg-elevated);
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
 
 .closeBtn:hover {
-  background: var(--color-overlay-dark);
+  background: var(--color-surface);
   color: var(--color-text-primary);
+  border-color: var(--color-glass-border-hover);
 }
 
 /* -- Header ------------------------------------------------------ */
@@ -264,7 +265,7 @@
   border: 1px solid var(--color-accent-border-strong);
   border-radius: 6px;
   background: linear-gradient(135deg, var(--color-accent-medium), var(--color-accent-gradient-end));
-  color: var(--color-accent);
+  color: var(--color-accent-bright);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -438,20 +439,21 @@
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  border: 1px solid var(--color-danger-border);
   border-radius: 6px;
-  background: linear-gradient(135deg, var(--color-danger-strong), rgba(220, 38, 38, 0.10));
-  color: var(--color-danger);
+  background: var(--color-danger-subtle);
+  color: var(--color-danger-light);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .dangerBtn:hover {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.25), rgba(220, 38, 38, 0.18));
-  border-color: rgba(239, 68, 68, 0.55);
+  background: var(--color-danger);
+  border-color: transparent;
+  color: #ffffff;
 }
 
 .keyTakeoverConfirm {

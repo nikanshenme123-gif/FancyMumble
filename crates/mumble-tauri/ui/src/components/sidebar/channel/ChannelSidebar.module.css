@@ -18,9 +18,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--header-height, 54px);
-  padding: 0 12px;
-  border-bottom: 1px solid var(--color-glass-border);
+  height: 46px;
+  padding: 6px 10px 2px;
+  border-bottom: none;
   flex-shrink: 0;
 }
 
@@ -62,10 +62,10 @@
   gap: 8px;
   flex: 1;
   height: 34px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--color-glass-hover);
+  padding: 0 10px;
+  border: 1px solid var(--color-glass-border);
+  border-radius: 9px;
+  background: var(--color-bg-deepest);
   color: var(--color-text-muted);
   font: inherit;
   font-size: 13px;
@@ -200,7 +200,7 @@
   flex: 3;
   min-height: 0;
   overflow-y: auto;
-  padding: 8px;
+  padding: 4px 6px 8px;
 }
 
 .channelList.sectionCollapsed {
@@ -210,7 +210,7 @@
 }
 
 .sectionHeaderBar {
-  padding: 4px 12px 0;
+  padding: 2px 12px 0;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -250,7 +250,7 @@
 .collapsibleHeader {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
@@ -258,10 +258,10 @@
   padding: 2px 0;
   margin: 0;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--color-text-muted);
   width: 100%;
   min-width: 0;
@@ -334,12 +334,13 @@
 
 .voiceStudioDock {
   position: relative;
-  margin: auto 0 0;
-  border-radius: 0;
-  background: var(--color-bg-deepest);
-  border: none;
-  border-top: 1px solid var(--color-glass-border);
-  box-shadow: none;
+  margin: auto 6px 8px;
+  border-radius: 12px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-glass-border);
+  box-shadow:
+    var(--surface-highlight),
+    0 6px 18px -8px var(--color-overlay-medium);
   overflow: visible;
   flex-shrink: 0;
 }
@@ -348,8 +349,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 7px 10px;
+  gap: 4px;
+  padding: 8px 8px 7px;
   border-bottom: 1px solid var(--color-glass-border);
   background: transparent;
 }
@@ -357,7 +358,7 @@
 .studioStatusLeft {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   flex: 1;
 }
@@ -369,8 +370,8 @@
 }
 
 .studioDot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -408,7 +409,7 @@
 }
 
 .studioChannelSub {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -418,7 +419,7 @@
 .studioTopActions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
 }
 
@@ -553,7 +554,7 @@
 }
 
 .userItem:focus-visible {
-  outline: 2px solid var(--color-accent, #6366f1);
+  outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
 
@@ -562,7 +563,7 @@
 }
 
 .userItemActive {
-  background: var(--color-glass-active, rgba(99, 102, 241, 0.15));
+  background: var(--color-glass-active, var(--color-accent-soft));
 }
 
 .userAvatarWrap {
@@ -1087,10 +1088,13 @@
 
 .tabBar {
   display: flex;
-  gap: 4px;
-  padding: 4px 12px 0;
+  gap: 3px;
+  margin: 4px 10px 6px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--color-bg-deepest);
+  border: 1px solid var(--color-glass-border);
   flex-shrink: 0;
-  border-bottom: 1px solid var(--color-glass-border);
 }
 
 .tab {
@@ -1098,16 +1102,19 @@
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
-  border: none;
-  padding: 8px 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6.5px;
+  padding: 5px 0;
   margin: 0;
   cursor: pointer;
   font-size: 12px;
   font-weight: 600;
   color: var(--color-text-muted);
-  border-bottom: 2px solid transparent;
-  margin-bottom: -1px;
-  transition: color 0.15s, border-color 0.15s;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .tab:hover {
@@ -1116,7 +1123,11 @@
 
 .tabActive {
   color: var(--color-text-primary);
-  border-bottom-color: var(--color-accent);
+  background: var(--color-bg-elevated);
+  border-color: var(--color-glass-border);
+  box-shadow:
+    var(--surface-highlight),
+    0 1px 4px var(--color-overlay-light);
 }
 
 /* --- Members tab --------------------------------------------------- */
@@ -1150,14 +1161,14 @@
   top: 0;
   z-index: 1;
   /* Spans the full width of the scroll container, unaffected by scrollbar. */
-  background: var(--color-bg-secondary, var(--color-bg-primary));
-  border-bottom: 1px solid var(--color-glass-border);
-  font-size: 11px;
+  background: var(--color-bg-primary);
+  border-bottom: none;
+  font-size: 10.5px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--color-text-muted);
-  padding: 8px 16px 4px;
+  padding: 6px 14px 4px;
 }
 
 .membersEmpty {

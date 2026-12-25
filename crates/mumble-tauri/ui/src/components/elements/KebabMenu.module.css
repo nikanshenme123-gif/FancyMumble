@@ -9,37 +9,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--color-glass-border);
-  background: var(--color-glass);
-  color: var(--color-text-secondary);
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   flex-shrink: 0;
 }
 
 .trigger:hover {
   background: var(--color-glass-hover);
   color: var(--color-text-primary);
-  border-color: var(--color-glass-heavy);
 }
 
 .triggerOpen {
   background: var(--color-glass-hover);
   color: var(--color-text-primary);
-  border-color: var(--color-glass-heavy);
+  border-color: var(--color-glass-border);
 }
 
 .menu {
   position: fixed;
   min-width: 180px;
-  background: var(--color-bg-secondary);
+  background: var(--color-bg-elevated);
   border: 1px solid var(--color-glass-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
-  padding: 4px 0;
+  padding: 4px;
   z-index: 10001;
   animation: fadeIn 0.12s ease;
 }
@@ -49,8 +48,9 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border: none;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--color-text-primary);
   font-size: 13px;
@@ -77,11 +77,11 @@
 }
 
 .menuItemActive {
-  color: var(--color-accent);
+  color: var(--color-accent-bright);
 }
 
 .menuItemActive .menuItemIcon {
-  color: var(--color-accent);
+  color: var(--color-accent-bright);
 }
 
 /* Destructive (red) menu item, e.g. "Delete user". */

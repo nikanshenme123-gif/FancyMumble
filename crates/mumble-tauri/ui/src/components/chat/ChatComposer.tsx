@@ -273,10 +273,15 @@ export default function ChatComposer({
     <div ref={wrapperRef} className={styles.composerWrapper}>
       {isEditing && (
         <div className={styles.editBanner}>
-          <EditIcon width={14} height={14} />
+          <EditIcon width={14} height={14} aria-hidden="true" />
           <span>{t("composer.editingMessage")}</span>
-          <button type="button" className={styles.editBannerClose} onClick={onCancelEdit}>
-            <CloseIcon width={14} height={14} />
+          <button
+            type="button"
+            className={styles.editBannerClose}
+            onClick={onCancelEdit}
+            aria-label={t("pendingMessage.dismissFailed", { defaultValue: "取消编辑" })}
+          >
+            <CloseIcon width={14} height={14} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -295,6 +300,7 @@ export default function ChatComposer({
           accept="image/*,video/*"
           multiple
           className={styles.hiddenFileInput}
+          aria-label={t("composer.attachTooltipImageFile")}
           onChange={handleFileChange}
         />
 
@@ -305,18 +311,20 @@ export default function ChatComposer({
             onClick={handleAttachBtnClick}
             disabled={disabled}
             title={onAttachFile ? t("composer.attachTooltipImageFile") : t("composer.attachTooltipImageOnly")}
+            aria-label={onAttachFile ? t("composer.attachTooltipImageFile") : t("composer.attachTooltipImageOnly")}
+            aria-expanded={hasMenu ? showAttachMenu : undefined}
           >
-            <AttachIcon width={20} height={20} />
+            <AttachIcon width={18} height={18} aria-hidden="true" />
           </button>
           {showAttachMenu && (
             <div className={styles.attachMenu} role="menu">
               <button type="button" className={styles.attachMenuItem} role="menuitem" onClick={handlePickImage}>
-                <ImageIcon width={15} height={15} />
+                <ImageIcon width={15} height={15} aria-hidden="true" />
                 {t("composer.attachMenuImage")}
               </button>
               {onAttachFile && (
                 <button type="button" className={styles.attachMenuItem} role="menuitem" onClick={handlePickFile}>
-                  <FileIcon width={15} height={15} />
+                  <FileIcon width={15} height={15} aria-hidden="true" />
                   {t("composer.attachMenuFile")}
                 </button>
               )}
@@ -328,7 +336,7 @@ export default function ChatComposer({
                   onClick={handlePickLiveDoc}
                   title={t("composer.attachMenuLiveDocHint")}
                 >
-                  <FileTextIcon width={15} height={15} />
+                  <FileTextIcon width={15} height={15} aria-hidden="true" />
                   {t("composer.attachMenuLiveDoc")}
                 </button>
               )}
@@ -342,8 +350,10 @@ export default function ChatComposer({
           onClick={() => setShowGifPicker((s) => !s)}
           disabled={disabled}
           title={t("composer.gifPickerTooltip")}
+          aria-label={t("composer.gifPickerTooltip")}
+          aria-pressed={showGifPicker}
         >
-          <GifIcon width={20} height={20} />
+          <GifIcon width={18} height={18} aria-hidden="true" />
         </button>
 
         <div className={styles.composerInputWrap} data-testid={TID.chatComposerInput}>
@@ -370,6 +380,7 @@ export default function ChatComposer({
             onSubmit={handleSendIntercept}
             onPaste={onPaste}
             placeholder={isMobile || isNarrow ? t("composer.placeholderMobile") : t("composer.placeholderDesktop")}
+            ariaLabel={t("composer.placeholderMobile")}
             disabled={disabled}
             apiRef={inputApi}
             onSelectionChange={handleSelectionChange}
@@ -379,12 +390,15 @@ export default function ChatComposer({
         </div>
 
         <button
+          type="button"
           className={styles.sendBtn}
           data-testid={TID.chatSend}
           onClick={handleSendIntercept}
           disabled={(!draft.trim() && !hasPendingQuotes) || disabled}
+          title={t("dmPopout.send")}
+          aria-label={t("dmPopout.send")}
         >
-          <SendIcon width={20} height={20} />
+          <SendIcon width={17} height={17} aria-hidden="true" />
         </button>
       </div>
     </div>

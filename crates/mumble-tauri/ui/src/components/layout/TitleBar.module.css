@@ -18,6 +18,19 @@
   gap: 8px;
   flex-shrink: 0;
   min-width: 0;
+  padding-right: 12px;
+  position: relative;
+}
+
+.titleSection::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 15px;
+  background: var(--color-glass-border-hover);
 }
 
 .tabsSection {
@@ -27,6 +40,7 @@
   min-width: 0;
   height: 100%;
   overflow: hidden;
+  padding-left: 4px;
 }
 
 .logo {
@@ -43,10 +57,13 @@
   font-weight: 600;
   color: var(--color-text-primary);
   letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .version {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
@@ -63,7 +80,7 @@
   font-size: 11px;
   font-weight: 600;
   line-height: 1;
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
@@ -128,5 +145,33 @@
 @media (min-width: 0) {
   .controls {
     margin-right: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .titleBar {
+    padding: 0 2px 0 10px;
+  }
+
+  .titleSection {
+    gap: 6px;
+    flex-shrink: 1;
+    padding-right: 0;
+  }
+
+  .titleSection::after {
+    display: none;
+  }
+
+  .tabsSection {
+    padding-left: 0;
+  }
+
+  .version {
+    display: none;
+  }
+
+  .controlBtn {
+    width: 34px;
   }
 }

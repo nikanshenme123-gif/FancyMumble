@@ -564,7 +564,7 @@ export default function ChatPage() {
       pendingScrollMessageId === null &&
       !isWatchingInlineStream &&
       centerMode === "voice" ? (
-        <div
+        <main
           ref={splitContainerRef}
           className={`${styles.voiceChatSplit} ${isDraggingSplit ? styles.voiceChatSplitDragging : ""}`}
         >
@@ -587,7 +587,7 @@ export default function ChatPage() {
             aria-label="拖动调整语音区和聊天区高度"
             aria-valuemin={20}
             aria-valuemax={72}
-            aria-valuenow={voiceSplitPct !== null ? Math.round(voiceSplitPct) : undefined}
+            aria-valuenow={Math.round(voiceSplitPct ?? 36)}
             tabIndex={0}
             className={styles.voiceSplitHandle}
             title="上下拖动调节高度，双击自动贴合人物卡片"
@@ -604,7 +604,7 @@ export default function ChatPage() {
               onScrollConsumed={() => setPendingScrollMessageId(null)}
             />
           </div>
-        </div>
+        </main>
       ) : (
         <ChatView
           onMenuToggle={useDrawer ? toggleSidebar : undefined}

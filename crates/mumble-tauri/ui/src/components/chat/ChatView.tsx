@@ -1029,16 +1029,22 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
     );
   }
 
+  const ContainerTag = embedded ? "section" : "main";
+
   return (
-    <main ref={mainRef} className={[
-      styles.main,
-      // Screen-share now lives in a resizable panel, so the chat just fills the
-      // remaining space (its normal layout) instead of the fixed compact strip;
-      // only the Live Doc compact mode keeps that strip.
-      liveDocCompactChat ? styles.compactChat : "",
-      activeLiveDoc && !liveDocCompactChat ? styles.hiddenChat : "",
-      ((activeLiveDoc && liveDocCompactChat) || showLiveDocLibrary) && liveDocSplitPx !== null ? styles.splitActive : "",
-    ].join(" ")}>
+    <ContainerTag
+      ref={mainRef}
+      aria-label={embedded ? "频道文字聊天" : undefined}
+      className={[
+        styles.main,
+        // Screen-share now lives in a resizable panel, so the chat just fills the
+        // remaining space (its normal layout) instead of the fixed compact strip;
+        // only the Live Doc compact mode keeps that strip.
+        liveDocCompactChat ? styles.compactChat : "",
+        activeLiveDoc && !liveDocCompactChat ? styles.hiddenChat : "",
+        ((activeLiveDoc && liveDocCompactChat) || showLiveDocLibrary) && liveDocSplitPx !== null ? styles.splitActive : "",
+      ].join(" ")}
+    >
       {!inPopout && (
         selectionMode ? (
           <MessageSelectionBar
@@ -1531,6 +1537,6 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
         systemUses24h={systemUses24h}
       />
       <MentionPopover />
-    </main>
+    </ContainerTag>
   );
 }

@@ -13,13 +13,20 @@
   display: none;
 }
 
+.tabGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
 .tab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 26px;
-  max-width: 184px;
-  padding: 0 9px;
+  height: 28px;
+  max-width: 196px;
+  padding: 0 3px 0 9px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -35,15 +42,22 @@
     border-color var(--duration-fast) var(--ease-out);
 }
 
+button.tab {
+  padding: 0 9px;
+}
+
 .tab:hover {
   background: var(--color-glass-hover);
   color: var(--color-text-primary);
 }
 
 .tabActive {
-  background: var(--color-glass-hover);
-  border-color: var(--color-glass-border);
+  background: var(--color-bg-elevated);
+  border-color: var(--color-glass-border-hover);
   color: var(--color-text-primary);
+  box-shadow:
+    var(--surface-highlight),
+    0 1px 4px var(--color-overlay-light);
 }
 
 .statusDot {
@@ -51,10 +65,20 @@
   height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+button.tab .statusDot {
+  width: 13px;
+  height: 13px;
+  border-radius: 0;
 }
 
 .statusConnected {
   background: var(--color-online);
+  box-shadow: 0 0 6px var(--color-online-glow);
 }
 
 .statusConnecting {
@@ -107,17 +131,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   border: none;
-  border-radius: var(--radius-xs);
+  border-radius: 5px;
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
-  font-size: 14px;
   line-height: 1;
   padding: 0;
   opacity: 0;
+  flex-shrink: 0;
   transition:
     opacity var(--duration-fast) var(--ease-out),
     background-color var(--duration-fast) var(--ease-out),
@@ -132,7 +156,7 @@
 
 .closeBtn:hover {
   background: var(--color-danger-bg);
-  color: var(--color-danger);
+  color: var(--color-danger-light);
 }
 
 .addBtn {

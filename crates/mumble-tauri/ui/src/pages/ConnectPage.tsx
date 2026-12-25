@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState, type ClipboardEvent } from "react";
+import { useCallback, useEffect, useState, type ClipboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { invoke } from "@tauri-apps/api/core";
@@ -435,8 +435,8 @@ export default function ConnectPage() {
 
         {/* Error banner */}
         {error && (
-          <div className={styles.error}>
-            <span className={styles.errorIcon}>!</span>
+          <div className={styles.error} role="alert">
+            <span className={styles.errorIcon} aria-hidden="true">!</span>
             {error}
           </div>
         )}
@@ -510,8 +510,9 @@ export default function ConnectPage() {
             >
               <div className={styles.addressRow}>
                 <div className={`${styles.field} ${styles.hostField}`}>
-                  <label className={styles.label}>{t("fields.host")}</label>
+                  <label className={styles.label} htmlFor="connect-host">{t("fields.host")}</label>
                   <input
+                    id="connect-host"
                     className={styles.input}
                     data-testid={TID.connectHostInput}
                     type="text"
@@ -527,8 +528,9 @@ export default function ConnectPage() {
                   />
                 </div>
                 <div className={`${styles.field} ${styles.portField}`}>
-                  <label className={styles.label}>{t("fields.port")}</label>
+                  <label className={styles.label} htmlFor="connect-port">{t("fields.port")}</label>
                   <input
+                    id="connect-port"
                     className={styles.input}
                     data-testid={TID.connectPortInput}
                     type="text"
@@ -548,8 +550,9 @@ export default function ConnectPage() {
               </p>
 
               <div className={styles.field}>
-                <label className={styles.label}>{t("fields.username")}</label>
+                <label className={styles.label} htmlFor="connect-username">{t("fields.username")}</label>
                 <input
+                  id="connect-username"
                   className={styles.input}
                   data-testid={TID.connectUsernameInput}
                   type="text"
@@ -561,8 +564,9 @@ export default function ConnectPage() {
               </div>
 
               <div className={styles.field}>
-                <label className={styles.label}>{t("fields.label")}</label>
+                <label className={styles.label} htmlFor="connect-label">{t("fields.label")}</label>
                 <input
+                  id="connect-label"
                   className={styles.input}
                   type="text"
                   placeholder={
@@ -576,8 +580,9 @@ export default function ConnectPage() {
 
               {userMode !== "normal" && (
                 <div className={styles.field}>
-                  <label className={styles.label}>{t("fields.certificate")}</label>
+                  <label className={styles.label} htmlFor="connect-certificate">{t("fields.certificate")}</label>
                   <select
+                    id="connect-certificate"
                     className={styles.input}
                     value={creatingCert ? "__new__" : certLabel}
                     onChange={(e) => {
@@ -604,9 +609,11 @@ export default function ConnectPage() {
                         className={styles.input}
                         type="text"
                         placeholder={t("fields.identityName")}
+                        aria-label={t("fields.identityName")}
                         value={newCertName}
                         onChange={(e) => setNewCertName(e.target.value)}
                         onKeyDown={(e) => {
+                          if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                           if (e.key === "Enter") {
                             e.preventDefault();
                             handleCreateCert();

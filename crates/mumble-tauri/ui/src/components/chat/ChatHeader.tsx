@@ -1,4 +1,4 @@
-import { ArrowRightIcon, BellIcon, BellOffIcon, DatabaseIcon, FileTextIcon, FolderIcon, MenuIcon, PinIcon, PollIcon, PopoutIcon, ScreenShareIcon, SearchIcon, UsersGroupIcon, VolumeIcon } from "../../icons";
+import { ArrowRightIcon, BellIcon, BellOffIcon, DatabaseIcon, FileTextIcon, FolderIcon, MenuIcon, MessageIcon, PinIcon, PollIcon, PopoutIcon, ScreenShareIcon, SearchIcon, UsersGroupIcon, VolumeIcon } from "../../icons";
 import { useTranslation } from "react-i18next";
 import { isMobile } from "../../utils/platform";
 import type { KeyTrustLevel } from "../../types";
@@ -240,6 +240,7 @@ export default function ChatHeader({
         </div>
       ) : isCompactEmbedded ? (
         <div className={styles.embeddedTitleRow}>
+          <MessageIcon width={14} height={14} className={styles.embeddedIcon} aria-hidden="true" />
           <span className={styles.embeddedLabel}>频道文字聊天</span>
           {isPersisted && (
             <DatabaseIcon

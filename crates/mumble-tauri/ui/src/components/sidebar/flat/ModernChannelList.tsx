@@ -1,4 +1,4 @@
-import { ChevronRightIcon, HeadphonesOffIcon, ListenBadgeIcon, LockIcon, MicOffSmallIcon, ScreenShareIcon } from "../../../icons";
+import { ChevronRightIcon, HeadphonesOffIcon, ListenBadgeIcon, LockIcon, MicOffSmallIcon, ScreenShareIcon, VolumeIcon } from "../../../icons";
 /**
  * ModernChannelList - a flat, always-visible channel viewer.
  *
@@ -415,15 +415,16 @@ function ModernChannelListImpl({
     const isShaking = shakingChannelId === channel.id;
     const isHighlighted = highlightChannelId === channel.id;
     const isLocked = !isCurrent && channel.permissions !== null && (channel.permissions & PERM_ENTER) === 0;
+    const isRoot = channel.parent_id === null || channel.id === 0;
 
     return (
       <ChannelDropWrapper channelId={channel.id}>
       <div
-        className={`${styles.channelCard} ${isSelected ? styles.selected : ""} ${isCurrent ? styles.current : ""} ${isShaking ? styles.shaking : ""} ${isHighlighted ? styles.highlighted : ""} ${isLocked ? styles.locked : ""}`}
+        className={`${styles.channelCard} ${isRoot ? styles.rootChannel : ""} ${isSelected ? styles.selected : ""} ${isCurrent ? styles.current : ""} ${isShaking ? styles.shaking : ""} ${isHighlighted ? styles.highlighted : ""} ${isLocked ? styles.locked : ""}`}
       >
         {/* Channel header row */}
         <div className={styles.headerRow}>
-          {hasUsers && (
+          {hasUsers ? (
             <button
               type="button"
               className={styles.expandBtn}
@@ -434,9 +435,14 @@ function ModernChannelListImpl({
                 className={`${styles.chevron} ${isCollapsed ? "" : styles.chevronOpen}`}
                 width={12}
                 height={12}
+                aria-hidden="true"
               />
             </button>
-          )}
+          ) : !isRoot ? (
+            <span className={styles.channelRoomIcon} aria-hidden="true">
+              <VolumeIcon width={13} height={13} />
+            </span>
+          ) : null}
 
           <button
             type="button"

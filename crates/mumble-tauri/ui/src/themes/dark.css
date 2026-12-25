@@ -139,10 +139,10 @@
   --color-search-message-bg: rgba(255, 159, 10, 0.14);
 
   /* -- Own bubble (refined deep Apex Shield Blue) ---------------- */
-  --color-own-bubble-start: #3564ce;
-  --color-own-bubble-end: #2b54b4;
+  --color-own-bubble-start: #3b71e3;
+  --color-own-bubble-end: #2952b3;
   --color-own-bubble-text: #ffffff;
-  --color-own-bubble-time: rgba(255, 255, 255, 0.72);
+  --color-own-bubble-time: rgba(255, 255, 255, 0.86);
 
   /* -- Quote ----------------------------------------------------- */
   --color-quote-gradient-start: rgba(63, 115, 224, 0.22);

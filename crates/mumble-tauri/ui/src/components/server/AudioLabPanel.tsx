@@ -372,18 +372,39 @@ export default function AudioLabPanel({ onClose }: AudioLabPanelProps) {
             当前使用 TCP 隧道（已启用 TCP_NODELAY 与独立语音快车道，抗抖动缓存已就绪）。
           </div>
         )}
-        <svg className={styles.sparkline} viewBox="0 0 290 40" preserveAspectRatio="none">
-          {sparkPoints && (
-            <polyline
-              fill="none"
-              stroke="var(--color-accent)"
-              strokeWidth="1.75"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              points={sparkPoints}
-            />
+        <div
+          className={styles.sparklineWrap}
+          role="img"
+          aria-label={
+            rtts.length >= 2 && latestRtt !== null
+              ? `延迟趋势图，当前 ${latestRtt.toFixed(0)} 毫秒，最低 ${Math.min(...rtts).toFixed(0)} 毫秒，最高 ${Math.max(...rtts).toFixed(0)} 毫秒`
+              : "延迟趋势图，等待测速心跳采样"
+          }
+        >
+          {sparkPoints ? (
+            <>
+              <svg className={styles.sparklineSvg} viewBox="0 0 290 40" preserveAspectRatio="none" aria-hidden="true">
+                <polyline
+                  fill="none"
+                  stroke="var(--color-accent-bright)"
+                  strokeWidth="1.75"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  points={sparkPoints}
+                />
+              </svg>
+              <div className={styles.sparklineMeta} aria-hidden="true">
+                <span>低 {Math.min(...rtts).toFixed(0)} ms</span>
+                <span>高 {Math.max(...rtts).toFixed(0)} ms</span>
+              </div>
+            </>
+          ) : (
+            <div className={styles.sparklineEmpty}>
+              <span className={styles.sparklineEmptyLine} aria-hidden="true" />
+              <span className={styles.sparklineEmptyText}>等待延迟心跳采样…</span>
+            </div>
           )}
-        </svg>
+        </div>
       </section>
 
       <section className={styles.section}>
@@ -395,6 +416,7 @@ export default function AudioLabPanel({ onClose }: AudioLabPanelProps) {
               type="button"
               data-testid={`audiolab-preset-${preset.id}`}
               className={`${styles.presetBtn} ${activePresetId === preset.id ? styles.presetBtnActive : ""}`}
+              aria-pressed={activePresetId === preset.id}
               onClick={() => void applyPreset(preset)}
               disabled={!settings}
             >
@@ -406,7 +428,12 @@ export default function AudioLabPanel({ onClose }: AudioLabPanelProps) {
       </section>
 
       <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>麦克风电平与噪声门</h3>
+        <div className={styles.meterHeader}>
+          <h3 className={styles.sectionTitle}>麦克风电平与噪声门</h3>
+          <span className={styles.meterLegend}>
+            {micTesting ? `实时 ${Math.round(meterPct)}%` : "竖线为门限"}
+          </span>
+        </div>
         <div className={styles.meterWrap}>
           <div className={styles.meterFill} style={{ width: `${meterPct}%` }} />
           <div className={styles.meterGateMarker} style={{ left: `${gatePct}%` }} />
@@ -431,9 +458,10 @@ export default function AudioLabPanel({ onClose }: AudioLabPanelProps) {
           type="button"
           data-testid="audiolab-mic-test"
           className={`${styles.actionBtn} ${micTesting ? styles.actionBtnActive : ""}`}
+          aria-pressed={micTesting}
           onClick={() => void toggleMicTest()}
         >
-          <MicIcon width={15} height={15} />
+          <MicIcon width={15} height={15} aria-hidden="true" />
           <span className={styles.actionBtnLabel}>
             {micTesting ? "停止实时麦克风监测" : "开始实时麦克风监测"}
           </span>

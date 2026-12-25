@@ -80,11 +80,12 @@ function SelfVoiceControls({ voiceState, inCall, toggleMute, toggleDeafen, enabl
         onClick={toggleMute}
         title={muteTitle}
         aria-label={muteTitle}
+        aria-pressed={!isActive}
       >
         {isActive ? (
-          <MicIcon width={16} height={16} />
+          <MicIcon width={16} height={16} aria-hidden="true" />
         ) : (
-          <MicOffIcon width={16} height={16} />
+          <MicOffIcon width={16} height={16} aria-hidden="true" />
         )}
       </button>
       <button
@@ -94,11 +95,12 @@ function SelfVoiceControls({ voiceState, inCall, toggleMute, toggleDeafen, enabl
         onClick={toggleDeafen}
         title={isInactive ? t("channelSidebar.enableVoice") : t("channelSidebar.disableVoice")}
         aria-label={isInactive ? t("channelSidebar.enableVoice") : t("channelSidebar.disableVoice")}
+        aria-pressed={isInactive}
       >
         {isInactive ? (
-          <HeadphonesOffIcon width={16} height={16} />
+          <HeadphonesOffIcon width={16} height={16} aria-hidden="true" />
         ) : (
-          <HeadphonesIcon width={16} height={16} />
+          <HeadphonesIcon width={16} height={16} aria-hidden="true" />
         )}
       </button>
     </div>
@@ -106,19 +108,23 @@ function SelfVoiceControls({ voiceState, inCall, toggleMute, toggleDeafen, enabl
     <div className={`${styles.selfVoiceActions} ${styles.mobileOnly}`}>
       {inCall ? (
         <button
+          type="button"
           className={`${styles.voiceToggle} ${styles.callBtnEnd}`}
           onClick={() => { disableVoice(); onCollapse?.(); }}
           title={t("channelSidebar.endCall")}
+          aria-label={t("channelSidebar.endCall")}
         >
-          <PhoneOffIcon width={18} height={18} />
+          <PhoneOffIcon width={18} height={18} aria-hidden="true" />
         </button>
       ) : (
         <button
+          type="button"
           className={`${styles.voiceToggle} ${styles.callBtnStart}`}
           onClick={() => { enableVoice(); onCollapse?.(); }}
           title={t("channelSidebar.startCall")}
+          aria-label={t("channelSidebar.startCall")}
         >
-          <PhoneIcon width={18} height={18} />
+          <PhoneIcon width={18} height={18} aria-hidden="true" />
         </button>
       )}
     </div>
@@ -512,12 +518,13 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
           </button>
         )}
         <div className={styles.searchBar}>
-          <SearchIcon className={styles.searchBarIcon} width={14} height={14} />
+          <SearchIcon className={styles.searchBarIcon} width={14} height={14} aria-hidden="true" />
           <input
             ref={searchInputRef}
             className={styles.searchBarInput}
             type="text"
             placeholder={t("channelSidebar.searchPlaceholder")}
+            aria-label={t("channelSidebar.searchPlaceholder")}
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
@@ -534,10 +541,10 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
               aria-label={t("channelSidebar.closeSearch")}
               title={t("channelSidebar.closeSearchTooltip")}
             >
-              <CloseIcon width={14} height={14} />
+              <CloseIcon width={14} height={14} aria-hidden="true" />
             </button>
           ) : (
-            !isMobile && <span className={styles.searchShortcut}>Ctrl+K</span>
+            !isMobile && <span className={styles.searchShortcut} aria-hidden="true">Ctrl+K</span>
           )}
         </div>
       </div>
@@ -600,11 +607,13 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
           className={styles.collapsibleHeader}
           onClick={() => toggleSection("channels", channelsOpen, setChannelsOpen)}
           type="button"
+          aria-expanded={channelsOpen}
         >
           <ChevronRightIcon
             className={`${styles.collapseChevron} ${channelsOpen ? styles.collapseChevronOpen : ""}`}
             width={12}
             height={12}
+            aria-hidden="true"
           />
           <span>{t("channelSidebar.channels")}</span>
         </button>
@@ -738,8 +747,9 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
                 onClick={onAudioLabToggle}
                 title="语音诊断实验室"
                 aria-label="语音诊断实验室"
+                aria-pressed={Boolean(audioLabOpen)}
               >
-                <ActivityIcon width={15} height={15} />
+                <ActivityIcon width={15} height={15} aria-hidden="true" />
               </button>
             )}
             {onServerInfoToggle && (
@@ -850,9 +860,9 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
                       ),
                     })}
                   >
-                    {activationMode === "voice" && <ActivityIcon width={15} height={15} />}
-                    {activationMode === "continuous" && <AudioWaveformIcon width={15} height={15} />}
-                    {activationMode === "ptt" && <KeyboardIcon width={15} height={15} />}
+                    {activationMode === "voice" && <AudioWaveformIcon width={15} height={15} aria-hidden="true" />}
+                    {activationMode === "continuous" && <MicIcon width={15} height={15} aria-hidden="true" />}
+                    {activationMode === "ptt" && <KeyboardIcon width={15} height={15} aria-hidden="true" />}
                   </button>
                 )}
                 <button
