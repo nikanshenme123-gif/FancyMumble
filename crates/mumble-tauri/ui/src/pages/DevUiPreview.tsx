@@ -258,8 +258,16 @@ export default function DevUiPreview() {
     });
 
     setReady(true);
-    window.dispatchEvent(new CustomEvent("dev-preview-update-badge", { detail: "0.6.5" }));
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    window.dispatchEvent(
+      new CustomEvent("dev-preview-update-badge", {
+        detail: showUpdateBadge ? "0.6.5" : null,
+      }),
+    );
+  }, [ready, showUpdateBadge]);
 
   const handleToggleTheme = () => {
     const next: ThemeId = theme === "dark" ? "light" : "dark";
@@ -268,9 +276,7 @@ export default function DevUiPreview() {
   };
 
   const handleToggleBadge = () => {
-    const next = !showUpdateBadge;
-    setShowUpdateBadge(next);
-    window.dispatchEvent(new CustomEvent("dev-preview-update-badge", { detail: next ? "0.6.5" : null }));
+    setShowUpdateBadge((prev) => !prev);
   };
 
   if (!ready) return null;
@@ -282,8 +288,8 @@ export default function DevUiPreview() {
       <div
         style={{
           position: "fixed",
-          right: 16,
-          bottom: 16,
+          right: 20,
+          bottom: 76,
           zIndex: 99999,
           display: "flex",
           gap: 8,
