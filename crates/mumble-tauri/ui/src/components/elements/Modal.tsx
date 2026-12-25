@@ -43,8 +43,14 @@ export function Modal({
   );
 
   useEffect(() => {
+    const prevFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      if (prevFocused && prevFocused.isConnected) {
+        prevFocused.focus();
+      }
+    };
   }, [handleKeyDown]);
 
   // `mousedown` (not `click`) so a text selection that ends outside the box

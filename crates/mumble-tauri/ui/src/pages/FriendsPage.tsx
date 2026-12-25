@@ -334,8 +334,13 @@ function FriendRow({ friend, online, isActive, onClick, onRemove, removeTitle, o
     let url: string | null = null;
     (async () => {
       try {
-        url = await bytesToAvatarUrl(base64ToBytes(friend.avatar!));
-        if (!cancelled) setAvatarUrl(url || null);
+        const created = await bytesToAvatarUrl(base64ToBytes(friend.avatar!));
+        if (cancelled) {
+          revokeDisplayUrl(created);
+          return;
+        }
+        url = created || null;
+        setAvatarUrl(url);
       } catch {
         if (!cancelled) setAvatarUrl(null);
       }

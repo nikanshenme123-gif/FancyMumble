@@ -132,6 +132,7 @@ export default function ChatPage() {
   const [pendingScrollMessageId, setPendingScrollMessageId] = useState<string | null>(null);
   const splitContainerRef = useRef<HTMLDivElement>(null);
   const voicePaneRef = useRef<HTMLDivElement>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
   // null = auto-fit tightly to member cards (zero empty void below 1 row).
   const [voiceSplitPct, setVoiceSplitPct] = useState<number | null>(() => {
     try {
@@ -146,34 +147,51 @@ export default function ChatPage() {
   });
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
 
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
+  }, []);
+
   const handleVoiceSplitPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const container = splitContainerRef.current;
     if (!container) return;
     e.preventDefault();
+    dragCleanupRef.current?.();
     setIsDraggingSplit(true);
     const rect = container.getBoundingClientRect();
     const initialPaneH = voicePaneRef.current?.getBoundingClientRect().height ?? rect.height * 0.4;
     let latestPct = voiceSplitPct ?? Math.min(72, Math.max(20, (initialPaneH / Math.max(1, rect.height)) * 100));
+    let active = true;
 
     const onMove = (ev: PointerEvent) => {
-      if (rect.height <= 0) return;
+      if (!active || rect.height <= 0) return;
       const pct = Math.min(72, Math.max(20, ((ev.clientY - rect.top) / rect.height) * 100));
       latestPct = Math.round(pct * 10) / 10;
       setVoiceSplitPct(latestPct);
     };
 
-    const onUp = () => {
-      setIsDraggingSplit(false);
+    const cleanup = (persist: boolean) => {
+      if (!active) return;
+      active = false;
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
-      try {
-        globalThis.localStorage?.setItem("fancy-voice-stage-custom-pct", String(latestPct));
-      } catch {
-        // ignore storage errors
+      dragCleanupRef.current = null;
+      if (persist) {
+        setIsDraggingSplit(false);
+        try {
+          globalThis.localStorage?.setItem("fancy-voice-stage-custom-pct", String(latestPct));
+        } catch {
+          // ignore storage errors
+        }
       }
     };
 
+    const onUp = () => cleanup(true);
+
+    dragCleanupRef.current = () => cleanup(false);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);

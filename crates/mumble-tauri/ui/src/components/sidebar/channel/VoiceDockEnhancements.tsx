@@ -132,8 +132,10 @@ export function VoiceQuickAudioPopover({
     return () => {
       unlistenPromise.then((u) => u());
       if (replayPhaseRef.current === "recording") {
-        void invoke("stop_voice_replay").catch(() => {});
-        void invoke("stop_voice_replay").catch(() => {});
+        // Chain sequentially so recording -> playing -> idle never races.
+        void invoke("stop_voice_replay")
+          .then(() => invoke("stop_voice_replay"))
+          .catch(() => {});
       } else if (replayPhaseRef.current === "playing") {
         void invoke("stop_voice_replay").catch(() => {});
       }

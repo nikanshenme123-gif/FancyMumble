@@ -189,6 +189,7 @@ export default function ConnectPage() {
   const [availableCerts, setAvailableCerts] = useState<string[]>([]);
   const [certLabel, setCertLabel] = useState<string>("default");
   const [creatingCert, setCreatingCert] = useState(false);
+  const [certSubmitting, setCertSubmitting] = useState(false);
   const [newCertName, setNewCertName] = useState("");
 
   const refreshCerts = () =>
@@ -202,12 +203,19 @@ export default function ConnectPage() {
 
   const handleCreateCert = async () => {
     const name = newCertName.trim();
-    if (!name) return;
-    await invoke("generate_certificate", { label: name });
-    await refreshCerts();
-    setCertLabel(name);
-    setNewCertName("");
-    setCreatingCert(false);
+    if (!name || certSubmitting) return;
+    setCertSubmitting(true);
+    try {
+      await invoke("generate_certificate", { label: name });
+      await refreshCerts();
+      setCertLabel(name);
+      setNewCertName("");
+      setCreatingCert(false);
+    } catch (err) {
+      console.error("generate_certificate failed:", err);
+    } finally {
+      setCertSubmitting(false);
+    }
   };
 
   /* -- wizard state ---------------------------------------------- */
@@ -609,8 +617,8 @@ export default function ConnectPage() {
                       <button
                         type="button"
                         className={styles.buttonGhost}
-                        onClick={handleCreateCert}
-                        disabled={!newCertName.trim()}
+                        onClick={() => void handleCreateCert()}
+                        disabled={certSubmitting || !newCertName.trim()}
                       >
                         {t("actions.create")}
                       </button>
