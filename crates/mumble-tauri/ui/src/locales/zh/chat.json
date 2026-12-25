@@ -106,10 +106,10 @@
     "deleteButton": "删除（{{count}}）"
   },
   "callControls": {
-    "mute": "静音",
-    "unmute": "取消静音",
-    "deafen": "屏蔽声音",
-    "undeafen": "取消屏蔽声音"
+    "mute": "闭麦",
+    "unmute": "开麦",
+    "deafen": "闭听",
+    "undeafen": "开听"
   },
   "gifPicker": {
     "tabGifs": "GIF",

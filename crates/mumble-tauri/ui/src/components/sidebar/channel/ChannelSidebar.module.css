@@ -189,8 +189,8 @@
 }
 
 .serverInfoBtn:hover {
-  color: var(--color-accent);
-  background: rgba(42, 171, 238, 0.1);
+  color: var(--color-accent-bright);
+  background: var(--color-accent-soft);
   border-color: var(--color-accent-strong);
 }
 
@@ -610,8 +610,8 @@
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 500;
-  color: var(--color-accent);
-  background: rgba(42, 171, 238, 0.1);
+  color: var(--color-accent-bright);
+  background: var(--color-accent-soft);
   border: 1px solid var(--color-accent-medium);
   border-radius: 99px;
   padding: 2px 8px;
@@ -637,7 +637,7 @@
   line-height: 1;
   color: #fff;
   background: var(--color-accent);
-  box-shadow: 0 0 6px rgba(42, 171, 238, 0.4);
+  box-shadow: 0 0 6px var(--color-accent-glow);
 }
 
 /* --- Voice Panel ------------------------------------------------ */
@@ -1034,7 +1034,7 @@
 }
 
 .modalUserSelected {
-  background: rgba(42, 171, 238, 0.1);
+  background: var(--color-accent-soft);
 }
 
 .modalCheckbox {

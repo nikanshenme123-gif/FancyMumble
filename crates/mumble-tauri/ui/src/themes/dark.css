@@ -24,8 +24,8 @@
   --color-text-placeholder: #737f96;
 
   /* -- Accent (Apex Shield Battery Blue / 大电蓝) ----------------- */
-  --color-accent: #3f73e0;
-  --color-accent-hover: #4d80e8;
+  --color-accent: #3769d6;
+  --color-accent-hover: #4476e2;
   --color-accent-glow: rgba(63, 115, 224, 0.25);
   --color-accent-soft: rgba(63, 115, 224, 0.14);
   --color-accent-subtle: rgba(63, 115, 224, 0.18);
@@ -75,6 +75,8 @@
 
   /* -- Success / Online ------------------------------------------ */
   --color-online: #23a55a;
+  --color-online-btn: #1b874b;
+  --color-online-btn-hover: #219b57;
   --color-online-bright: #45d17d;
   --color-online-subtle: rgba(35, 165, 90, 0.14);
   --color-online-bg: rgba(35, 165, 90, 0.22);
@@ -117,11 +119,11 @@
   --color-overlay-dark: rgba(0, 0, 0, 0.72);
   --color-overlay-darkest: rgba(0, 0, 0, 0.85);
 
-  /* -- Surfaces (bars, panels, toasts) --------------------------- */
-  --color-surface-titlebar: rgba(22, 22, 24, 0.86);
-  --color-surface-action-bar: rgba(28, 28, 30, 0.88);
-  --color-surface-toast: rgba(44, 44, 46, 0.92);
-  --color-surface-streaming: #0b0b0d;
+  /* -- Surfaces (bars, panels, toasts — unified cold charcoal) --- */
+  --color-surface-titlebar: #111318;
+  --color-surface-action-bar: #161921;
+  --color-surface-toast: rgba(28, 32, 42, 0.96);
+  --color-surface-streaming: #0c0e12;
 
   /* -- Badge / specialty colors ---------------------------------- */
   --color-badge-fancy: #bf5af2;
@@ -136,15 +138,15 @@
   --color-search-message: #ff9f0a;
   --color-search-message-bg: rgba(255, 159, 10, 0.14);
 
-  /* -- Own bubble (iMessage-inspired crisp Apple Blue) ----------- */
-  --color-own-bubble-start: #0a84ff;
-  --color-own-bubble-end: #0071e3;
+  /* -- Own bubble (unified Apex Shield Battery Blue) ------------- */
+  --color-own-bubble-start: #3769d6;
+  --color-own-bubble-end: #2955ba;
   --color-own-bubble-text: #ffffff;
-  --color-own-bubble-time: rgba(255, 255, 255, 0.74);
+  --color-own-bubble-time: rgba(255, 255, 255, 0.78);
 
   /* -- Quote ----------------------------------------------------- */
-  --color-quote-gradient-start: rgba(10, 132, 255, 0.22);
-  --color-quote-gradient-end: rgba(10, 132, 255, 0.12);
+  --color-quote-gradient-start: rgba(63, 115, 224, 0.22);
+  --color-quote-gradient-end: rgba(63, 115, 224, 0.11);
 
   /* -- Scrollbar ------------------------------------------------- */
   --color-scrollbar: rgba(255, 255, 255, 0.14);

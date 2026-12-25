@@ -130,6 +130,88 @@ export default function ChatPage() {
   const [centerMode, setCenterMode] = useState<"voice" | "chat">("voice");
   const [searchChannelId, setSearchChannelId] = useState<number | null>(null);
   const [pendingScrollMessageId, setPendingScrollMessageId] = useState<string | null>(null);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+  const voicePaneRef = useRef<HTMLDivElement>(null);
+  // null = auto-fit tightly to member cards (zero empty void below 1 row).
+  const [voiceSplitPct, setVoiceSplitPct] = useState<number | null>(() => {
+    try {
+      const raw = globalThis.localStorage?.getItem("fancy-voice-stage-custom-pct");
+      if (!raw) return null;
+      const saved = Number(raw);
+      if (Number.isFinite(saved) && saved >= 20 && saved <= 72) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return null;
+  });
+  const [isDraggingSplit, setIsDraggingSplit] = useState(false);
+
+  const handleVoiceSplitPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const container = splitContainerRef.current;
+    if (!container) return;
+    e.preventDefault();
+    setIsDraggingSplit(true);
+    const rect = container.getBoundingClientRect();
+    const initialPaneH = voicePaneRef.current?.getBoundingClientRect().height ?? rect.height * 0.4;
+    let latestPct = voiceSplitPct ?? Math.min(72, Math.max(20, (initialPaneH / Math.max(1, rect.height)) * 100));
+
+    const onMove = (ev: PointerEvent) => {
+      if (rect.height <= 0) return;
+      const pct = Math.min(72, Math.max(20, ((ev.clientY - rect.top) / rect.height) * 100));
+      latestPct = Math.round(pct * 10) / 10;
+      setVoiceSplitPct(latestPct);
+    };
+
+    const onUp = () => {
+      setIsDraggingSplit(false);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      try {
+        globalThis.localStorage?.setItem("fancy-voice-stage-custom-pct", String(latestPct));
+      } catch {
+        // ignore storage errors
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  }, [voiceSplitPct]);
+
+  const handleVoiceSplitReset = useCallback(() => {
+    setVoiceSplitPct(null);
+    try {
+      globalThis.localStorage?.removeItem("fancy-voice-stage-custom-pct");
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleVoiceSplitKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+    let delta = 0;
+    if (e.key === "ArrowUp") delta = -4;
+    else if (e.key === "ArrowDown") delta = 4;
+    else if (e.key === "Home") {
+      e.preventDefault();
+      handleVoiceSplitReset();
+      return;
+    } else {
+      return;
+    }
+    e.preventDefault();
+    const container = splitContainerRef.current;
+    const pane = voicePaneRef.current;
+    const fallbackPct =
+      container && pane && container.getBoundingClientRect().height > 0
+        ? (pane.getBoundingClientRect().height / container.getBoundingClientRect().height) * 100
+        : 36;
+    setVoiceSplitPct((prev) => {
+      const next = Math.min(72, Math.max(20, Math.round(((prev ?? fallbackPct) + delta) * 10) / 10));
+      try { globalThis.localStorage?.setItem("fancy-voice-stage-custom-pct", String(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, [handleVoiceSplitReset]);
 
   const isWatchingInlineStream =
     watchingSession !== null &&
@@ -465,16 +547,14 @@ export default function ChatPage() {
       !isWatchingInlineStream &&
       centerMode === "voice" ? (
         <div
-          style={{
-            flex: 1,
-            display: "flex",
-            flexDirection: "column",
-            minWidth: 0,
-            minHeight: 0,
-            overflow: "hidden",
-          }}
+          ref={splitContainerRef}
+          className={`${styles.voiceChatSplit} ${isDraggingSplit ? styles.voiceChatSplitDragging : ""}`}
         >
-          <div style={{ flex: "0 0 auto", maxHeight: "55%", display: "flex", minHeight: 0 }}>
+          <div
+            ref={voicePaneRef}
+            className={`${styles.voiceStagePane} ${voiceSplitPct === null ? styles.voiceStageAuto : ""}`}
+            style={voiceSplitPct !== null ? { flexBasis: `${voiceSplitPct}%` } : undefined}
+          >
             <VoiceStageView
               onMenuToggle={useDrawer ? toggleSidebar : undefined}
               onSwitchToChat={() => setCenterMode("chat")}
@@ -483,9 +563,23 @@ export default function ChatPage() {
               onChannelInfoToggle={toggleChannelInfo}
             />
           </div>
-          <div style={{ flex: "1 1 0", display: "flex", minWidth: 0, minHeight: 160, overflow: "hidden" }}>
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="拖动调整语音区和聊天区高度"
+            aria-valuemin={20}
+            aria-valuemax={72}
+            aria-valuenow={voiceSplitPct !== null ? Math.round(voiceSplitPct) : undefined}
+            tabIndex={0}
+            className={styles.voiceSplitHandle}
+            title="上下拖动调节高度，双击自动贴合人物卡片"
+            onPointerDown={handleVoiceSplitPointerDown}
+            onKeyDown={handleVoiceSplitKeyDown}
+            onDoubleClick={handleVoiceSplitReset}
+          />
+          <div className={styles.chatEmbedPane}>
             <ChatView
-              onMenuToggle={useDrawer ? toggleSidebar : undefined}
+              embedded
               onChannelInfoToggle={toggleChannelInfo}
               onChannelSearch={openChannelSearch}
               scrollToMessageId={pendingScrollMessageId}

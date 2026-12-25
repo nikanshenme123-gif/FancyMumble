@@ -27,21 +27,21 @@
   --color-text-button: #1d1d1f;
   --color-text-placeholder: #8e8e93;
 
-  /* -- Accent (Apple System Blue - Light Mode) ------------------- */
-  --color-accent: #007aff;
-  --color-accent-hover: #0066d6;
-  --color-accent-glow: rgba(0, 122, 255, 0.26);
-  --color-accent-soft: rgba(0, 122, 255, 0.08);
-  --color-accent-subtle: rgba(0, 122, 255, 0.13);
-  --color-accent-light: rgba(0, 122, 255, 0.16);
-  --color-accent-medium: rgba(0, 122, 255, 0.22);
-  --color-accent-strong: rgba(0, 122, 255, 0.28);
-  --color-accent-fill: rgba(0, 122, 255, 0.3);
-  --color-accent-border: rgba(0, 122, 255, 0.34);
-  --color-accent-selection: rgba(0, 122, 255, 0.18);
-  --color-accent-border-strong: rgba(0, 122, 255, 0.5);
-  --color-accent-gradient-end: rgba(0, 102, 214, 0.08);
-  --color-accent-bright: #007aff;
+  /* -- Accent (Accessible Blue - Light Mode) --------------------- */
+  --color-accent: #006be0;
+  --color-accent-hover: #005ac2;
+  --color-accent-glow: rgba(0, 107, 224, 0.26);
+  --color-accent-soft: rgba(0, 107, 224, 0.08);
+  --color-accent-subtle: rgba(0, 107, 224, 0.13);
+  --color-accent-light: rgba(0, 107, 224, 0.16);
+  --color-accent-medium: rgba(0, 107, 224, 0.22);
+  --color-accent-strong: rgba(0, 107, 224, 0.28);
+  --color-accent-fill: rgba(0, 107, 224, 0.3);
+  --color-accent-border: rgba(0, 107, 224, 0.34);
+  --color-accent-selection: rgba(0, 107, 224, 0.18);
+  --color-accent-border-strong: rgba(0, 107, 224, 0.5);
+  --color-accent-gradient-end: rgba(0, 90, 194, 0.08);
+  --color-accent-bright: #005bc4;
 
   /* -- Secondary accent (Apple System Indigo) -------------------- */
   --color-purple: #5856d6;
@@ -57,9 +57,9 @@
   --color-glass-border: rgba(0, 0, 0, 0.075);
   --color-glass-border-hover: rgba(0, 0, 0, 0.15);
 
-  /* -- Danger / Error (Apple System Red) ------------------------- */
-  --color-danger: #ff3b30;
-  --color-danger-alt: #ff3b30;
+  /* -- Danger / Error (Accessible Red) --------------------------- */
+  --color-danger: #d92d20;
+  --color-danger-alt: #d92d20;
   --color-danger-light: #b91c1c;
   --color-danger-muted: #c81e1e;
   --color-danger-soft: rgba(255, 59, 48, 0.05);
@@ -77,9 +77,11 @@
   --color-danger-alt-strong: rgba(255, 59, 48, 0.24);
   --color-danger-alt-border-strong: rgba(255, 59, 48, 0.32);
 
-  /* -- Success / Online (Apple System Green) --------------------- */
+  /* -- Success / Online (Accessible Green) ----------------------- */
   --color-online: #34c759;
-  --color-online-bright: #1c8c38;
+  --color-online-btn: #18803c;
+  --color-online-btn-hover: #146c32;
+  --color-online-bright: #187a34;
   --color-online-subtle: rgba(52, 199, 89, 0.11);
   --color-online-bg: rgba(52, 199, 89, 0.16);
   --color-online-medium: rgba(52, 199, 89, 0.22);
@@ -140,9 +142,9 @@
   --color-search-message: #ff9500;
   --color-search-message-bg: rgba(255, 149, 0, 0.12);
 
-  /* -- Own bubble (iMessage-inspired crisp Apple Blue) ----------- */
-  --color-own-bubble-start: #007aff;
-  --color-own-bubble-end: #0066d6;
+  /* -- Own bubble (unified accessible blue) ---------------------- */
+  --color-own-bubble-start: #006be0;
+  --color-own-bubble-end: #005ac2;
   --color-own-bubble-text: #ffffff;
   --color-own-bubble-time: rgba(255, 255, 255, 0.78);
 

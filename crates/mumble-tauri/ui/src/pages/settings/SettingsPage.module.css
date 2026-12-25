@@ -132,6 +132,12 @@
 
 .input:focus {
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-subtle);
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 /* --- Select ----------------------------------------------------- */
@@ -158,6 +164,12 @@
 
 .select:focus {
   border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent-subtle);
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 .select option {
@@ -321,9 +333,13 @@
   height: 6px;
   border-radius: 3px;
   background: var(--color-glass-strong);
-  outline: none;
   cursor: pointer;
   margin-top: 8px;
+}
+
+.slider:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
 }
 
 .slider::-webkit-slider-thumb {

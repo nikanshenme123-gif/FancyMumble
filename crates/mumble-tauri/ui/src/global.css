@@ -96,7 +96,7 @@ button {
 }
 
 a {
-  color: var(--color-accent);
+  color: var(--color-link, var(--color-accent));
   text-decoration: none;
   touch-action: manipulation;
 }

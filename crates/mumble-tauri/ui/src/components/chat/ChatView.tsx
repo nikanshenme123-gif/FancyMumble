@@ -101,6 +101,8 @@ interface ChatViewProps {
   readonly scrollToMessageId?: string | null;
   readonly onScrollConsumed?: () => void;
   readonly onOpenVoiceStage?: () => void;
+  /** Compact sub-header mode when stacked directly under VoiceStageView. */
+  readonly embedded?: boolean;
   /**
    * True when this `ChatView` is hosted inside a DM popout window.
    * Suppresses features that don't make sense in the popout context:
@@ -138,7 +140,7 @@ function findPopOutImageSrc(body: string): string | null {
   return null;
 }
 
-export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelSearch, scrollToMessageId, onScrollConsumed, onOpenVoiceStage, inPopout = false }: ChatViewProps) {
+export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelSearch, scrollToMessageId, onScrollConsumed, onOpenVoiceStage, embedded = false, inPopout = false }: ChatViewProps) {
   const { t } = useTranslation("chat");
   const channels = useAppStore((s) => s.channels);
   const users = useAppStore((s) => s.users);
@@ -1081,6 +1083,7 @@ export default function ChatView({ onMenuToggle, onChannelInfoToggle, onChannelS
           onOpenDocLibrary={!gamingCleanMode && liveDocActive ? handleOpenDocLibrary : undefined}
           onPopOutDm={inPopout ? undefined : handlePopOutDm}
           onOpenVoiceStage={inPopout ? undefined : onOpenVoiceStage}
+          embedded={embedded}
         />
         )
       )}

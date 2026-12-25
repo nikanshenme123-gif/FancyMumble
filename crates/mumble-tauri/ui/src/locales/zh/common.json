@@ -25,8 +25,8 @@
     "quitBtn": "完全退出"
   },
   "tray": {
-    "mute": "静音",
-    "deafen": "屏蔽声音",
+    "mute": "闭麦",
+    "deafen": "闭听",
     "disconnect": "断开连接",
     "showWindow": "显示窗口",
     "quit": "退出",

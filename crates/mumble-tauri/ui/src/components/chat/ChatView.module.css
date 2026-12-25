@@ -82,7 +82,7 @@
 }
 
 .splitHandle:hover {
-  background: var(--color-accent, #2aabee);
+  background: var(--color-accent);
 }
 
 .splitHandle:hover::after {
@@ -112,14 +112,32 @@
   gap: 10px;
   height: var(--header-height, 54px);
   padding: 0 20px;
-  background: var(--color-surface-action-bar);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background: var(--color-bg-primary);
   border-bottom: 1px solid var(--color-glass-border);
   flex-shrink: 0;
   transition:
     background-color var(--duration-normal) var(--ease-out),
     border-color var(--duration-normal) var(--ease-out);
+}
+
+.headerEmbedded {
+  height: 36px;
+  padding: 0 14px;
+  background: var(--color-bg-primary);
+}
+
+.embeddedTitleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.embeddedLabel {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
 .headerMenuBtn {
@@ -322,8 +340,8 @@
 }
 
 .joinBtn:hover {
-  background: linear-gradient(135deg, var(--color-accent-fill), rgba(34, 158, 217, 0.18));
-  border-color: rgba(42, 171, 238, 0.55);
+  background: linear-gradient(135deg, var(--color-accent-fill), var(--color-accent-subtle));
+  border-color: var(--color-accent-border);
 }
 
 .joinBtn:active {
@@ -1147,14 +1165,12 @@
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  margin: 0 18px 16px;
+  margin: 0 18px 14px;
   padding: 6px 8px 6px 14px;
   background: var(--color-bg-elevated);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
   border: 1px solid var(--color-glass-border);
-  border-radius: 24px;
-  box-shadow: var(--shadow-md), var(--surface-highlight);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
   transition:
     border-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);

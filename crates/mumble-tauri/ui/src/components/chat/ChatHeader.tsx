@@ -62,6 +62,8 @@ interface ChatHeaderProps {
   readonly onPopOutDm?: () => void;
   /** Called to return to the Discord-style Voice Stage view. */
   readonly onOpenVoiceStage?: () => void;
+  /** Compact sub-header when embedded directly below VoiceStageView. */
+  readonly embedded?: boolean;
 }
 
 function buildKebabItems({
@@ -179,6 +181,7 @@ export default function ChatHeader({
   onOpenDocLibrary,
   onPopOutDm,
   onOpenVoiceStage,
+  embedded = false,
 }: ChatHeaderProps) {
   const { t } = useTranslation("chat");
   const tStr = t as (key: string) => string;
@@ -187,10 +190,11 @@ export default function ChatHeader({
 
   const privateBadge = isDm;
   const isStreaming = !!broadcastInfo;
+  const isCompactEmbedded = embedded && !isStreaming && !privateBadge;
 
   return (
-    <div className={`${styles.header} ${isStreaming ? styles.headerStreaming : ""}`}>
-      {onMenuToggle && (
+    <div className={`${styles.header} ${isStreaming ? styles.headerStreaming : ""} ${isCompactEmbedded ? styles.headerEmbedded : ""}`}>
+      {onMenuToggle && !isCompactEmbedded && (
         <button
           type="button"
           className={styles.headerMenuBtn}
@@ -234,6 +238,20 @@ export default function ChatHeader({
             </div>
           </div>
         </div>
+      ) : isCompactEmbedded ? (
+        <div className={styles.embeddedTitleRow}>
+          <span className={styles.embeddedLabel}>频道文字聊天</span>
+          {isPersisted && (
+            <DatabaseIcon
+              className={styles.persistedIcon}
+              width={13}
+              height={13}
+              aria-label={t("header.persistedChat")}
+            >
+              <title>{t("header.persistedChatTooltip")}</title>
+            </DatabaseIcon>
+          )}
+        </div>
       ) : (
         <div className={styles.headerInfo}>
           <h2 className={styles.channelName}>
@@ -260,8 +278,8 @@ export default function ChatHeader({
             data-testid="chat-header-voice-stage"
             className={styles.serverInfoBtn}
             onClick={onOpenVoiceStage}
-            aria-label="返回语音舞台"
-            title="返回语音舞台"
+            aria-label="返回语音区"
+            title="返回语音区"
           >
             <VolumeIcon width={18} height={18} />
           </button>
@@ -299,7 +317,7 @@ export default function ChatHeader({
             <SearchIcon width={18} height={18} />
           </button>
         )}
-        {onChannelInfoToggle && !privateBadge && !isMobile && (
+        {onChannelInfoToggle && !privateBadge && !isMobile && !isCompactEmbedded && (
           <button
             className={styles.serverInfoBtn}
             onClick={onChannelInfoToggle}

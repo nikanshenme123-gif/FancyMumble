@@ -118,6 +118,8 @@
 
   --color-error: var(--color-danger);
   --color-success: var(--color-online);
+  --color-online-btn: var(--color-online);
+  --color-online-btn-hover: var(--color-online);
   --color-warning-bg: var(--color-warning-amber-subtle);
   --color-warning-border: var(--color-warning-bright-border);
 
@@ -133,9 +135,9 @@
  * backgrounds for more opaque ones that look good without blur.
  */
 :root[data-no-backdrop-blur] {
-  --color-glass: rgba(20, 20, 40, 0.75);
-  --color-glass-hover: rgba(30, 30, 55, 0.8);
-  --color-glass-active: rgba(42, 171, 238, 0.2);
+  --color-glass: #14171f;
+  --color-glass-hover: #1e222b;
+  --color-glass-active: rgba(63, 115, 224, 0.2);
   --color-glass-border: rgba(255, 255, 255, 0.1);
   --color-glass-border-hover: rgba(255, 255, 255, 0.18);
   --glass-blur: none;
