@@ -58,8 +58,8 @@
 }
 
 .filterTabActive {
-  color: var(--color-accent);
-  background: rgba(42, 171, 238, 0.1);
+  color: var(--color-accent-bright);
+  background: var(--color-accent-soft);
 }
 
 /* Results area */

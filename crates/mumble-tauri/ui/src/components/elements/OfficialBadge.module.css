@@ -8,9 +8,9 @@
   letter-spacing: 0.04em;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(42, 171, 238, 0.12);
-  color: #2aabee;
-  border: 1px solid rgba(42, 171, 238, 0.3);
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-bright);
+  border: 1px solid var(--color-accent-border);
   vertical-align: middle;
   flex-shrink: 0;
 }

@@ -190,6 +190,11 @@
   box-shadow: 0 0 0 2px var(--color-accent-subtle);
 }
 
+.input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
 .input:disabled {
   opacity: 0.5;
   cursor: not-allowed;
@@ -281,7 +286,7 @@
   margin-bottom: 16px;
   background: none;
   border: none;
-  color: var(--color-accent);
+  color: var(--color-link, var(--color-accent));
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;

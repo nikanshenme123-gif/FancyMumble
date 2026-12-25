@@ -41,7 +41,7 @@
 }
 
 .handle:hover {
-  background: var(--color-accent, #2aabee);
+  background: var(--color-accent);
 }
 
 .handle:hover::after {

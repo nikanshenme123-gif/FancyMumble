@@ -82,7 +82,8 @@
 }
 
 .dotOffline {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--color-text-muted);
+  opacity: 0.55;
 }
 
 .dotProbing {
@@ -119,13 +120,13 @@
 
 .autoConnectBadge {
   flex-shrink: 0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 1px 6px;
+  padding: 1px 7px;
   border-radius: 999px;
-  background: var(--color-accent-subtle, rgba(99, 102, 241, 0.16));
-  color: var(--color-accent);
-  border: 1px solid var(--color-accent-glow, rgba(99, 102, 241, 0.35));
+  background: var(--color-accent-subtle);
+  color: var(--color-accent-bright);
+  border: 1px solid var(--color-accent-border);
 }
 
 .meta {
@@ -161,25 +162,26 @@
 
 .cardActions {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 6px;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s ease;
 }
 
-.serverCard:hover .cardActions {
+.serverCard:hover .cardActions,
+.serverCard:focus-within .cardActions {
   opacity: 1;
 }
 
 .deleteBtn {
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -188,18 +190,18 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 12px;
   transition: color 0.15s, background 0.15s;
 }
 
 .deleteBtn:hover {
-  color: var(--color-danger);
-  background: var(--color-glass-hover);
+  color: var(--color-danger-light);
+  background: var(--color-danger-bg);
 }
 
 .editBtn {
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -208,13 +210,13 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   transition: color 0.15s, background 0.15s;
 }
 
 .editBtn:hover {
-  color: var(--color-accent);
-  background: var(--color-glass-hover);
+  color: var(--color-accent-bright);
+  background: var(--color-accent-soft);
 }
 
 /* --- Favourite star badge - top-right, replaces user count; hides on hover --- */
@@ -248,8 +250,8 @@
 /* --- Favourite star button - in action column, below delete -- */
 
 .favoriteBtn {
-  width: 18px;
-  height: 18px;
+  width: 26px;
+  height: 26px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -258,7 +260,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
   transition: color 0.15s, background 0.15s;
   line-height: 1;
 }
@@ -326,6 +328,12 @@
 .searchInput:focus {
   border-color: var(--color-accent);
   background: var(--color-glass-hover);
+  box-shadow: 0 0 0 2px var(--color-accent-subtle);
+}
+
+.searchInput:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
 }
 
 /* --- Scrollable server list container --------------------------- */

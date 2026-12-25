@@ -40,7 +40,7 @@
   left: 8px;
   right: 8px;
   height: 2px;
-  background: var(--color-accent, #2aabee);
+  background: var(--color-accent);
   border-radius: 1px;
   z-index: 10;
 }
@@ -52,7 +52,7 @@
   left: 8px;
   right: 8px;
   height: 2px;
-  background: var(--color-accent, #2aabee);
+  background: var(--color-accent);
   border-radius: 1px;
   z-index: 10;
 }
@@ -61,7 +61,7 @@
   position: absolute;
   inset: 0;
   border-radius: var(--radius-md, 8px);
-  border: 2px dashed var(--color-accent, #2aabee);
+  border: 2px dashed var(--color-accent);
   pointer-events: none;
 }
 

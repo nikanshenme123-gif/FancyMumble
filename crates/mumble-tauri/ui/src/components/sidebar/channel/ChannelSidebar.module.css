@@ -352,7 +352,7 @@
   border-top-left-radius: 10px;
   border-top-right-radius: 10px;
   border-bottom: 1px solid var(--color-glass-border);
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--color-glass-subtle);
 }
 
 .studioStatusLeft {
@@ -409,7 +409,7 @@
 }
 
 .studioChannelSub {
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: var(--color-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -722,14 +722,15 @@
 }
 
 .voiceMuted {
-  color: var(--color-danger-alt);
-  background: rgba(237, 66, 69, 0.14);
-  border-color: rgba(237, 66, 69, 0.25);
+  color: var(--color-danger-light);
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
 }
 
 .voiceMuted:hover {
-  color: var(--color-danger-light);
-  background: rgba(237, 66, 69, 0.24);
+  color: #ffffff;
+  background: var(--color-danger);
+  border-color: transparent;
 }
 
 .settingsBtn {
@@ -1273,7 +1274,7 @@
 }
 
 .contextMenuItemDanger:hover {
-  background: rgba(224, 82, 82, 0.15);
+  background: var(--color-danger-bg);
 }
 
 /* --- Delete channel confirmation dialog ---------------------- */

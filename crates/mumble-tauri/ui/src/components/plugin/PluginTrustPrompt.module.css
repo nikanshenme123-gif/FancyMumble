@@ -28,8 +28,8 @@
 }
 
 .rowOpen {
-  border-color: var(--accent, #2aabee);
-  background: rgba(42, 171, 238, 0.05);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
 }
 
 .rowHeader {
@@ -179,7 +179,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent, #2aabee);
+  background: var(--color-accent);
   flex-shrink: 0;
 }
 
@@ -232,7 +232,7 @@
 }
 
 .advancedValue a {
-  color: var(--accent, #2aabee);
+  color: var(--color-link, var(--color-accent));
   text-decoration: none;
 }
 
@@ -280,11 +280,11 @@
   color: white;
 }
 
-.btnPrimary { background: #2aabee; }
-.btnPrimary:hover { background: #1e8fc7; }
+.btnPrimary { background: var(--color-accent); }
+.btnPrimary:hover { background: var(--color-accent-hover); }
 
-.btnDanger { background: #dc2626; }
-.btnDanger:hover { background: #b91c1c; }
+.btnDanger { background: var(--color-danger); }
+.btnDanger:hover { background: var(--color-danger-muted); }
 
 .btnSecondary {
   background: transparent;

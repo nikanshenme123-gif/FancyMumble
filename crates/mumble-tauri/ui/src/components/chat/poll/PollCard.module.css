@@ -120,8 +120,8 @@
 }
 
 .option:hover:not(:disabled) {
-  border-color: var(--color-accent-glow);
-  background: rgba(42, 171, 238, 0.05);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-soft);
 }
 
 .option.selected {

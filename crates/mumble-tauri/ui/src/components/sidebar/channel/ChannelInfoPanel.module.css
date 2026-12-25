@@ -273,8 +273,8 @@
 }
 
 .saveBtn:hover {
-  background: linear-gradient(135deg, var(--color-accent-fill), rgba(34, 158, 217, 0.18));
-  border-color: rgba(42, 171, 238, 0.55);
+  background: linear-gradient(135deg, var(--color-accent-fill), var(--color-accent-subtle));
+  border-color: var(--color-accent-border);
 }
 
 .saveBtn:disabled,

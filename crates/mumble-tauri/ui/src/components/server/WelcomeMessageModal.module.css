@@ -37,7 +37,7 @@
 }
 
 .welcomeText a {
-  color: var(--accent, #2aabee);
+  color: var(--color-link, var(--color-accent));
 }
 
 .checkboxRow {
@@ -63,7 +63,7 @@
   padding: 8px 18px;
   border-radius: 6px;
   border: none;
-  background: var(--accent, #2aabee);
+  background: var(--color-accent);
   color: #fff;
   font-size: 13px;
   font-weight: 600;

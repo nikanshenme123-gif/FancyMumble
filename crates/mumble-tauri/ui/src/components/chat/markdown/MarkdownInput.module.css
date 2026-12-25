@@ -136,21 +136,21 @@
 }
 
 .mdLink {
-  color: var(--color-accent);
+  color: var(--color-link, var(--color-accent));
   text-decoration: underline;
-  text-decoration-color: rgba(42, 171, 238, 0.4);
+  text-decoration-color: var(--color-accent-border);
   text-underline-offset: 2px;
 }
 
 .mdSpoiler {
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--color-glass-strong);
   border-radius: 3px;
   padding: 0 2px;
 }
 
 .mdMention {
-  color: var(--color-accent, #2aabee);
-  background: rgba(42, 171, 238, 0.15);
+  color: var(--color-accent-bright);
+  background: var(--color-accent-soft);
   border-radius: 3px;
   padding: 0 3px;
 }
