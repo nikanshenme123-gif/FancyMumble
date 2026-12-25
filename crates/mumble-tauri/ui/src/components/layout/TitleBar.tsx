@@ -40,12 +40,30 @@ export default function TitleBar() {
     const unlistenResult = listen<{ version?: string }>("updater://check-result", (ev) => {
       if (!cancelled && ev.payload?.version) setPendingUpdate(ev.payload.version);
     });
+    const onPreviewUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<string | null>).detail;
+      if (!cancelled) setPendingUpdate(detail ?? null);
+    };
+    window.addEventListener("dev-preview-update-badge", onPreviewUpdate);
 
     return () => {
       cancelled = true;
       void unlistenReveal.then((fn) => fn());
       void unlistenResult.then((fn) => fn());
+      window.removeEventListener("dev-preview-update-badge", onPreviewUpdate);
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || "__TAURI_INTERNALS__" in window) {
+      return;
+    }
+    const onPreviewUpdate = (ev: Event) => {
+      const detail = (ev as CustomEvent<string | null>).detail;
+      setPendingUpdate(detail ?? null);
+    };
+    window.addEventListener("dev-preview-update-badge", onPreviewUpdate);
+    return () => window.removeEventListener("dev-preview-update-badge", onPreviewUpdate);
   }, []);
 
   // On mobile (Android/iOS) there is no custom title bar - the OS
@@ -54,17 +72,25 @@ export default function TitleBar() {
     return null;
   }
 
-  const appWindow = getCurrentWindow();
+  const getAppWindow = () => {
+    try {
+      return getCurrentWindow();
+    } catch {
+      return null;
+    }
+  };
 
   const handleMinimize = async () => {
-    await appWindow.minimize();
+    await getAppWindow()?.minimize();
   };
 
   const handleMaximize = async () => {
-    await appWindow.toggleMaximize();
+    await getAppWindow()?.toggleMaximize();
   };
 
   const handleClose = async () => {
+    const appWindow = getAppWindow();
+    if (!appWindow) return;
     if (appWindow.label !== "main") {
       await appWindow.close();
       return;

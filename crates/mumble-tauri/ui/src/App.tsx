@@ -59,6 +59,7 @@ const StreamPopoutPage = lazy(() => import("./pages/StreamPopoutPage"));
 const DmPopoutPage = lazy(() => import("./pages/DmPopoutPage"));
 const DrawOverlayPage = lazy(() => import("./pages/DrawOverlayPage"));
 const TranslationPopoutPage = lazy(() => import("./pages/TranslationPopoutPage"));
+const DevUiPreview = import.meta.env.DEV ? lazy(() => import("./pages/DevUiPreview")) : null;
 
 /**
  * Returns true when this webview window is an image popout window.
@@ -131,6 +132,13 @@ function getWindowKind(): WindowKind {
 }
 
 function renderWindowContent() {
+  if (
+    import.meta.env.DEV &&
+    DevUiPreview &&
+    new URLSearchParams(globalThis.location.search).has("preview")
+  ) {
+    return <DevUiPreview />;
+  }
   switch (getWindowKind()) {
     case WindowKind.Updater:           return <UpdaterWindow />;
     case WindowKind.DrawOverlay:       return <DrawOverlayPage />;
