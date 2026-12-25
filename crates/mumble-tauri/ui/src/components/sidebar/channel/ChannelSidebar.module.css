@@ -457,7 +457,7 @@
 }
 
 .selfUserSection {
-  padding: 5px 6px 5px 4px;
+  padding: 5px 6px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -469,25 +469,32 @@
 .selfUserSection > *:first-child {
   flex: 1;
   min-width: 0;
+  padding-inline: 4px;
+  gap: 6px;
 }
 
 .dockUserActions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
+}
+
+.dockUserActions .dockIconBtn {
+  width: 24px;
+  height: 24px;
 }
 
 .selfVoiceActions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
 }
 
 .selfVoiceActions .voiceToggle {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 
 /* --- Desktop/Mobile visibility --------------------------------- */

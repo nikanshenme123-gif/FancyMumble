@@ -150,10 +150,10 @@ export default function VoiceStageView({
             data-testid="voice-stage-switch-chat"
             className={styles.headerPillBtn}
             onClick={onSwitchToChat}
-            title="全屏展开文字聊天"
+            title="收起语音区，全屏看聊天"
           >
             <MessageIcon width={14} height={14} />
-            <span>展开聊天</span>
+            <span>全屏聊天</span>
           </button>
         </div>
       </header>

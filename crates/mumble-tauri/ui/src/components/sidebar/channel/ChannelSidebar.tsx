@@ -720,8 +720,8 @@ export default function ChannelSidebar({ onChannelSelect, onServerInfoToggle, on
                 {voiceState === "inactive"
                   ? "语音待机"
                   : udpActive
-                    ? "语音已连接 · UDP"
-                    : "语音已连接 · TCP"}
+                    ? "UDP 直连"
+                    : "TCP 兼容"}
               </span>
               <span className={styles.studioChannelSub}>
                 {currentChannel != null ? channelName(currentChannel) : "未加入语音频道"}
