@@ -3,17 +3,17 @@
    ================================================================ */
 
 [data-theme="dark"] {
-  /* -- Background (大电蓝 + 深炭黑 layered charcoal surfaces) ------ */
-  --color-bg-primary: #181b22;
-  --color-bg-secondary: #111318;
-  --color-bg-elevated: #1e222b;
-  --color-surface: #252a35;
-  --color-bg-deepest: #0c0e12;
+  /* -- Background (4-step obsidian-slate elevation: recessed chrome -> workspace -> card -> hover) -- */
+  --color-bg-deepest: #0c0e13;
+  --color-bg-primary: #101218;
+  --color-bg-secondary: #151821;
+  --color-bg-elevated: #1b1f2a;
+  --color-surface: #222735;
   --color-bg-media: #0a0c10;
-  --color-bg-app-gradient: #0c0e12;
+  --color-bg-app-gradient: #0c0e13;
   --color-bg-app-glow-accent: transparent;
   --color-bg-app-glow-purple: transparent;
-  --surface-highlight: none;
+  --surface-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
 
   /* -- Text (WCAG AA high-contrast label hierarchy) -------------- */
   --color-text-primary: #f1f4f9;
@@ -43,15 +43,15 @@
   --color-purple: #3f73e0;
 
   /* -- Surfaces & Subtle Hairline Borders ------------------------ */
-  --color-glass: #14171f;
-  --color-glass-subtle: rgba(255, 255, 255, 0.04);
-  --color-glass-hover: rgba(255, 255, 255, 0.06);
-  --color-glass-medium: rgba(255, 255, 255, 0.09);
-  --color-glass-active: rgba(63, 115, 224, 0.16);
-  --color-glass-strong: rgba(255, 255, 255, 0.12);
-  --color-glass-heavy: rgba(255, 255, 255, 0.18);
-  --color-glass-border: rgba(255, 255, 255, 0.07);
-  --color-glass-border-hover: rgba(255, 255, 255, 0.13);
+  --color-glass: #13161e;
+  --color-glass-subtle: rgba(255, 255, 255, 0.03);
+  --color-glass-hover: rgba(255, 255, 255, 0.055);
+  --color-glass-medium: rgba(255, 255, 255, 0.085);
+  --color-glass-active: rgba(63, 115, 224, 0.14);
+  --color-glass-strong: rgba(255, 255, 255, 0.11);
+  --color-glass-heavy: rgba(255, 255, 255, 0.16);
+  --color-glass-border: rgba(255, 255, 255, 0.06);
+  --color-glass-border-hover: rgba(255, 255, 255, 0.12);
 
   /* -- Danger / Error -------------------------------------------- */
   --color-danger: #da373c;
@@ -119,11 +119,11 @@
   --color-overlay-dark: rgba(0, 0, 0, 0.72);
   --color-overlay-darkest: rgba(0, 0, 0, 0.85);
 
-  /* -- Surfaces (bars, panels, toasts — unified cold charcoal) --- */
-  --color-surface-titlebar: #111318;
-  --color-surface-action-bar: #161921;
-  --color-surface-toast: rgba(28, 32, 42, 0.96);
-  --color-surface-streaming: #0c0e12;
+  /* -- Surfaces (bars, panels, toasts — unified recessed chrome) - */
+  --color-surface-titlebar: #101218;
+  --color-surface-action-bar: #151821;
+  --color-surface-toast: rgba(27, 31, 42, 0.96);
+  --color-surface-streaming: #0c0e13;
 
   /* -- Badge / specialty colors ---------------------------------- */
   --color-badge-fancy: #bf5af2;
@@ -138,11 +138,11 @@
   --color-search-message: #ff9f0a;
   --color-search-message-bg: rgba(255, 159, 10, 0.14);
 
-  /* -- Own bubble (unified Apex Shield Battery Blue) ------------- */
-  --color-own-bubble-start: #3769d6;
-  --color-own-bubble-end: #2955ba;
+  /* -- Own bubble (refined deep Apex Shield Blue) ---------------- */
+  --color-own-bubble-start: #3564ce;
+  --color-own-bubble-end: #2b54b4;
   --color-own-bubble-text: #ffffff;
-  --color-own-bubble-time: rgba(255, 255, 255, 0.78);
+  --color-own-bubble-time: rgba(255, 255, 255, 0.72);
 
   /* -- Quote ----------------------------------------------------- */
   --color-quote-gradient-start: rgba(63, 115, 224, 0.22);

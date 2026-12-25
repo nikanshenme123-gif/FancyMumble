@@ -120,13 +120,14 @@
 }
 
 .channelCard.selected {
-  background: var(--color-glass-active);
-  border-color: var(--color-accent-medium);
+  background: var(--color-glass-hover);
+  border-color: transparent;
 }
 
 .channelCard.current {
-  background: var(--color-accent-subtle);
-  border-color: var(--color-accent-border);
+  background: var(--color-glass-hover);
+  border-color: transparent;
+  box-shadow: inset 2.5px 0 0 var(--color-accent);
 }
 
 /* Highlight when a user is being dragged over this channel. */

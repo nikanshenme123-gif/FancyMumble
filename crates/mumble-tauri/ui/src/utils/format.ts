@@ -92,12 +92,14 @@ export function formatTimestamp(
 // -- Avatar colour -------------------------------------------------
 
 const AVATAR_COLORS = [
-  "#2AABEE",
-  "#7c3aed",
-  "#22c55e",
-  "#f59e0b",
-  "#ef4444",
-  "#ec4899",
+  "#4c7dd6",
+  "#359676",
+  "#c67855",
+  "#8371d2",
+  "#3891a6",
+  "#c08f44",
+  "#c26483",
+  "#5a86c2",
 ];
 
 /** Deterministic colour for a username (stable hash into a palette). */
@@ -157,7 +159,11 @@ export function formatRelativeDate(dateStr: string): string {
   return `${years}y ago`;
 }
 
-export function formatDateChip(epochMs: number, localTime = true): string {
+export function formatDateChip(
+  epochMs: number,
+  localTime = true,
+  labels?: { today?: string; yesterday?: string },
+): string {
   const d = new Date(epochMs);
   const now = new Date();
 
@@ -171,8 +177,8 @@ export function formatDateChip(epochMs: number, localTime = true): string {
   const diffMs = today.getTime() - target.getTime();
   const diffDays = Math.round(diffMs / 86_400_000);
 
-  if (diffDays === 0) return "Today";
-  if (diffDays === 1) return "Yesterday";
+  if (diffDays === 0) return labels?.today ?? "Today";
+  if (diffDays === 1) return labels?.yesterday ?? "Yesterday";
 
   const opts: Intl.DateTimeFormatOptions = {
     year: "numeric",

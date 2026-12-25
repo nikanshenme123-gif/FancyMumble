@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import TitleBar from "../components/layout/TitleBar";
 import ChatPage from "./ChatPage";
 import { useAppStore } from "../store";
@@ -143,11 +144,16 @@ const PREVIEW_MESSAGES = [
 ];
 
 export default function DevUiPreview() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [ready, setReady] = useState(false);
   const [theme, setTheme] = useState<ThemeId>("dark");
   const [showUpdateBadge, setShowUpdateBadge] = useState(true);
 
   useEffect(() => {
+    if (location.pathname !== "/chat") {
+      navigate("/chat?preview=ui", { replace: true });
+    }
     void i18n.changeLanguage("zh");
     applyTheme("dark");
 

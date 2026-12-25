@@ -343,7 +343,10 @@ export default function ChatMessageList({
 
         let dateChip: React.ReactNode = null;
         if (group.day && group.day !== lastDay) {
-          const label = formatDateChip(firstMsg.timestamp!, convertToLocalTime);
+          const label = formatDateChip(firstMsg.timestamp!, convertToLocalTime, {
+            today: t("dates.today"),
+            yesterday: t("dates.yesterday"),
+          });
           dateChip = (
             <div key={`date-${group.day}`} className={styles.dateDivider} aria-label={label}>
               <span className={styles.dateDividerLabel}>{label}</span>

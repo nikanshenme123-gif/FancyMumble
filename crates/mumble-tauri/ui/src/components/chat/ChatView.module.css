@@ -121,9 +121,10 @@
 }
 
 .headerEmbedded {
-  height: 36px;
-  padding: 0 14px;
-  background: var(--color-bg-primary);
+  height: 34px;
+  padding: 2px 18px 0;
+  background: var(--color-bg-secondary);
+  border-bottom: none;
 }
 
 .embeddedTitleRow {
@@ -135,8 +136,8 @@
 
 .embeddedLabel {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  font-weight: 500;
+  color: var(--color-text-muted);
   white-space: nowrap;
 }
 
@@ -298,21 +299,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  border: 1px solid var(--color-glass-border);
-  background: var(--color-glass);
-  color: var(--color-text-secondary);
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-muted);
   cursor: pointer;
-  transition: background 0.2s, color 0.2s, border-color 0.2s;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   flex-shrink: 0;
 }
 
 .serverInfoBtn:hover {
   background: var(--color-glass-hover);
-  color: var(--color-text);
-  border-color: var(--color-glass-heavy);
+  color: var(--color-text-primary);
 }
 
 .screenShareActive {
@@ -469,7 +469,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 12px 0;
+  margin: 10px 0 12px;
   user-select: none;
 }
 
@@ -477,17 +477,16 @@
 .dateDivider::after {
   content: "";
   flex: 1;
-  border-top: 2px dashed var(--color-glass-border);
+  border-top: 1px solid var(--color-glass-border);
 }
 
 .dateDividerLabel {
   font-size: 11px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-  background: var(--color-glass-hover);
-  border: 1px solid var(--color-glass-border);
-  border-radius: 12px;
-  padding: 3px 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: none;
+  padding: 0 4px;
   white-space: nowrap;
   letter-spacing: 0.02em;
 }
@@ -742,9 +741,10 @@
 
 .bubble {
   padding: 9px 14px;
-  background: var(--color-surface);
-  border: 1px solid transparent;
-  border-radius: 18px 18px 18px 6px;
+  background: var(--color-bg-elevated);
+  border: 1px solid var(--color-glass-border);
+  border-radius: 14px 14px 14px 4px;
+  line-height: 1.55;
   word-wrap: break-word;
   overflow-wrap: anywhere;
   min-width: 0;
@@ -758,10 +758,8 @@
   );
   color: var(--color-own-bubble-text);
   border: none;
-  border-radius: 18px 18px 6px 18px;
-  box-shadow:
-    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
-    0 2px 10px var(--color-accent-glow);
+  border-radius: 14px 14px 4px 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .bubble.ownBubble a {
@@ -1177,22 +1175,20 @@
   align-items: flex-end;
   gap: 8px;
   margin: 0 18px 14px;
-  padding: 6px 8px 6px 14px;
+  padding: 5px 7px 5px 12px;
   background: var(--color-bg-elevated);
-  border: 1px solid var(--color-glass-border);
-  border-radius: 20px;
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--color-glass-border-hover);
+  border-radius: 12px;
+  box-shadow: var(--surface-highlight);
   transition:
     border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .composer:focus-within {
   border-color: var(--color-accent-border-strong);
-  box-shadow:
-    var(--focus-ring),
-    var(--shadow-md),
-    var(--surface-highlight);
+  box-shadow: 0 0 0 2px var(--color-accent-soft);
 }
 
 /* Wraps the markdown input so the mention popup can position itself
@@ -1230,9 +1226,9 @@
 }
 
 .sendBtn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
   background: var(--color-accent);
   border: none;
   color: var(--color-text-on-accent);
@@ -1241,7 +1237,6 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.3);
   transition:
     background-color var(--duration-fast) var(--ease-out),
     opacity var(--duration-fast) var(--ease-out),

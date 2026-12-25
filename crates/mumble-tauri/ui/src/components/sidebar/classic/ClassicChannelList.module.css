@@ -69,12 +69,13 @@
 /* --- Current channel highlight ---------------------------------- */
 
 .currentChannel {
-  background: var(--color-accent-subtle);
-  border-color: var(--color-accent-border);
+  background: var(--color-glass-hover);
+  border-color: transparent;
+  box-shadow: inset 2.5px 0 0 var(--color-accent);
 }
 
 .currentChannel:hover {
-  background: var(--color-accent-medium);
+  background: var(--color-glass-medium);
 }
 
 /* --- Channel item (leaf / flat) --------------------------------- */
