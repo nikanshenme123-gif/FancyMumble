@@ -12,6 +12,7 @@ pub mod denoiser;
 pub mod high_pass;
 pub mod low_pass;
 pub mod noise_gate;
+pub mod tonal_suppressor;
 pub mod volume;
 
 use crate::audio::sample::AudioFrame;

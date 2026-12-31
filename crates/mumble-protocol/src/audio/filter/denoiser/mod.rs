@@ -314,7 +314,7 @@ fn make_deepfilter_backend(params: &DenoiserParams) -> Box<dyn DenoiserBackend> 
     if let Some(backend) = DeepFilterPluginBackend::try_new(params) {
         Box::new(backend)
     } else {
-        tracing::info!("DeepFilterNet plugin not installed/loaded; falling back to RNNoise");
+        tracing::warn!("DeepFilterNet plugin not installed/loaded; falling back to RNNoise");
         make_rnnoise_backend(params)
     }
 }

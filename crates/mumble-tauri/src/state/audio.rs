@@ -112,6 +112,9 @@ mod voice_pipeline {
     };
     use mumble_protocol::audio::filter::high_pass::{HighPassConfig, HighPassFilter};
     use mumble_protocol::audio::filter::noise_gate::{NoiseGate, NoiseGateConfig};
+    use mumble_protocol::audio::filter::tonal_suppressor::{
+        TonalSuppressor, TonalSuppressorConfig,
+    };
     use mumble_protocol::audio::filter::FilterChain;
     use mumble_protocol::audio::mixer::{AudioMixer, SpeakerBuffers};
     use mumble_protocol::audio::pipeline::OutboundPipeline;
@@ -1152,6 +1155,9 @@ mod voice_pipeline {
             let mut pre_filters = FilterChain::new();
             pre_filters.push(Box::new(HighPassFilter::new(&HighPassConfig::default())));
             if audio_settings.denoiser_algorithm != NoiseSuppressionAlgorithm::None {
+                pre_filters.push(Box::new(TonalSuppressor::new(
+                    &TonalSuppressorConfig::default(),
+                )));
                 pre_filters.push(Box::new(SpectralDenoiser::new(DenoiserConfig {
                     algorithm: audio_settings.denoiser_algorithm,
                     params: audio_settings.denoiser_params.clone(),
@@ -1171,14 +1177,13 @@ mod voice_pipeline {
                 let _ = interval.tick().await;
 
                 let mut latest = None;
-                while let Ok(frame) = capture.read_frame() {
+                while let Ok(mut frame) = capture.read_frame() {
+                    let _ = pre_filters.process(&mut frame);
                     latest = Some(frame);
                 }
                 let Some(mut frame) = latest else {
                     continue;
                 };
-
-                let _ = pre_filters.process(&mut frame);
 
                 if let Some(ref mut agc) = agc_filter {
                     use mumble_protocol::audio::filter::AudioFilter as _;
@@ -1299,9 +1304,13 @@ mod voice_pipeline {
         // and subsonic desk/breathing thumps before any amplification or inference.
         filters.push(Box::new(HighPassFilter::new(&HighPassConfig::default())));
 
-        // 2. AI Denoiser: cleans electrical noise and background noise while
-        // speech is still at original level (prevents AGC from amplifying noise).
+        // 1.5 Adaptive Tonal Suppressor + 2. AI Denoiser: notch persistent
+        // narrowband squeals/harmonics before AI denoising so dry-mix leakage
+        // and AGC never re-introduce or amplify tonal interference.
         if settings.denoiser_algorithm != NoiseSuppressionAlgorithm::None {
+            filters.push(Box::new(TonalSuppressor::new(
+                &TonalSuppressorConfig::default(),
+            )));
             let denoiser_config = DenoiserConfig {
                 algorithm: settings.denoiser_algorithm,
                 params: settings.denoiser_params.clone(),

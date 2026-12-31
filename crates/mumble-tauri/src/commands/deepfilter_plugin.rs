@@ -168,6 +168,29 @@ fn register_path(path: &Path) -> Result<(), String> {
     }
 }
 
+fn rebuild_outbound_if_deepfilter_active(app: &AppHandle) {
+    let app_clone = app.clone();
+    let _ = tauri::async_runtime::spawn(async move {
+        let Some(state) = app_clone.try_state::<crate::state::AppState>() else {
+            return;
+        };
+        let active_with_df = state.voice_state() == crate::state::VoiceState::Active
+            && state.audio_settings().denoiser_algorithm
+                == mumble_protocol::audio::filter::denoiser::NoiseSuppressionAlgorithm::DeepFilterNet;
+        if !active_with_df {
+            return;
+        }
+        tracing::info!(
+            "DeepFilterNet3 plugin ready while voice is active; rebuilding outbound pipeline"
+        );
+        if let Err(err) = state.restart_outbound() {
+            tracing::warn!(
+                "Failed to rebuild outbound pipeline after DeepFilterNet3 plugin load: {err}"
+            );
+        }
+    });
+}
+
 /// Attempt to load an already-installed `DeepFilterNet3` plugin at startup
 /// and clean up any leftover DLLs from older plugin versions.
 pub(crate) fn try_load_installed_plugin(app: &AppHandle) {
@@ -183,6 +206,7 @@ pub(crate) fn try_load_installed_plugin(app: &AppHandle) {
             tracing::warn!("Failed to preload installed DeepFilterNet3 plugin: {err}");
         } else {
             tracing::info!("Loaded installed DeepFilterNet3 plugin from {}", dll.display());
+            rebuild_outbound_if_deepfilter_active(app);
         }
     }
     #[cfg(any(target_os = "android", feature = "deepfilternet-denoiser"))]
@@ -320,8 +344,8 @@ pub(crate) async fn deepfilter_plugin_status(
         let installed_version = meta.as_ref().map(|m| m.version.clone());
 
         if let Some(ref path) = dll {
-            if !is_loaded() {
-                let _ = register_path(path);
+            if !is_loaded() && register_path(path).is_ok() {
+                rebuild_outbound_if_deepfilter_active(&app);
             }
         }
 
@@ -404,6 +428,7 @@ pub(crate) async fn deepfilter_plugin_install(
     }
 
     register_path(&final_path)?;
+    rebuild_outbound_if_deepfilter_active(&app);
 
     Ok(DeepFilterPluginStatus {
         installed: true,
